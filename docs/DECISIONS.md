@@ -359,6 +359,7 @@ Peer ranges checked **[V]**: `typescript-eslint` accepts `eslint ^10` and `types
 | nginx | `1.30.8-alpine` | Yes, updated 2026-11-25 (stable line) | Web server. The official image runs as its built-in `nginx` user (uid 101) on port 8080; `nginxinc/nginx-unprivileged` has no 1.30.8 tag. |
 | ollama/ollama | `0.40.19` | Yes; matches the host version | Optional `ollama` profile (ADR-002) |
 | ghcr.io/astral-sh/uv | `0.11.8` | Yes, pulled and used for the P1 build (8 December 2026) | Copies the `uv` binary into the API image |
+| ghcr.io/gitleaks/gitleaks | `v8.30.1` (`sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f`) | Yes, latest release (21 March 2026); pulled 8 December 2026 | Secret scan of git history before a push. Not part of the running stack. |
 
 Pinning by image digest is a P5 hardening item.
 
@@ -368,6 +369,7 @@ Pinning by image digest is a P5 hardening item.
 |---|---|---|---|
 | Python (local, via uv) | 3.12.13 | PSF-2.0 | Image uses 3.12.16 |
 | uv | 0.11.8 | MIT OR Apache-2.0 | |
+| gitleaks | 8.30.1 | MIT | Run from its container image; not installed on the host |
 | Node.js (local) | 26.5.0 | MIT | Build image uses 26.14.0 |
 | Ollama (host) | 0.40.19 | MIT | |
 | qwen2.5:1.5b | Q4_K_M | Apache-2.0 **[V]** | ADR-003 |

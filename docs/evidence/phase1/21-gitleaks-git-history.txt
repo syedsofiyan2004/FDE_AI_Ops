@@ -1,0 +1,10 @@
+$ docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo -v "<repo>/.git:/repo/.git:ro" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --log-opts=--all --redact --no-banner --verbose --no-color
+# cwd: .
+# started (UTC): 2026-12-08T09:32:40Z
+# scope: committed git history on all branches (only .git is mounted; the working tree, including .env, is not)
+
+9:32AM INF 4 commits scanned.
+9:32AM INF scanned ~753753 bytes (753.75 KB) in 1.43s
+9:32AM INF no leaks found
+
+# exit code: 0

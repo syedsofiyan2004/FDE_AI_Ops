@@ -51,6 +51,7 @@ The stack was rebuilt from the final code (`docker compose up -d --build`) befor
 | `npm run test` | 10 passed | `12-frontend-test.txt` |
 | `npm run build` | Pass | `13-frontend-build.txt` |
 | `npm run e2e` (Playwright, Edge) | 2 passed | `14-frontend-e2e.txt` |
+| Secret scan: gitleaks 8.30.1 over git history (run after the capture above) | No leaks in 4 commits | `21-gitleaks-git-history.txt` |
 
 Integration tests use a dedicated `aiops_hub_test` database inside the local container. It is created if missing, migrated with Alembic and never dropped; the application database is not touched. A test whose service is down fails rather than skips.
 
@@ -149,13 +150,13 @@ New in Phase 1:
 | # | Item | Type | Owner | Action |
 |---|---|---|---|---|
 | 1 | `.cursorignore` could not be created: the agent's write was "Blocked by permissions configuration". | Blocker for task 1.1 | Repository owner | Create it by hand. Intended content: `.env`, `.env.*`, `!.env.example`, `*.pem`, `*.key`, `node_modules/`, `.venv/`, `dist/`, `__pycache__/`, `playwright-report/`, `test-results/`. `.gitignore` already covers these paths. |
-| 2 | gitleaks is not installed, so no dedicated secret scanner has run. A pattern scan of the tree and of this folder found no private keys, cloud or GitHub tokens, 64-hex strings or password assignments other than test placeholders. GitHub secret scanning and push protection were not verified. | Blocker for the pre-PR checklist | Repository owner | Install gitleaks (MIT) or approve running it, and enable secret scanning and push protection on the GitHub repository. |
+| 2 | Resolved for the local check. With the owner's approval, gitleaks 8.30.1 (MIT, pinned image digest) scanned the committed history on all branches and found no leaks. Only `.git` was mounted read-only, with no network, so the working tree and `.env` were not read. GitHub secret scanning and push protection are still not verified. | Partly resolved | Repository owner | Enable secret scanning and push protection on the GitHub repository. Evidence: `21-gitleaks-git-history.txt`. |
 | 3 | OA1 to OA6 in [DISCOVERY.md section 8](../../DISCOVERY.md#8-outstanding-approvals): engagement ID and delivery lead, profile confirmation, public classification, Docker Desktop licence, ADR acceptance and open questions. | Outstanding approvals | As listed | Unchanged by Phase 1. |
 | 4 | Licences flagged for review: `certifi` (MPL-2.0, runtime, unmodified); `pathspec` (MPL-2.0, dev only); `lightningcss` (MPL-2.0, build only); `caniuse-lite` (CC-BY-4.0, build only). No GPL, AGPL, LGPL, SSPL or unknown licences. | Review | Minfy IT Security | See the register in [DECISIONS.md](../../DECISIONS.md#dependency-and-licence-register). |
 | 5 | The API connects as the database owner. | Accepted for Phase 1 | Engineering | Separate roles in task 2.1. |
 | 6 | `kimi-k2.6:cloud` is still installed in host Ollama. The guard refuses it on every request (tested), but it remains available to anything else on the host. | Risk | Workstation owner | Consider `ollama rm kimi-k2.6:cloud`. The remote-model integration test then skips with a stated reason, and unit tests keep covering the case. |
 | 7 | No admin authentication; no admin endpoints exist yet. | Accepted (B7) | Engineering | Phase 2. |
-| 8 | Phase 1 changes are committed locally on `feature/phase-1-vertical-slice` and have not been pushed. | Pending approval | Repository owner | Push or open a PR only with explicit approval. |
+| 8 | The repository owner approved pushing `feature/phase-1-vertical-slice` to `origin` on 8 December 2026. The pull request into `main` is opened and reviewed by the owner. | Owner action | Repository owner | Open the pull request; the delivery lead reviews it. |
 
 Recommendations:
 
@@ -175,7 +176,7 @@ Phase 2 (identity, audit foundation and prompt lifecycle) can start once this ga
 
 Before or during Phase 2:
 
-- resolve blockers 1 and 2;
+- resolve blocker 1 (`.cursorignore`) and enable GitHub secret scanning and push protection (blocker 2);
 - accept or amend the ADRs still marked Proposed (OA5);
 - verify and register `argon2-cffi` (task 2.2);
 - introduce the separate database roles (task 2.1).
