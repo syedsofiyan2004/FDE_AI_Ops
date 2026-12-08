@@ -3,7 +3,7 @@ validated against a live Ollama 0.40.19 server (see docs/DECISIONS.md, ADR-006).
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal
 from urllib.parse import urlsplit
 
 import httpx
@@ -19,6 +19,7 @@ from app.core.errors import (
 from app.modules.ai_engine.types import ChatCompletion, ChatMessage
 
 NS_PER_MS = 1_000_000
+CLOUD_MODEL_SUFFIXES = (":cloud", "-cloud")
 
 
 class OllamaChatMessage(BaseModel):
@@ -67,27 +68,24 @@ class OllamaTagsResponse(BaseModel):
     models: list[OllamaModelEntry]
 
 
-def _error_message(response: httpx.Response) -> str:
-    try:
-        body: Any = response.json()
-    except ValueError:
-        return f"HTTP {response.status_code}"
-    if isinstance(body, dict) and isinstance(body.get("error"), str):
-        return f"HTTP {response.status_code}: {body['error']}"
-    return f"HTTP {response.status_code}"
+def is_cloud_model_name(model: str) -> bool:
+    return model.lower().endswith(CLOUD_MODEL_SUFFIXES)
 
 
 class OllamaChatBackend:
     """`ChatBackend` implementation backed by the Ollama REST API.
 
-    Ollama can proxy "cloud" models to ollama.com. Those would send prompts off the machine, so
-    every model is checked against `/api/tags` before first use and remote models are refused.
+    Ollama can proxy "cloud" models to ollama.com, which would send prompts off the machine.
+    Before every chat request the model is checked again (never cached): cloud-style names are
+    refused, and the model must be listed by `/api/tags` without remote markers. A reply naming a
+    different model is rejected. The base URL itself is restricted to local hosts by `Settings`.
+
+    Upstream error bodies are never copied into exception messages (ADR-021).
     """
 
     def __init__(self, http: httpx.AsyncClient, *, keep_alive: str) -> None:
         self._http = http
         self._keep_alive = keep_alive
-        self._verified_local_models: set[str] = set()
         parts = urlsplit(str(http.base_url))
         self._server_address = parts.hostname or ""
         self._server_port = parts.port or (443 if parts.scheme == "https" else 80)
@@ -112,21 +110,20 @@ class OllamaChatBackend:
         except httpx.TransportError as exc:
             raise LLMUnavailableError(f"ollama unreachable: {type(exc).__name__}") from exc
         if response.status_code != httpx.codes.OK:
-            raise LLMUnavailableError(f"ollama /api/tags failed: {_error_message(response)}")
+            raise LLMUnavailableError(f"ollama /api/tags failed: HTTP {response.status_code}")
         try:
             return OllamaTagsResponse.model_validate_json(response.content).models
-        except ValidationError as exc:
-            raise LLMContractError("ollama /api/tags response failed contract validation") from exc
+        except ValidationError:
+            raise LLMContractError("ollama /api/tags failed contract validation") from None
 
     async def ensure_local_model(self, model: str) -> None:
-        if model in self._verified_local_models:
-            return
+        if is_cloud_model_name(model):
+            raise ModelNotPermittedError("configured model has a cloud-style name")
         entry = next((m for m in await self.list_models() if model in (m.name, m.model)), None)
         if entry is None:
-            raise LLMUnavailableError(f"ollama model {model!r} is not installed")
+            raise LLMUnavailableError("configured model is not installed")
         if entry.is_remote:
-            raise ModelNotPermittedError(f"ollama model {model!r} is remote ({entry.remote_host})")
-        self._verified_local_models.add(model)
+            raise ModelNotPermittedError("configured model is remote")
 
     async def chat(
         self,
@@ -152,11 +149,13 @@ class OllamaChatBackend:
             raise LLMUnavailableError(f"ollama unreachable: {type(exc).__name__}") from exc
 
         if response.status_code != httpx.codes.OK:
-            raise LLMUnavailableError(f"ollama /api/chat failed: {_error_message(response)}")
+            raise LLMUnavailableError(f"ollama /api/chat failed: HTTP {response.status_code}")
         try:
             body = OllamaChatResponse.model_validate_json(response.content)
-        except ValidationError as exc:
-            raise LLMContractError("ollama /api/chat response failed contract validation") from exc
+        except ValidationError:
+            raise LLMContractError("ollama /api/chat failed contract validation") from None
+        if body.model != model:
+            raise LLMContractError("ollama /api/chat replied with a different model")
 
         return ChatCompletion(
             text=body.message.content,

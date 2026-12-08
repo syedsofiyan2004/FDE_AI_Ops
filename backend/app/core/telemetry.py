@@ -1,10 +1,18 @@
+import re
+from collections.abc import Sequence
+
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.resources import Resource
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter, SpanExportResult
+from opentelemetry.trace import Span, Status, StatusCode
 
+from app.core import semconv
 from app.core.config import Settings
+
+ERROR_CODE_PATTERN = re.compile(r"[a-z][a-z0-9_]{0,63}")
+EXCEPTION_EVENT_NAME = "exception"
 
 
 def build_resource(settings: Settings) -> Resource:
@@ -17,10 +25,10 @@ def build_resource(settings: Settings) -> Resource:
     )
 
 
-def build_tracer_provider(settings: Settings) -> TracerProvider:
+def build_tracer_provider(settings: Settings, exporter: SpanExporter | None = None) -> TracerProvider:
     provider = TracerProvider(resource=build_resource(settings))
-    exporter = OTLPSpanExporter(endpoint=settings.otlp_traces_endpoint, timeout=10)
-    provider.add_span_processor(BatchSpanProcessor(exporter))
+    inner = exporter or OTLPSpanExporter(endpoint=settings.otlp_traces_endpoint, timeout=10)
+    provider.add_span_processor(BatchSpanProcessor(SanitizingSpanExporter(inner)))
     return provider
 
 
@@ -31,3 +39,53 @@ def format_trace_id(trace_id: int) -> str:
 def current_trace_id() -> str | None:
     context = trace.get_current_span().get_span_context()
     return format_trace_id(context.trace_id) if context.is_valid else None
+
+
+def mark_span_error(span: Span, code: str) -> None:
+    """Flag a span as failed using only a stable error code, never an exception message."""
+    span.set_attribute(semconv.ERROR_TYPE, code)
+    span.set_status(Status(StatusCode.ERROR, code))
+
+
+def sanitize_span(span: ReadableSpan) -> ReadableSpan:
+    """Drop exception events and any status description that is not a stable error code."""
+    description = span.status.description
+    description_is_safe = description is None or ERROR_CODE_PATTERN.fullmatch(description) is not None
+    has_exception_events = any(event.name == EXCEPTION_EVENT_NAME for event in span.events)
+    if description_is_safe and not has_exception_events:
+        return span
+    return ReadableSpan(
+        name=span.name,
+        context=span.context,
+        parent=span.parent,
+        resource=span.resource,
+        attributes=span.attributes,
+        events=tuple(event for event in span.events if event.name != EXCEPTION_EVENT_NAME),
+        links=span.links,
+        kind=span.kind,
+        status=Status(span.status.status_code, description if description_is_safe else None),
+        start_time=span.start_time,
+        end_time=span.end_time,
+        instrumentation_scope=span.instrumentation_scope,
+    )
+
+
+class SanitizingSpanExporter(SpanExporter):
+    """Applies `sanitize_span` before export.
+
+    Library instrumentations can attach raw error text to spans (the SQLAlchemy instrumentation
+    copies the database error message into the status description), and database or upstream
+    error text can contain user-supplied values.
+    """
+
+    def __init__(self, inner: SpanExporter) -> None:
+        self._inner = inner
+
+    def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
+        return self._inner.export([sanitize_span(span) for span in spans])
+
+    def shutdown(self) -> None:
+        self._inner.shutdown()
+
+    def force_flush(self, timeout_millis: int = 30000) -> bool:
+        return self._inner.force_flush(timeout_millis)

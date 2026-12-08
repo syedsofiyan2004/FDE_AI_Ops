@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft for review |
+| Status | Phase 0 gate passed with amendments (8 December 2026); Phase 1 authorised |
 | Date | Tuesday 8 December 2026 |
 | Submission deadline | Friday 11 December 2026 |
 | Related | [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [AGENTS.md](../AGENTS.md) |
@@ -19,9 +19,9 @@
 | Phase | Name | Planned window | Exit gate |
 |---|---|---|---|
 | 0 | Discovery and documents | Tue 8 Dec, morning | Reviewer approves the documents, ADRs and assumptions |
-| 1 | Foundations and vertical slice | Tue 8 Dec afternoon to Wed 9 Dec midday | AC-S1 to AC-S13 pass with committed evidence |
+| 1 | Foundations and vertical slice | Tue 8 Dec afternoon to Wed 9 Dec midday | AC-S1 to AC-S15 pass with captured evidence |
 | 2 | Identity, audit foundation, prompt lifecycle | Wed 9 Dec | AC-IAM and AC-PRM pass |
-| 3 | Runtime configuration and playground | Thu 10 Dec, morning | AC-CFG and FR-ENG-09 pass |
+| 3 | Runtime configuration and playground | Thu 10 Dec, morning | AC-CFG and AC-PLY pass |
 | 4 | Trace investigation | Thu 10 Dec, afternoon | AC-TRC passes |
 | 5 | Audit history UI, hardening, submission | Fri 11 Dec | AC-AUD passes; submission package complete |
 
@@ -43,7 +43,7 @@ P3 and P4 both depend on P2 (authentication and audit) but not on each other, so
 
 - **Deliverables:** [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), this plan, [AGENTS.md](../AGENTS.md) and [README.md](../README.md).
 - **Exit criteria:** the reviewer accepts or amends each ADR and each assumption ([A]); accepted ADRs change status to **Accepted**.
-- **Status:** documents written, awaiting review.
+- **Status:** passed with amendments on 8 December 2026. The architecture is accepted and Phase 1 is authorised. ADRs not explicitly accepted are "Proposed (implementation authorised)" (outstanding approval OA5).
 
 ### Phase 1: Foundations and vertical slice
 
@@ -53,9 +53,9 @@ P3 and P4 both depend on P2 (authentication and audit) but not on each other, so
 |---|---|---|
 | 1.0 | **Review the existing spike** against the accepted ADRs (see section 4). Keep, change or discard each file and record the outcome in the Phase 1 report. | Reviewed backend baseline |
 | 1.1 | Repository hygiene: `.gitignore`, `.cursorignore` (`.env`, keys, volumes), `.env.example` with placeholders only. | No secrets can be committed by accident |
-| 1.2 | Docker Compose: `postgres`, `jaeger` (config from ADR-005), `migrate`, `api`, `web`; health checks, named volumes, `127.0.0.1` port bindings, `host.docker.internal` mapping, optional `ollama` profile. **First check:** reach host Ollama from inside a container (ADR-002). | `docker-compose.yml`, `infra/jaeger/config.yaml` |
-| 1.3 | Backend platform: settings, telemetry setup, error envelope, async database session, Alembic async environment, migration `0001` (prompt registry) with downgrade, idempotent synthetic seed. | `backend/app/core`, `backend/app/db`, `backend/alembic` |
-| 1.4 | Prompt resolver, Ollama adapter with contract models and remote-model guard, ExecutionEngine with GenAI spans. | `backend/app/modules/prompts`, `backend/app/modules/ai_engine` |
+| 1.2 | **Gate first (AC-S15):** build the `api` image and, from inside the `api` container, reach host Ollama's `/api/version` and `/api/tags`. Stop and report if this fails. Then Docker Compose: `postgres`, `jaeger` (config from ADR-005), `migrate`, `api`, `web`; health checks, named volumes, `127.0.0.1` port bindings, `host.docker.internal` mapping, optional `ollama` profile. | `docker-compose.yml`, `infra/jaeger/config.yaml` |
+| 1.3 | Backend platform: settings (including the Ollama host allow-list), telemetry setup, safe error envelope and catch-all middleware (ADR-021), async database session with hidden parameters, Alembic async environment, migration `0001` (prompt registry) with downgrade, idempotent synthetic seed. | `backend/app/core`, `backend/app/db`, `backend/alembic` |
+| 1.4 | Prompt resolver, Ollama adapter with contract models and the four-layer local-model guard (ADR-008), ExecutionEngine with GenAI spans and no message content (ADR-007). | `backend/app/modules/prompts`, `backend/app/modules/ai_engine` |
 | 1.5 | Assistant endpoint and health endpoints (live and ready). | `backend/app/modules/assistant`, `backend/app/modules/health` |
 | 1.6 | Frontend: Vite, React, TypeScript, Tailwind CSS and shadcn/ui set up; assistant page (conversation, composer, loading and error states, reference IDs, AI notice, new conversation); Vite proxy; nginx configuration with security headers; multi-stage Dockerfile. No other pages, no navigation to unbuilt features. | `frontend/` |
 | 1.7 | Tests at every level (see "Tests" below). | `backend/tests`, `frontend/src/**/*.test.tsx`, `frontend/e2e` |
@@ -66,13 +66,13 @@ P3 and P4 both depend on P2 (authentication and audit) but not on each other, so
 
 | Suite | What it proves | Runs against |
 |---|---|---|
-| Backend unit | Ollama contract parsing (accepts the verified shape, rejects malformed bodies); engine span tree and attributes using an in-memory span exporter; content-capture switch; error mapping; request validation and the non-echoing error envelope | Test doubles only |
-| Backend integration | Migration upgrade and downgrade; `alembic check` reports no drift; seed is idempotent; the partial unique index rejects a second active version; resolver returns the active version and switches without restart (AC-S4); live Ollama chat and tags contracts; unreachable Ollama (AC-S6); remote model refused with no chat call (AC-S7, using the installed `kimi-k2.6:cloud` entry) | Real PostgreSQL and real Ollama |
-| Backend end-to-end | Request through the Compose stack, then fetch the trace from Jaeger API v3 and assert span names, parent-child links and attribute equality with the response (AC-S2, AC-S3); no-active-prompt error (AC-S5); content absent from spans (AC-S9); readiness (AC-S10) | Full Compose stack and host Ollama |
+| Backend unit | Ollama contract parsing (accepts the verified shape, rejects malformed bodies); every local-model guard layer, including a model that turns remote between two requests; engine span tree and attributes using an in-memory span exporter; absence of content attributes; error mapping; request validation and the non-echoing error envelope; marker strings in user input and upstream error bodies never reach responses, logs or spans (AC-S14) | Test doubles only |
+| Backend integration | Migration upgrade and downgrade; `alembic check` reports no drift; seed is idempotent; the partial unique index rejects a second active version; resolver returns the active version and switches without restart (AC-S4); no active prompt through the API (AC-S5); live Ollama chat and tags contracts; unreachable Ollama and missing model (AC-S6); cloud model refused with no chat call (AC-S7, using the installed `kimi-k2.6:cloud` entry); readiness failures (AC-S10) | Real PostgreSQL and real Ollama |
+| Backend end-to-end | Request through the Compose stack, then fetch the trace from Jaeger API v3 and assert span names, parent-child links and attribute equality with the response (AC-S2, AC-S3); content absent from the stored trace (AC-S9); readiness (AC-S10); port bindings and container users (AC-S13) | Full Compose stack and host Ollama |
 | Frontend unit | Rendering, submit, loading state, reply with metadata, error with reference ID, validation of empty input | jsdom with mocked fetch |
 | Browser end-to-end | A real question typed in the UI produces a real answer; the reference ID shown in the UI resolves to a trace in Jaeger; screenshots of the UI and of the Jaeger trace view (AC-S1, AC-S12) | Full stack in Microsoft Edge through Playwright |
 
-**Exit criteria:** AC-S1 to AC-S13 in [REQUIREMENTS.md](REQUIREMENTS.md#31-vertical-slice-phase-1) pass.
+**Exit criteria:** AC-S1 to AC-S15 in [REQUIREMENTS.md](REQUIREMENTS.md#31-vertical-slice-phase-1) pass.
 
 **Evidence** (`docs/evidence/phase1/`): output of every test suite, the Jaeger API v3 JSON for one assistant trace, a screenshot of the assistant UI showing that trace's reference ID, a screenshot of the same trace in the Jaeger UI, `docker compose ps` output showing port bindings, and the licence scan output.
 
@@ -82,15 +82,15 @@ P3 and P4 both depend on P2 (authentication and audit) but not on each other, so
 
 | # | Task |
 |---|---|
-| 2.1 | Migrations for `users`, `user_roles`, `sessions`, `audit_events`. Separate database roles: the migration owner, and an application role with only `INSERT` and `SELECT` on `audit_events`. |
+| 2.1 | Migrations for `users`, `user_role_bundles`, `sessions`, `audit_events`. Separate database roles: the migration owner, and an application role with only `INSERT` and `SELECT` on `audit_events` (Phase 1 runs the API as the database owner; see the Phase 1 report). |
 | 2.2 | CLI command to create the first admin (no default passwords). Verify and register `argon2-cffi` (version and licence). |
-| 2.3 | Sign-in, sign-out and current-user endpoints; session handling; CSRF protection; role checks as FastAPI dependencies; sign-in rate limiting. |
+| 2.3 | Sign-in, sign-out and current-user endpoints; session handling; CSRF protection; granular permission checks as FastAPI dependencies; the four role bundles mapped to permissions in code (ADR-022); sign-in rate limiting. |
 | 2.4 | Audit service that writes events in the same transaction as the change. |
 | 2.5 | Prompt admin API: list, versions, create version, publish and rollback with row locking (ADR-009). |
-| 2.6 | Admin UI: sign-in page, an app shell whose navigation lists only built sections, prompt list, prompt detail with version history, version editor, compare view, publish dialog with required change note. |
+| 2.6 | Admin UI: sign-in page, an app shell whose navigation lists only built sections and only those the user's permissions allow, prompt list, prompt detail with version history, version editor, compare view, publish dialog with required change note, and bundle assignment for administrators. |
 
 - **Exit criteria:** AC-IAM and AC-PRM.
-- **Tests:** unit tests for role checks and the lifecycle state machine; an integration test that runs two concurrent publishes and asserts exactly one active version; a database test proving the application role cannot update or delete audit rows; a Playwright admin flow (sign in, create version 2, publish, confirm the assistant uses version 2, roll back).
+- **Tests:** unit tests pinning each bundle's permission set, permission checks and the lifecycle state machine; an integration test that runs two concurrent publishes and asserts exactly one active version; a database test proving the application role cannot update or delete audit rows; a Playwright admin flow (sign in, create version 2, publish, confirm the assistant uses version 2, roll back).
 - **Evidence:** test output; audit rows for the flow; a trace showing the new prompt version after publishing.
 
 ### Phase 3: Runtime configuration and playground
@@ -103,9 +103,9 @@ P3 and P4 both depend on P2 (authentication and audit) but not on each other, so
 | 3.2 | Pydantic validation schema; model list endpoint showing only installed, local models (ADR-008). |
 | 3.3 | Engine reads the active runtime configuration on every execution. |
 | 3.4 | Admin API and UI: current settings, edit with change note, version history, restore. |
-| 3.5 | Playground: run a selected prompt version (including drafts) through the ExecutionEngine with channel `admin_playground` and show the reply, metadata and reference ID. |
+| 3.5 | Minimal playground (mandatory): run a selected prompt version (including drafts) with one message through the ExecutionEngine with channel `admin_playground`, guarded by `playground:run`; show the reply, metadata and reference ID; store nothing. |
 
-- **Exit criteria:** AC-CFG and FR-ENG-09.
+- **Exit criteria:** AC-CFG and AC-PLY.
 - **Tests:** validation unit tests; an integration test that a configuration change appears in the next chat span's attributes; rejection of a remote model; a Playwright configuration flow.
 
 ### Phase 4: Trace investigation
@@ -141,34 +141,37 @@ During discovery, part of the backend was written before the documentation-first
 | `backend/pyproject.toml`, `backend/uv.lock` | Exact pins for the backend dependencies in the register | ADR-004, dependency register |
 | `backend/app/core/config.py` | Bootstrap and runtime settings from the environment | ADR-010 |
 | `backend/app/core/telemetry.py` | Tracer provider, OTLP/HTTP exporter, trace ID formatting | ADR-005, ADR-007 |
-| `backend/app/core/errors.py` | Error types, stable codes, non-echoing validation envelope | FR-ENG-07, NFR-SEC-04 |
-| `backend/app/db/base.py`, `backend/app/db/session.py` | Declarative base with naming conventions; async engine and sessions | ADR-004 |
+| `backend/app/core/errors.py` | Error types, stable codes, non-echoing validation envelope | FR-ENG-07, FR-ENG-10, NFR-SEC-04, ADR-021 |
+| `backend/app/db/base.py`, `backend/app/db/session.py` | Declarative base with naming conventions; async engine and sessions | ADR-004, ADR-021 |
 | `backend/app/modules/prompts/models.py` | `prompts` and `prompt_versions` with the constraints in [ARCHITECTURE.md](ARCHITECTURE.md#61-phase-1-tables) | ADR-009 |
-| `backend/app/modules/prompts/resolver.py` | Active-prompt lookup with a `prompt.resolve_active` span | FR-ENG-02 |
+| `backend/app/modules/prompts/resolver.py` | Active-prompt lookup with a `prompt.resolve_active` span | FR-ENG-02, ADR-021 |
 | `backend/app/modules/prompts/seed_data.py`, `backend/app/seed.py` | Synthetic Halcyon Freight Ltd prompt and idempotent seed | NFR-DATA-01 |
-| `backend/app/modules/ai_engine/types.py`, `semconv.py`, `ollama.py`, `engine.py` | Engine protocols, attribute names, Ollama adapter with contract models and remote-model guard, ExecutionEngine | ADR-006, ADR-007, ADR-008 |
+| `backend/app/modules/ai_engine/types.py`, `semconv.py`, `ollama.py`, `engine.py` | Engine protocols, attribute names, Ollama adapter with contract models and remote-model guard, ExecutionEngine | ADR-006, ADR-007, ADR-008, ADR-021 |
 
 Missing from the spike: the assistant and health routers, the application factory, Alembic configuration and migration, all tests, Compose, Jaeger configuration and the whole frontend.
 
 ## 5. Cut line
 
+**Rule.** Every requirement with priority **M**, every security requirement (NFR-SEC, NFR-LOC, NFR-OBS-03, FR-ENG-06, FR-ENG-10) and every acceptance criterion in [REQUIREMENTS.md](REQUIREMENTS.md#3-acceptance-criteria) is mandatory. Only **S** and **C** items that no acceptance criterion depends on may be cut.
+
 If the schedule slips, cut in this order:
 
-1. Streaming (5.3), "open in Jaeger" link (FR-TRC-06), version compare (FR-PRM-07), sign-in rate limiting (FR-IAM-06).
-2. Playground (FR-ENG-09).
-3. Audit history UI filters beyond actor and date (keep a plain list).
+1. Streaming (5.3, ADR-012; no requirement).
+2. "Open in Jaeger" link (FR-TRC-06, C).
+3. Version compare view (FR-PRM-07, S).
+4. Audit filters by action and target (FR-AUD-05, S); filters by actor and date (FR-AUD-04) stay.
 
-**Never cut:** the vertical slice, authentication and roles before any admin write, audit events, contract validation, genuine telemetry, and the localhost-only port bindings.
+**Never cut:** the vertical slice; the minimal playground (FR-ENG-09); authentication, granular permissions and role bundles before any admin write; sign-in rate limiting (FR-IAM-06); audit events; contract validation; the local-model guard; safe errors; genuine telemetry without content; and the localhost-only port bindings.
 
 ## 6. Risks and blockers
 
 | ID | Item | Type | Blocks | Owner | Next step |
 |---|---|---|---|---|---|
-| B1 | These documents need review and ADR acceptance | Blocker | Phase 1 | Project owner | Review and accept or amend |
-| B2 | Open questions Q1 to Q9 ([DISCOVERY.md](DISCOVERY.md#7-open-questions-for-stakeholders)); Q1 (identity) and Q6 (content capture) have the most impact | Open | P2 design if answers differ from assumptions | Project owner and stakeholders | Confirm or correct the working assumptions |
-| B3 | Reaching host Ollama from inside a container is not yet verified (ADR-002) | Risk | Compose-based slice | Engineering | First task in 1.2; fallback is the `ollama` Compose profile |
+| B1 | Formal acceptance of ADRs still marked "Proposed (implementation authorised)" (OA5) | Outstanding approval | Nothing now; final submission | Project owner | Accept or amend at the Phase 1 gate |
+| B2 | Open questions Q1, Q2, Q4, Q5, Q7, Q8, Q9 ([DISCOVERY.md](DISCOVERY.md#7-open-questions-for-stakeholders)); Q1 (identity) has the most impact. Q3 and Q6 are decided. | Outstanding approval (OA6) | P2 design if answers differ from assumptions | Project owner and stakeholders | Confirm or correct the working assumptions |
+| B3 | Reaching host Ollama from inside a container is not yet verified (ADR-002) | Risk | Compose-based slice | Engineering | Gate at the start of 1.2 (AC-S15); fallback is the `ollama` Compose profile |
 | B4 | Docker Desktop licence for Minfy's commercial use is unconfirmed | Compliance | Handover, not development | Minfy IT | Confirm subscription or choose an alternative runtime |
-| B5 | Governance profile fields in [AGENTS.md](../AGENTS.md) (engagement ID, Cursor team, delivery lead) are not yet known | Compliance | First pull request | Delivery lead | Fill in the marked fields |
+| B5 | Governance profile fields in [AGENTS.md](../AGENTS.md) (engagement ID, Cursor team, delivery lead) and confirmation of the profile itself (OA1, OA2); IT Security approval of the public repository (OA3) | Outstanding approval | First pull request | Delivery lead; Minfy IT Security | Fill in the marked fields; confirm the profile and repository visibility |
 | B6 | `ghcr.io/astral-sh/uv:0.11.8` image tag not yet verified | Risk | API image build | Engineering | Verify in 1.2; fallback is installing uv with pip in the build stage |
 | B7 | No admin authentication in Phase 1 | Accepted risk | None (no admin endpoints until P2) | Engineering | Delivered in P2 |
 | B8 | Jaeger API v3 search parameter names not yet verified | Risk | Phase 4 | Engineering | First step of 4.1 |

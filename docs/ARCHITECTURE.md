@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft for review. Every decision referenced here is **Proposed** in [DECISIONS.md](DECISIONS.md). |
+| Status | Reviewed 8 December 2026. The local-first modular monolith is accepted for the training MVP; see [DECISIONS.md](DECISIONS.md) for the status of each ADR. |
 | Date | Tuesday 8 December 2026 |
 | Related | [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) |
 
@@ -152,7 +152,7 @@ sequenceDiagram
   R->>P: SELECT active prompt version
   P-->>R: key, version, system prompt
   R-->>E: ActivePrompt
-  E->>O: GET /api/tags (first use of a model only)
+  E->>O: GET /api/tags (every request, never cached)
   O-->>E: model is installed and local
   E->>O: POST /api/chat (system, history, user)
   O-->>E: reply, token counts, durations
@@ -210,7 +210,7 @@ Primary keys use `gen_random_uuid()`, built into PostgreSQL 13 and later. All ti
 | Table | Phase | Purpose |
 |---|---|---|
 | `users` | P2 | Local admin accounts: username, Argon2id hash, display name, disabled flag. |
-| `user_roles` | P2 | Role assignments (`prompt_editor`, `prompt_publisher`, `config_admin`, `trace_viewer`, `auditor`). |
+| `user_role_bundles` | P2 | Bundle assignments per user (`support_analyst`, `prompt_manager`, `auditor`, `administrator`). Bundles map to granular permissions in code; endpoints check permissions only (ADR-022). |
 | `sessions` | P2 | Server-side sessions: hashed token, user, created, last seen, expiry. |
 | `audit_events` | P2 | Append-only: time, actor, action, target type and ID, before and after (JSONB), change note, trace ID. The application role is granted `INSERT` and `SELECT` only. |
 | `runtime_config_versions` | P3 | Versioned runtime settings (JSONB validated by a Pydantic schema), one active row, change note, author. |
@@ -235,7 +235,7 @@ POST /api/v1/assistant/messages        SERVER    FastAPI instrumentation
     ├── prompt.resolve_active          INTERNAL  manual
     │   └── SELECT <database>          CLIENT    SQLAlchemy instrumentation
     └── chat qwen2.5:1.5b              CLIENT    manual, GenAI conventions
-        ├── GET                        CLIENT    HTTPX instrumentation (/api/tags, first use of a model only)
+        ├── GET                        CLIENT    HTTPX instrumentation (/api/tags, local-model check on every request)
         └── POST                       CLIENT    HTTPX instrumentation (/api/chat)
 ```
 
@@ -246,15 +246,23 @@ POST /api/v1/assistant/messages        SERVER    FastAPI instrumentation
 | `ai_engine.execute` | `aiops.channel` (`employee_assistant` or `admin_playground`), `aiops.prompt.key`, `aiops.prompt.version`, `aiops.prompt.version_id`, `aiops.request.history_messages`, `gen_ai.request.model`, and `error.type` on failure |
 | `prompt.resolve_active` | `aiops.prompt.key`, `aiops.prompt.version`, `aiops.prompt.version_id`, and `error.type` when no version is active |
 | `chat {model}` | `gen_ai.operation.name = chat`, `gen_ai.provider.name = ollama`, `gen_ai.request.model`, `gen_ai.request.temperature`, `gen_ai.request.max_tokens`, `gen_ai.response.model`, `gen_ai.response.finish_reasons`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `server.address`, `server.port`, `aiops.prompt.key`, `aiops.prompt.version`, `ollama.total_duration_ms`, `ollama.load_duration_ms`, `ollama.prompt_eval_duration_ms`, `ollama.eval_duration_ms`, and `error.type` on failure |
-| `chat {model}`, opt-in only | `gen_ai.system_instructions`, `gen_ai.input.messages`, `gen_ai.output.messages`, recorded only when content capture is turned on (NFR-OBS-03) |
+The content attributes `gen_ai.system_instructions`, `gen_ai.input.messages` and `gen_ai.output.messages` are **not implemented** in the MVP and there is no setting to enable them (NFR-OBS-03, ADR-007).
 
 The `ollama.*` durations come from Ollama's own response fields (`total_duration` and the others, reported in nanoseconds and converted to milliseconds). Every number on a span is measured, never estimated.
 
-### 7.4 Reference IDs
+### 7.4 Errors on spans (ADR-021)
+
+- Application spans are started with automatic exception recording turned off. On failure they set status ERROR with the stable error code as the description and set `error.type`. No exception events, messages or stack traces are attached.
+- Exception messages raised inside the application are written by us and never include user input or upstream response content. Upstream bodies (for example Ollama's `{"error": "..."}`) are reduced to the HTTP status code.
+- A pure ASGI catch-all middleware sits inside the FastAPI instrumentation's exception layer, so no exception ever reaches the instrumentation's recorder, which would otherwise attach `"{type}: {message}"` and a stack trace to the server span.
+- The SQLAlchemy engine is created with `hide_parameters=True`, so bound values never appear in database error messages.
+- Logs record the error code, exception type and trace ID only.
+
+### 7.5 Reference IDs
 
 The engine returns the trace ID (32 lowercase hex characters) in every response, including error responses. The assistant UI shows it as the **reference ID**. In P4 the analyst pastes it into the trace investigation page, which fetches the trace from Jaeger (FR-TRC-01).
 
-### 7.5 Jaeger configuration
+### 7.6 Jaeger configuration
 
 Based on the upstream `cmd/jaeger/config-badger.yaml` for v2.23.0:
 
@@ -262,7 +270,7 @@ Based on the upstream `cmd/jaeger/config-badger.yaml` for v2.23.0:
 - A single Badger trace store on the `jaeger_badger` volume with a 168-hour span TTL (Q5). The upstream archive store is omitted.
 - `jaeger_query` serves the UI and API v3 on port 16686; `healthcheckv2` on port 13133 for the Compose health check.
 
-### 7.6 Jaeger API v3 contract used by trace investigation (P4)
+### 7.7 Jaeger API v3 contract used by trace investigation (P4)
 
 Verified against the v2.23.0 source and its response snapshot:
 
@@ -306,8 +314,8 @@ flowchart LR
 |---|---|---|
 | B1 browser to API | Employee questions, admin actions | Ports bound to `127.0.0.1`; strict input validation; size limits; safe error envelope; security headers; sessions, roles and CSRF protection from P2 |
 | B2 API to PostgreSQL | Prompts, config, audit, sessions | Credentials only from the git-ignored `.env`; bound parameters; least-privilege role with no `UPDATE` or `DELETE` on `audit_events` (P2) |
-| B3 API to Ollama | System prompt, conversation, replies | Remote-model guard (ADR-008); bounded timeout; response contract validation; no tools or actions given to the model |
-| B4 API to Jaeger | Span metadata; trace queries | No message content by default; Jaeger ports bound to `127.0.0.1`; the admin trace view goes through the API with role checks (P4) |
+| B3 API to Ollama | System prompt, conversation, replies | Local-model guard on every request (ADR-008): allow-listed local host, no cloud-style names, `/api/tags` check without caching, reply model must match; bounded timeout; response contract validation; no tools or actions given to the model |
+| B4 API to Jaeger | Span metadata; trace queries | No message content and no exception messages on spans (ADR-007, ADR-021); Jaeger ports bound to `127.0.0.1`; the admin trace view goes through the API with permission checks (P4) |
 
 ### 8.2 Threats (STRIDE summary)
 
@@ -316,7 +324,7 @@ flowchart LR
 | Spoofing | Someone uses the admin portal as another person | No admin endpoints exist in P1. From P2: authentication, Argon2id hashes, server-side sessions, sign-in rate limiting | P2 |
 | Tampering | Unauthorised prompt or configuration change | Role checks on every write; immutable versions; database constraints; audit events | P2, P3 |
 | Repudiation | An admin denies making a change | Append-only audit events with actor and trace ID | P2 |
-| Information disclosure | Personal data in traces; employee prompts sent to a cloud model; Jaeger readable on the network | Content capture off by default; remote-model guard; localhost-only ports; errors never echo input | P1 |
+| Information disclosure | Personal data in traces, logs or errors; employee prompts sent to a cloud model; Jaeger readable on the network | Content never captured; errors, logs and spans carry codes only (ADR-021); local-model guard on every request; localhost-only ports | P1 |
 | Denial of service | Very long inputs or many requests exhaust the CPU | Input length caps; output-token cap; Ollama timeout; request rate limiting in P5 | P1, P5 |
 | Elevation of privilege | Prompt injection makes the assistant act on systems; container escape | The model has no tools; the system prompt stays in the system role; non-root containers; replies rendered as plain text, never as HTML | P1 |
 
@@ -331,7 +339,7 @@ flowchart LR
 | Layer | Where it lives | Who changes it | Examples | Takes effect |
 |---|---|---|---|---|
 | Bootstrap | Environment variables, from the git-ignored `.env` | Platform operator | `POSTGRES_*`, `OLLAMA_BASE_URL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `CORS_ALLOWED_ORIGINS`, `ASSISTANT_PROMPT_KEY` | Restart |
-| Runtime | P1: environment variables. P3: the `runtime_config_versions` table | P1: operator. P3: IT admin with `config_admin` | Model, temperature, output-token limit, timeout, keep-alive, content capture | P1: restart. P3: next request |
+| Runtime | P1: environment variables. P3: the `runtime_config_versions` table | P1: operator. P3: IT admin with `config:write` | Model, temperature, output-token limit, timeout, keep-alive | P1: restart. P3: next request |
 
 In P3 the environment values become the seed for runtime configuration version 1; after that the database is the source of truth (ADR-010). Bootstrap settings never move into the database because the API needs them before it can reach the database.
 

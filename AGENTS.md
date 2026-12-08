@@ -4,25 +4,27 @@
 
 ## Current status
 
-**Phase 0: documentation, awaiting review.** Implementation is gated: do not start a phase in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) until the previous phase's exit gate has passed. The code in `backend/` is an unreviewed spike; review it under task 1.0 before building on it.
+**Phase 0 gate passed with amendments (8 December 2026); Phase 1 (foundations and vertical slice) in progress.** Implementation is gated: do not start a phase in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) until the previous phase's exit gate has passed.
 
 ## Engagement profile
 
-| Field | Value |
-|---|---|
-| Client | Minfy Technologies (internal project). The customer in all data is the fictional Halcyon Freight Ltd. |
-| Project | AI Operations Hub: Self-Serve Customer Admin Portal |
-| Minfy engagement ID | **TODO (delivery lead)** |
-| Industry | Internal |
-| Tier | 3 Internal |
-| Cursor team | **TODO (delivery lead)** |
-| Approved data region(s) | Local developer workstation only. No cloud regions. |
-| AI use status | Permitted |
-| AI disclosure in PRs | `ai_disclosure: required` (assumption; confirm with the delivery lead) |
-| Data classification | Public; synthetic data only. The repository is public on GitHub (project owner decision, 8 December 2026), so nothing confidential may ever be committed. |
-| Regulatory regimes | None, because only synthetic data is used. Introducing any real employee or customer data requires a privacy review (for example DPDPA or GDPR) first. |
-| Minfy delivery lead | **TODO (delivery lead)** |
-| Client security contact | Minfy IT Security (internal project) |
+Status values: **Owner decision** (stated by the project owner and recorded in [docs/DECISIONS.md](docs/DECISIONS.md)), **Assumption** (working value, not confirmed), **Outstanding approval** (needs sign-off from the named party; see [docs/DISCOVERY.md section 8](docs/DISCOVERY.md#8-outstanding-approvals)).
+
+| Field | Value | Status |
+|---|---|---|
+| Client | Minfy Technologies (internal project). The customer in all data is the fictional Halcyon Freight Ltd. | Owner decision |
+| Project | AI Operations Hub: Self-Serve Customer Admin Portal | Owner decision (brief) |
+| Minfy engagement ID | **TODO (delivery lead)** | Outstanding approval (OA1) |
+| Industry | Internal | Owner decision; confirmation outstanding (OA2) |
+| Tier | 3 Internal | Owner decision; confirmation outstanding (OA2) |
+| Cursor team | **TODO (delivery lead)** | Outstanding approval (OA1) |
+| Approved data region(s) | Local developer workstation only. No cloud regions. | Owner decision (brief) |
+| AI use status | Permitted | Owner decision; confirmation outstanding (OA2) |
+| AI disclosure in PRs | `ai_disclosure: required` | Assumption; confirm with the delivery lead (OA1) |
+| Data classification | Public; synthetic data only. The repository is public on GitHub, so nothing confidential may ever be committed. | Owner decision; IT Security approval outstanding (OA3) |
+| Regulatory regimes | None, because only synthetic data is used. Introducing any real employee or customer data requires a privacy review (for example DPDPA or GDPR) first. | Assumption (follows from synthetic data only) |
+| Minfy delivery lead | **TODO (delivery lead)** | Outstanding approval (OA1) |
+| Client security contact | Minfy IT Security (internal project) | Assumption |
 
 ## Hard rules for agents
 
@@ -31,14 +33,14 @@
 - Never put secrets, personal data, health data, cardholder data or production data in prompts, code, tests, fixtures, logs, commit messages or evidence. Use placeholders such as `<SECRET>`.
 - If you find a secret or personal data in the workspace, stop, do not repeat it, and tell the user to rotate it and raise a security incident.
 - Run everything on the local machine only. Never provision cloud infrastructure. The application must never call a cloud model (see ADR-008).
-- Ask for explicit human approval before any command that deletes, overwrites, deploys, migrates, changes infrastructure, changes permissions, pushes to a remote or touches production. Standing approval (8 December 2026) covers only: starting Docker Desktop, `docker compose up` for this project's local services, Alembic migrations against the local container database, and `git init` with no remote. Anything else, including `docker compose down -v` or deleting volumes, needs a fresh approval.
+- Ask for explicit human approval before any command that deletes, overwrites, deploys, migrates, changes infrastructure, changes permissions, pushes to a remote or touches production. Standing approval (8 December 2026) covers only: starting Docker Desktop, `docker compose up` for this project's local services, Alembic migrations against the local container database, and `git init` with no remote. Each push to the remote needs its own approval. Anything else, including `docker compose down -v` or deleting volumes, needs a fresh approval.
 - Follow `.cursor/rules/` when present. No tier rule applies (Tier 3).
 - Never disable, bypass or weaken tests, linters, type checks, security controls, `.cursorignore` or these rules.
 
 ## Client-specific restrictions
 
 - **Models for coding agents:** models approved by Minfy IT Security.
-- **Models used by the application:** local Ollama models only; remote or cloud models are refused by design.
+- **Models used by the application:** local Ollama models only, on an allow-listed local host. Cloud-style names and models that `/api/tags` reports as remote are refused, checked on every request (ADR-008).
 - **Cloud or background agents:** not allowed without approval (assumption, consistent with local-first).
 - **MCP servers:** none are required. Do not use an MCP server with this repository unless Minfy IT Security has approved it.
 - **Web search:** allowed for public documentation and package registries. Never paste repository content into a search.
@@ -63,6 +65,7 @@
 - Read settings only through `app.core.config`. Never read `os.environ` elsewhere.
 - Go through SQLAlchemy with bound parameters. Never build SQL from strings.
 - Never log or return user message text, secrets or stack traces. Use the shared error envelope with stable codes.
+- Exception messages never include user input or upstream response bodies. Reduce upstream failures to status codes or exception types (ADR-021).
 
 ### TypeScript and React (frontend)
 
@@ -82,8 +85,8 @@
 
 - **Only genuine telemetry.** Never create synthetic spans, sample traces or placeholder statistics, and never show them in the UI.
 - Take span and attribute names from the central semantic-conventions module (ADR-007).
-- Message content (`gen_ai.system_instructions`, `gen_ai.input.messages`, `gen_ai.output.messages`) is recorded only when content capture is explicitly turned on. Never put secrets or personal data in attributes.
-- Failures set the span status to error and record `error.type`. Every error response carries the trace ID.
+- **Never record message content** (`gen_ai.system_instructions`, `gen_ai.input.messages`, `gen_ai.output.messages`) or any user text in spans, events or logs. There is no switch to enable it in the MVP (ADR-007). Never put secrets or personal data in attributes.
+- Start application spans with `record_exception=False` and `set_status_on_exception=False`. On failure set status ERROR with the error code as the description and record `error.type`; never attach exception events or messages (ADR-021). Every error response carries the trace ID.
 
 ### Dependencies
 

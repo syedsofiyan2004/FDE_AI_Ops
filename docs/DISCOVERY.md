@@ -9,10 +9,12 @@
 
 Every statement is tagged with its source. The same tags are used in all project documents:
 
-- **[C] Confirmed**: stated in the project brief.
+- **[C] Confirmed**: stated in the project brief, the workspace governance rules, or a recorded project-owner decision (see the log in [DECISIONS.md](DECISIONS.md)).
 - **[A] Assumption**: our working assumption. It needs stakeholder sign-off and may change.
 - **[D] Derived**: follows necessarily from one or more confirmed items.
-- **[V] Verified**: observed directly on the development machine or a live external API on 8 December 2026.
+- **[V] Verified**: observed directly on the development machine or a live external API on 8 December 2026. Only technical observations carry this tag; stakeholder requirements and governance fields are never "verified" by us.
+
+**Review status (8 December 2026):** the project owner accepted the local-first modular monolith for this training MVP and directed the amendments recorded in [DECISIONS.md](DECISIONS.md). Everything else still tagged [A] remains an assumption.
 
 ## 1. Problem statement
 
@@ -21,7 +23,7 @@ A customer has an AI capability (an employee support assistant) that was built a
 - Changing what the assistant says requires someone who knows where the prompts live and how to deploy them. **[A]**
 - Changing runtime behaviour (model, generation limits, timeouts) requires a code or environment change. **[A]**
 - When an employee reports a wrong or slow answer, nobody on the customer side can see what actually happened during that request. **[A]**
-- Each of these becomes a support ticket for the original implementation team, which adds delay, cost and a single point of knowledge. **[C]** (the brief's objective is to remove this dependency)
+- Each of these becomes a support ticket for the original implementation team, which adds delay, cost and a single point of knowledge. **[D]** (inferred from the brief's objective of removing this dependency; the current ticket volume is unknown)
 
 **Business objective [C]:** let the customer's IT team manage AI prompts, investigate genuine OpenTelemetry traces and update runtime configuration without raising support tickets or depending on the original implementation team.
 
@@ -91,10 +93,10 @@ These were observed on the development workstation on 8 December 2026. **[V]**
 | R1 | CPU-only inference is slow, especially on cold start. | High | Medium | Small default model, `keep_alive` to keep the model loaded, an output-token cap, a clear loading state in the UI, and real latency recorded in traces. |
 | R2 | A small model gives wrong or invented answers. | High | Medium | Narrow system prompt grounded in a synthetic policy, an instruction to say "not sure" and escalate, an "AI may be inaccurate" notice, and prompt versioning so admins can improve it quickly. |
 | R3 | Prompt injection by an employee. | Medium | Medium | Keep the system prompt in the system role, never concatenate user text into it, give the assistant no tools or actions in this release, and cap input length. |
-| R4 | Personal data in traces. Employees may type names or other personal details. | Medium | High | Message content is not recorded on spans by default (opt-in only); traces carry metadata and token counts only. |
+| R4 | Personal data in traces, logs or error responses. Employees may type names or other personal details, and upstream errors may echo them. | Medium | High | Message content is never recorded on spans in the MVP (no switch exists). Errors, logs and span events carry stable codes only, never user input or raw upstream error text. |
 | R5 | Traces lost when Jaeger restarts (the default all-in-one storage is in memory). | High | Medium | Jaeger v2 with Badger local storage on a Docker volume. |
 | R6 | Admin portal reachable without authentication. | Medium | High | Bind every port to 127.0.0.1. Ship authentication and roles before any admin write endpoint exists. |
-| R7 | A cloud-routed Ollama model is configured by mistake. | Low | High | The engine checks `/api/tags` and refuses models with a `remote_host` or `remote_model`. |
+| R7 | A cloud-routed Ollama model is configured by mistake, or a local model is later replaced by a cloud one. | Low | High | The engine re-checks the model against `/api/tags` on every request (no cached verification), refuses cloud-style names and remote entries, only talks to allow-listed local Ollama hosts, and rejects replies from a different model. |
 | R8 | Schedule: four days for eight capabilities. | High | High | Vertical-slice-first plan, strict phase gates, and a documented cut line (see [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)). |
 | R9 | Version drift in fast-moving dependencies (for example, TypeScript 7.0 is not yet supported by `typescript-eslint`). | Medium | Medium | Exact pins, a lockfile per language, and compatibility checks recorded in [DECISIONS.md](DECISIONS.md). |
 
@@ -106,15 +108,28 @@ Each open question has a working assumption so delivery can continue. The assump
 |---|---|---|
 | Q1 | Which identity provider should the admin portal use (corporate SSO through OIDC, or local accounts)? | Local accounts with Argon2id password hashes and server-side sessions; OIDC later (ADR-020). |
 | Q2 | One deployment per customer, or one deployment serving many customers? | One deployment per customer (ADR-019). |
-| Q3 | Which admin roles are needed? | Prompt editor, prompt publisher, configuration admin, trace viewer and auditor. |
+| Q3 | Which admin roles are needed? | Granular permissions in the backend, assigned through four simple role bundles: Support analyst, Prompt manager, Auditor and Administrator (project-owner direction; bundle contents are an assumption, see ADR-022). |
 | Q4 | Does publishing a prompt need a second person to approve it (four-eyes)? | Not in this release. The audit trail records who published. |
 | Q5 | How long must traces and audit records be kept? | Traces 7 days (Badger TTL); audit records indefinitely. |
-| Q6 | May prompt and response text be captured in traces for investigation? | No by default. An operator can turn it on for synthetic-data environments. |
+| Q6 | May prompt and response text be captured in traces for investigation? | **Decided for the MVP:** no. Content capture stays disabled throughout the MVP and no switch is provided (project-owner decision, 8 December 2026). |
 | Q7 | Do employees need to sign in to use the assistant? | Not in this release; the assistant is reachable only from the local machine. |
 | Q8 | Which languages must the assistant support? | English only. |
 | Q9 | What answer latency is acceptable to employees on CPU-only hardware? | p95 of 30 s or less for a typical question on the reference workstation, to be measured rather than promised. |
 
-## 8. Success measures
+## 8. Outstanding approvals
+
+These are not findings. They are approvals that nobody has given yet, and the project proceeds on the stated assumption until they arrive.
+
+| ID | Approval needed | From | Current assumption |
+|---|---|---|---|
+| OA1 | Engagement ID, Cursor team and delivery lead for the governance profile | Delivery lead | Fields left blank and marked outstanding in [AGENTS.md](../AGENTS.md) |
+| OA2 | Confirmation of the governance profile chosen by the project owner (internal project, Tier 3, AI use permitted, AI disclosure required) | Delivery lead | Profile applies as chosen |
+| OA3 | Publishing the repository publicly with Public data classification | Minfy IT Security | Project-owner decision applies; only synthetic, non-confidential content is committed |
+| OA4 | Docker Desktop commercial licence for Minfy | Minfy IT | Used for local development only |
+| OA5 | Acceptance of each ADR still marked Proposed in [DECISIONS.md](DECISIONS.md) | Project owner | Implementation authorised for Phase 1 |
+| OA6 | Answers to open questions Q1, Q2, Q4, Q5, Q7, Q8 and Q9 | Stakeholders | Working assumptions in section 7 |
+
+## 9. Success measures
 
 These measures show whether the business objective is being met. They are definitions only. No baseline exists yet, and none is invented here.
 

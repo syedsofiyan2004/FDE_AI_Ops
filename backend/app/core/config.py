@@ -1,9 +1,11 @@
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import AnyHttpUrl, Field, SecretStr
+from pydantic import AnyHttpUrl, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
+
+DEFAULT_OLLAMA_ALLOWED_HOSTS = ["localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama"]
 
 
 class Settings(BaseSettings):
@@ -30,6 +32,9 @@ class Settings(BaseSettings):
     postgres_password: SecretStr
 
     ollama_base_url: AnyHttpUrl = AnyHttpUrl("http://localhost:11434")
+    ollama_allowed_hosts: list[str] = Field(
+        default_factory=lambda: list(DEFAULT_OLLAMA_ALLOWED_HOSTS), min_length=1
+    )
     ollama_model: str = Field(default="qwen2.5:1.5b", min_length=1, max_length=200)
     ollama_keep_alive: str = Field(default="10m", pattern=r"^-?\d+[smh]?$")
     llm_temperature: float = Field(default=0.2, ge=0.0, le=2.0)
@@ -42,9 +47,17 @@ class Settings(BaseSettings):
 
     otel_service_name: str = "aiops-hub-api"
     otel_exporter_otlp_endpoint: AnyHttpUrl = AnyHttpUrl("http://localhost:4318")
-    otel_capture_message_content: bool = False
 
     cors_allowed_origins: list[str] = ["http://localhost:5173"]
+
+    @model_validator(mode="after")
+    def _ollama_must_be_local(self) -> Self:
+        if self.ollama_base_url.scheme != "http":
+            raise ValueError("OLLAMA_BASE_URL must use http on a local host")
+        host = (self.ollama_base_url.host or "").strip("[]").lower()
+        if host not in {allowed.strip("[]").lower() for allowed in self.ollama_allowed_hosts}:
+            raise ValueError("OLLAMA_BASE_URL host is not in OLLAMA_ALLOWED_HOSTS")
+        return self
 
     @property
     def database_url(self) -> URL:

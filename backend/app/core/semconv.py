@@ -1,8 +1,11 @@
-"""Attribute names used on AI execution spans.
+"""Span attribute names used across the application.
 
 `gen_ai.*`, `server.*` and `error.type` follow the OpenTelemetry semantic conventions shipped with
 opentelemetry-semantic-conventions 0.67b1 (GenAI conventions are still incubating upstream).
 `aiops.*` and `ollama.*` are this application's own namespaces.
+
+The GenAI content attributes (`gen_ai.system_instructions`, `gen_ai.input.messages`,
+`gen_ai.output.messages`) are deliberately absent: message content is never recorded (ADR-007).
 """
 
 GEN_AI_OPERATION_NAME = "gen_ai.operation.name"
@@ -14,9 +17,6 @@ GEN_AI_RESPONSE_MODEL = "gen_ai.response.model"
 GEN_AI_RESPONSE_FINISH_REASONS = "gen_ai.response.finish_reasons"
 GEN_AI_USAGE_INPUT_TOKENS = "gen_ai.usage.input_tokens"
 GEN_AI_USAGE_OUTPUT_TOKENS = "gen_ai.usage.output_tokens"
-GEN_AI_SYSTEM_INSTRUCTIONS = "gen_ai.system_instructions"
-GEN_AI_INPUT_MESSAGES = "gen_ai.input.messages"
-GEN_AI_OUTPUT_MESSAGES = "gen_ai.output.messages"
 SERVER_ADDRESS = "server.address"
 SERVER_PORT = "server.port"
 ERROR_TYPE = "error.type"
