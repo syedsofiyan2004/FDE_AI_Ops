@@ -138,19 +138,22 @@ export function AssistantPage() {
   return (
     <div className="min-h-svh bg-muted/40">
       <header className="border-b bg-background">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4 px-4 py-4">
           <div>
             <h1 className="text-lg font-semibold">Halcyon Freight IT Help</h1>
             <p className="text-sm text-muted-foreground">Employee IT support assistant</p>
           </div>
-          <Button
-            variant="outline"
-            onClick={startNewConversation}
-            disabled={pending || (turns.length === 0 && error === null)}
-          >
-            <RotateCcw aria-hidden="true" />
-            New conversation
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="ghost"><a href="/admin">Admin workspace</a></Button>
+            <Button
+              variant="outline"
+              onClick={startNewConversation}
+              disabled={pending || (turns.length === 0 && error === null)}
+            >
+              <RotateCcw aria-hidden="true" />
+              New conversation
+            </Button>
+          </div>
         </div>
       </header>
 

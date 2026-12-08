@@ -1,0 +1,15 @@
+{
+  "reply": "To connect to the office Wi-Fi, follow these steps:\n\n1. Ensure you have the latest version of the \"Halcyon Connect\" app installed.\n2. Sign in with your work email address.\n3. Click on the \"Settings\" icon in the app.\n4. Go to the \"Wi-Fi\" tab.\n5. Select \"Connect\" and enter the network name (SSID) and password provided by your IT department.\n6. Confirm the connection by tapping \"Connect.\"\n\nIf you encounter any issues, please check your internet connection and try again.",
+  "prompt": {
+    "key": "employee-it-support",
+    "version": 1
+  },
+  "model": "qwen2.5:1.5b",
+  "finish_reason": "stop",
+  "usage": {
+    "input_tokens": 434,
+    "output_tokens": 113
+  },
+  "latency_ms": 9296,
+  "trace_id": "6288880250e93fb5e5c17a33d7ebe617"
+}

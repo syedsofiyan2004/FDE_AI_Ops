@@ -4,7 +4,7 @@
 
 ## Current status
 
-**Phase 0 gate passed with amendments (8 December 2026). Phase 1 (foundations and vertical slice) is implemented and awaiting its gate review (see [docs/evidence/phase1/REPORT.md](docs/evidence/phase1/REPORT.md)).** Implementation is gated: do not start a phase in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) until the previous phase's exit gate has passed.
+**Phase 0 gate passed with amendments (8 December 2026). Phase 1 was technically accepted for progression, subject to outstanding governance approvals. Phase 2 is the current gate; see the [Phase 2 report](docs/evidence/phase2/REPORT.md).** Implementation is gated: do not start a phase in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) until the previous phase's exit gate has passed.
 
 ## Engagement profile
 

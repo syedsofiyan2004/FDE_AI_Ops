@@ -1,0 +1,7 @@
+$ uv run --frozen ruff check .
+# cwd: backend
+# started (UTC): 2026-12-08T10:06:27+00:00
+
+All checks passed!
+
+# exit code: 0

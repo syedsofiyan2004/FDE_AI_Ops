@@ -38,6 +38,11 @@ async def test_migration_downgrades_to_base_and_upgrades_to_head_without_drift(
         "alembic_version",
         "prompts",
         "prompt_versions",
+        "users",
+        "user_role_bundles",
+        "sessions",
+        "sign_in_windows",
+        "audit_events",
     }
 
     await run_alembic(test_database_url, command.check)

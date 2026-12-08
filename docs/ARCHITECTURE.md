@@ -63,7 +63,7 @@ flowchart TB
 |---|---|---|---|
 | `web` | `nginx:1.30.8-alpine` (build stage `node:26.14.0-alpine`) | `127.0.0.1:8080` | Serves the SPA and proxies `/api/` to `api:8000`, so the browser sees one origin (ADR-014). Adds security headers (NFR-SEC-07). |
 | `api` | `python:3.12.16-slim-trixie` | `127.0.0.1:8001` | Port 8000 on the host is taken by an unrelated process, so 8001 is used (ADR-016). Runs as a non-root user. |
-| `migrate` | same image as `api` | none | Runs `alembic upgrade head` then the idempotent seed, then exits. `api` starts only after it succeeds (ADR-015). |
+| `migrate` | same image as `api` | none | Uses the database owner to upgrade, configure the separate runtime role and seed; `api` starts only after it succeeds (ADR-015, ADR-023). |
 | `postgres` | `postgres:18.7-alpine` | `127.0.0.1:5432` | Named volume `pgdata` (ADR-017). |
 | `jaeger` | `jaegertracing/jaeger:2.23.0` | `127.0.0.1:16686`, `127.0.0.1:4317`, `127.0.0.1:4318` | Badger storage on the named volume `jaeger_badger`, 7-day span TTL (ADR-005). OTLP ports are published so the API can also run natively during development. |
 | Ollama | host install | `localhost:11434` (host) | Reached from containers through `host.docker.internal`; Compose adds `host-gateway` mapping for Linux. An optional `ollama` Compose profile exists for hosts without a native install (ADR-002). |
@@ -205,13 +205,14 @@ Constraints enforced in the database (ADR-009):
 
 Primary keys use `gen_random_uuid()`, built into PostgreSQL 13 and later. All timestamps are `timestamptz`.
 
-### 6.2 Planned tables
+### 6.2 Identity, audit and planned configuration tables
 
 | Table | Phase | Purpose |
 |---|---|---|
 | `users` | P2 | Local admin accounts: username, Argon2id hash, display name, disabled flag. |
 | `user_role_bundles` | P2 | Bundle assignments per user (`support_analyst`, `prompt_manager`, `auditor`, `administrator`). Bundles map to granular permissions in code; endpoints check permissions only (ADR-022). |
 | `sessions` | P2 | Server-side sessions: hashed token, user, created, last seen, expiry. |
+| `sign_in_windows` | P2 | Persistent per-username and installation-wide failure counters and window start times. |
 | `audit_events` | P2 | Append-only: time, actor, action, target type and ID, before and after (JSONB), change note, trace ID. The application role is granted `INSERT` and `SELECT` only. |
 | `runtime_config_versions` | P3 | Versioned runtime settings (JSONB validated by a Pydantic schema), one active row, change note, author. |
 
@@ -260,7 +261,7 @@ The `ollama.*` durations come from Ollama's own response fields (`total_duration
   - drops `exception` events;
   - drops status descriptions that are not stable error codes;
   - on HTTP server spans, removes client-controlled attributes (full URL, query string, user agent, host, client IP) and replaces the raw path with the route template.
-- Logs record the error code, exception type and trace ID only.
+- API errors use stable codes and trace IDs; nginx access logs contain only time, status, response size and duration. nginx diagnostic logs that can include raw URIs are disabled (ADR-023).
 
 ### 7.5 Reference IDs
 
@@ -317,7 +318,7 @@ flowchart LR
 | Boundary | What crosses it | Controls |
 |---|---|---|
 | B1 browser to API | Employee questions, admin actions | Ports bound to `127.0.0.1`; strict input validation; size limits; safe error envelope; security headers; sessions, roles and CSRF protection from P2 |
-| B2 API to PostgreSQL | Prompts, config, audit, sessions | Credentials only from the git-ignored `.env`; bound parameters; least-privilege role with no `UPDATE` or `DELETE` on `audit_events` (P2) |
+| B2 API to PostgreSQL | Prompts, config, audit, sessions | API gets only the `aiops_runtime` credential; bound parameters and explicit grants; `audit_events` allows `SELECT` and `INSERT` only (ADR-023) |
 | B3 API to Ollama | System prompt, conversation, replies | Local-model guard on every request (ADR-008): allow-listed local host, no cloud-style names, `/api/tags` check without caching, reply model must match; bounded timeout; response contract validation; no tools or actions given to the model |
 | B4 API to Jaeger | Span metadata; trace queries | No message content and no exception messages on spans (ADR-007, ADR-021); Jaeger ports bound to `127.0.0.1`; the admin trace view goes through the API with permission checks (P4) |
 
@@ -332,7 +333,7 @@ flowchart LR
 | Denial of service | Very long inputs or many requests exhaust the CPU | Input length caps; output-token cap; Ollama timeout; request rate limiting in P5 | P1, P5 |
 | Elevation of privilege | Prompt injection makes the assistant act on systems; container escape | The model has no tools; the system prompt stays in the system role; non-root containers; replies rendered as plain text, never as HTML | P1 |
 
-### 8.3 Known Phase 1 security limits
+### 8.3 Known local deployment limits
 
 - The employee assistant has no sign-in (FR-IAM-07); only processes on the local machine can reach it.
 - Jaeger's UI and API have no authentication. They are bound to `127.0.0.1`, and the Jaeger UI port should not be published in a customer handover (P5 hardening item).
@@ -392,14 +393,25 @@ Unknown fields are rejected.
 
 Validation errors add `details`, a list of `{loc, type, msg}` entries without the rejected input.
 
-### 10.2 Planned (summary)
+### 10.2 Admin workspace (Phase 2)
+
+| Method and path (under `/api/v1`) | Purpose | Security |
+|---|---|---|
+| `POST /auth/login` | Sign in with a local account | Exact Origin; throttling |
+| `POST /auth/logout`, `GET /auth/me` | Revoke the session or get current permissions | Session; CSRF for logout |
+| `GET /admin/prompts`, `GET /admin/prompts/{key}/versions` | List prompts and immutable history | `prompts:read` |
+| `POST /admin/prompts`, `POST /admin/prompts/{key}/versions` | Create a prompt or draft | `prompts:write`; CSRF |
+| `POST /admin/prompts/{key}/versions/{n}/publish` | Publish a draft or re-activate an archived revision | `prompts:publish`; CSRF; change note |
+| `GET /admin/users`, `PUT /admin/users/{id}/bundles` | List users and replace bundle assignments | `users:manage`; CSRF for replacement |
+| `GET /admin/audit-events` | Read the most recent 100 audit events; filters and UI are Phase 5 | `audit:read` |
+
+### 10.3 Planned (summary)
 
 | Phase | Endpoints |
 |---|---|
-| P2 | `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`; `GET/POST /api/v1/admin/prompts`, `GET/POST /api/v1/admin/prompts/{key}/versions`, `POST /api/v1/admin/prompts/{key}/versions/{n}/publish` |
 | P3 | `GET /api/v1/admin/runtime-config`, `GET /api/v1/admin/runtime-config/versions`, `POST /api/v1/admin/runtime-config`, `GET /api/v1/admin/models`, `POST /api/v1/admin/playground` |
 | P4 | `GET /api/v1/admin/traces`, `GET /api/v1/admin/traces/{trace_id}` |
-| P2 and P5 | `GET /api/v1/admin/audit-events` |
+| P5 | Add filters and the audit history UI for `GET /api/v1/admin/audit-events` |
 
 ## 11. Repository layout (target)
 

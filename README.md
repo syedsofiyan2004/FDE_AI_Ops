@@ -9,7 +9,13 @@ It runs entirely on one machine (local-first) with React, FastAPI, PostgreSQL, O
 
 ## Status
 
-**Phase 1 (foundations and vertical slice) is implemented and verified locally, and is awaiting the Phase 1 gate review. Phase 2 has not started.** An employee question goes from the assistant UI through the shared ExecutionEngine to the local Ollama model and back. The same request appears as a genuine trace in Jaeger. The admin portal is not built yet (Phases 2 to 4). The results, evidence and open blockers are in the [Phase 1 report](docs/evidence/phase1/REPORT.md).
+**Phase 2 technical checks passed. Gate review is pending.** Phase 1 was accepted for
+progression, subject to outstanding governance approvals. Phase 2 adds local admin sign-in,
+permission bundles, audit events and prompt lifecycle management. The assistant still uses the
+same execution pipeline with genuine traces in Jaeger. Runtime configuration, playground and
+trace investigation are not yet available in the admin workspace. See the
+[Phase 1 report](docs/evidence/phase1/REPORT.md) and [Phase 2 report](docs/evidence/phase2/REPORT.md)
+for verification and outstanding governance items.
 
 ## Run it locally
 
@@ -20,11 +26,37 @@ Prerequisites:
 
 Steps:
 
-1. Copy `.env.example` to `.env` and replace `<SECRET>` with a locally generated password. `.env` is git-ignored.
+1. For a fresh install, copy `.env.example` to `.env` and set independent, locally generated
+   `POSTGRES_PASSWORD` and `POSTGRES_APP_PASSWORD` values. On upgrade from Phase 1, keep the
+   existing owner credentials and add `POSTGRES_APP_PASSWORD` (24–128 characters). Do not
+   overwrite the existing `.env` or recreate the database volume.
 2. Run `docker compose up --build -d`.
-3. Open the assistant at <http://127.0.0.1:8080> and the Jaeger UI at <http://127.0.0.1:16686>. The API is at <http://127.0.0.1:8001>.
+3. Use a terminal to create the first administrator. The CLI asks for a password with hidden
+   input; no default account or password is supplied.
+   ```sh
+   docker compose exec api python -m app.admin bootstrap-admin local-admin
+   ```
+4. Open the [assistant](http://127.0.0.1:8080), [admin workspace](http://127.0.0.1:8080/admin)
+   or [Jaeger](http://127.0.0.1:16686). The API is at <http://127.0.0.1:8001>.
+
+Provision other local accounts with `docker compose exec api python -m app.admin create-user <username>`.
+They start with no bundles; an administrator grants access from **User access**. If the browser
+uses a custom port or TLS origin, set `AUTH_ALLOWED_ORIGINS` to the exact origin(s) and set
+`AUTH_SECURE_COOKIES=true` when terminating TLS in a reverse proxy.
 
 Every published port binds to `127.0.0.1` only. The validation gates (lint, type checks, and unit, integration and end-to-end tests) are listed in [AGENTS.md](AGENTS.md#validation-gates-before-a-pull-request).
+
+On the reference workstation, run the full Phase 2 verification from `backend/`:
+
+```sh
+uv sync --frozen
+uv run --frozen python -m scripts.verify_phase2 --evidence-dir ../docs/evidence/phase2-run
+```
+
+The verifier temporarily points Compose at the disposable `aiops_hub_test` database, rebuilds
+that test schema, creates fresh synthetic accounts, and restores the application stack afterward.
+Run it only with the local project stack available for testing. Omit `--evidence-dir` to run
+without publishing repository evidence. The verifier never overwrites an existing capture.
 
 ## Documents
 
