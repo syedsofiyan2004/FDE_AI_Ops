@@ -1,0 +1,176 @@
+# Implementation plan: AI Operations Hub
+
+| | |
+|---|---|
+| Status | Draft for review |
+| Date | Tuesday 8 December 2026 |
+| Submission deadline | Friday 11 December 2026 |
+| Related | [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [AGENTS.md](../AGENTS.md) |
+
+## 1. Approach
+
+- **Vertical slice first.** Prove the whole path (browser, API, PostgreSQL, Ollama, Jaeger) with genuine telemetry before building admin features **[C]**.
+- **Phase gates.** A phase starts only when the previous phase's exit criteria pass against the running stack and the evidence is committed. The prompt and configuration UIs do not start until the Phase 1 slice is accepted **[C]**.
+- **Authentication before admin writes.** No endpoint that changes prompts or configuration exists without authentication, roles and audit (risk R6).
+- **Every phase ends with** the validation gates in [AGENTS.md](../AGENTS.md), updated documents, and evidence in `docs/evidence/<phase>/`.
+
+## 2. Schedule
+
+| Phase | Name | Planned window | Exit gate |
+|---|---|---|---|
+| 0 | Discovery and documents | Tue 8 Dec, morning | Reviewer approves the documents, ADRs and assumptions |
+| 1 | Foundations and vertical slice | Tue 8 Dec afternoon to Wed 9 Dec midday | AC-S1 to AC-S13 pass with committed evidence |
+| 2 | Identity, audit foundation, prompt lifecycle | Wed 9 Dec | AC-IAM and AC-PRM pass |
+| 3 | Runtime configuration and playground | Thu 10 Dec, morning | AC-CFG and FR-ENG-09 pass |
+| 4 | Trace investigation | Thu 10 Dec, afternoon | AC-TRC passes |
+| 5 | Audit history UI, hardening, submission | Fri 11 Dec | AC-AUD passes; submission package complete |
+
+```mermaid
+flowchart LR
+  p0["P0 Docs"] --> p1["P1 Slice"]
+  p1 --> p2["P2 IAM, audit, prompts"]
+  p2 --> p3["P3 Runtime config, playground"]
+  p2 --> p4["P4 Trace investigation"]
+  p3 --> p5["P5 Audit UI, hardening, submit"]
+  p4 --> p5
+```
+
+P3 and P4 both depend on P2 (authentication and audit) but not on each other, so they can swap order if one is blocked.
+
+## 3. Phases
+
+### Phase 0: Discovery and documents
+
+- **Deliverables:** [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), this plan, [AGENTS.md](../AGENTS.md) and [README.md](../README.md).
+- **Exit criteria:** the reviewer accepts or amends each ADR and each assumption ([A]); accepted ADRs change status to **Accepted**.
+- **Status:** documents written, awaiting review.
+
+### Phase 1: Foundations and vertical slice
+
+**Goal:** an employee question travels from the browser to the local model and back, and the same request is visible as a genuine trace in Jaeger.
+
+| # | Task | Output |
+|---|---|---|
+| 1.0 | **Review the existing spike** against the accepted ADRs (see section 4). Keep, change or discard each file and record the outcome in the Phase 1 report. | Reviewed backend baseline |
+| 1.1 | Repository hygiene: `.gitignore`, `.cursorignore` (`.env`, keys, volumes), `.env.example` with placeholders only. | No secrets can be committed by accident |
+| 1.2 | Docker Compose: `postgres`, `jaeger` (config from ADR-005), `migrate`, `api`, `web`; health checks, named volumes, `127.0.0.1` port bindings, `host.docker.internal` mapping, optional `ollama` profile. **First check:** reach host Ollama from inside a container (ADR-002). | `docker-compose.yml`, `infra/jaeger/config.yaml` |
+| 1.3 | Backend platform: settings, telemetry setup, error envelope, async database session, Alembic async environment, migration `0001` (prompt registry) with downgrade, idempotent synthetic seed. | `backend/app/core`, `backend/app/db`, `backend/alembic` |
+| 1.4 | Prompt resolver, Ollama adapter with contract models and remote-model guard, ExecutionEngine with GenAI spans. | `backend/app/modules/prompts`, `backend/app/modules/ai_engine` |
+| 1.5 | Assistant endpoint and health endpoints (live and ready). | `backend/app/modules/assistant`, `backend/app/modules/health` |
+| 1.6 | Frontend: Vite, React, TypeScript, Tailwind CSS and shadcn/ui set up; assistant page (conversation, composer, loading and error states, reference IDs, AI notice, new conversation); Vite proxy; nginx configuration with security headers; multi-stage Dockerfile. No other pages, no navigation to unbuilt features. | `frontend/` |
+| 1.7 | Tests at every level (see "Tests" below). | `backend/tests`, `frontend/src/**/*.test.tsx`, `frontend/e2e` |
+| 1.8 | Transitive licence scan of `uv.lock` and `package-lock.json`; update the register in [DECISIONS.md](DECISIONS.md). | Licence register complete |
+| 1.9 | Collect evidence and write the Phase 1 implementation report. | `docs/evidence/phase1/` |
+
+**Tests**
+
+| Suite | What it proves | Runs against |
+|---|---|---|
+| Backend unit | Ollama contract parsing (accepts the verified shape, rejects malformed bodies); engine span tree and attributes using an in-memory span exporter; content-capture switch; error mapping; request validation and the non-echoing error envelope | Test doubles only |
+| Backend integration | Migration upgrade and downgrade; `alembic check` reports no drift; seed is idempotent; the partial unique index rejects a second active version; resolver returns the active version and switches without restart (AC-S4); live Ollama chat and tags contracts; unreachable Ollama (AC-S6); remote model refused with no chat call (AC-S7, using the installed `kimi-k2.6:cloud` entry) | Real PostgreSQL and real Ollama |
+| Backend end-to-end | Request through the Compose stack, then fetch the trace from Jaeger API v3 and assert span names, parent-child links and attribute equality with the response (AC-S2, AC-S3); no-active-prompt error (AC-S5); content absent from spans (AC-S9); readiness (AC-S10) | Full Compose stack and host Ollama |
+| Frontend unit | Rendering, submit, loading state, reply with metadata, error with reference ID, validation of empty input | jsdom with mocked fetch |
+| Browser end-to-end | A real question typed in the UI produces a real answer; the reference ID shown in the UI resolves to a trace in Jaeger; screenshots of the UI and of the Jaeger trace view (AC-S1, AC-S12) | Full stack in Microsoft Edge through Playwright |
+
+**Exit criteria:** AC-S1 to AC-S13 in [REQUIREMENTS.md](REQUIREMENTS.md#31-vertical-slice-phase-1) pass.
+
+**Evidence** (`docs/evidence/phase1/`): output of every test suite, the Jaeger API v3 JSON for one assistant trace, a screenshot of the assistant UI showing that trace's reference ID, a screenshot of the same trace in the Jaeger UI, `docker compose ps` output showing port bindings, and the licence scan output.
+
+### Phase 2: Identity, audit foundation and prompt lifecycle
+
+**Goal:** an authenticated IT admin can create, publish and roll back prompt versions, and every action is audited.
+
+| # | Task |
+|---|---|
+| 2.1 | Migrations for `users`, `user_roles`, `sessions`, `audit_events`. Separate database roles: the migration owner, and an application role with only `INSERT` and `SELECT` on `audit_events`. |
+| 2.2 | CLI command to create the first admin (no default passwords). Verify and register `argon2-cffi` (version and licence). |
+| 2.3 | Sign-in, sign-out and current-user endpoints; session handling; CSRF protection; role checks as FastAPI dependencies; sign-in rate limiting. |
+| 2.4 | Audit service that writes events in the same transaction as the change. |
+| 2.5 | Prompt admin API: list, versions, create version, publish and rollback with row locking (ADR-009). |
+| 2.6 | Admin UI: sign-in page, an app shell whose navigation lists only built sections, prompt list, prompt detail with version history, version editor, compare view, publish dialog with required change note. |
+
+- **Exit criteria:** AC-IAM and AC-PRM.
+- **Tests:** unit tests for role checks and the lifecycle state machine; an integration test that runs two concurrent publishes and asserts exactly one active version; a database test proving the application role cannot update or delete audit rows; a Playwright admin flow (sign in, create version 2, publish, confirm the assistant uses version 2, roll back).
+- **Evidence:** test output; audit rows for the flow; a trace showing the new prompt version after publishing.
+
+### Phase 3: Runtime configuration and playground
+
+**Goal:** an IT admin changes model settings safely, and can try a draft prompt through the same engine before publishing.
+
+| # | Task |
+|---|---|
+| 3.1 | Migration for `runtime_config_versions`; version 1 seeded from the environment values (ADR-010). |
+| 3.2 | Pydantic validation schema; model list endpoint showing only installed, local models (ADR-008). |
+| 3.3 | Engine reads the active runtime configuration on every execution. |
+| 3.4 | Admin API and UI: current settings, edit with change note, version history, restore. |
+| 3.5 | Playground: run a selected prompt version (including drafts) through the ExecutionEngine with channel `admin_playground` and show the reply, metadata and reference ID. |
+
+- **Exit criteria:** AC-CFG and FR-ENG-09.
+- **Tests:** validation unit tests; an integration test that a configuration change appears in the next chat span's attributes; rejection of a remote model; a Playwright configuration flow.
+
+### Phase 4: Trace investigation
+
+**Goal:** an analyst turns an employee's reference ID into a clear explanation of what happened.
+
+| # | Task |
+|---|---|
+| 4.1 | `trace_query` module: Jaeger API v3 client with Pydantic contract models (ADR-006, ADR-018). **First step:** verify the search query parameter names against the Jaeger 2.23.0 source and a live call. |
+| 4.2 | Endpoints: trace by ID, and search by time range, outcome, minimum duration, prompt key and version. |
+| 4.3 | UI: reference ID lookup, search with filters, results list, trace detail with span tree and timings, attribute panel, link to the prompt version, optional "open in Jaeger" link, and an explicit "Jaeger unavailable" state. |
+
+- **Exit criteria:** AC-TRC.
+- **Tests:** contract tests against live Jaeger; an integration test with Jaeger stopped; a Playwright flow from the assistant's reference ID to the trace detail.
+
+### Phase 5: Audit history UI, hardening and submission
+
+| # | Task |
+|---|---|
+| 5.1 | Audit history UI with filters for the `auditor` role (FR-AUD-04). |
+| 5.2 | Hardening: request rate limiting on the assistant, an import-linter check for module boundaries, image digest pinning, a Compose profile for handover that does not publish the Jaeger UI, and a review of the complete change set against the security boundaries in [ARCHITECTURE.md](ARCHITECTURE.md#8-security-architecture). |
+| 5.3 | Could have, if time allows: streaming responses (ADR-012). |
+| 5.4 | Runbook in README (start, stop, back up, upgrade), a demo script, the final implementation report and the submission package. |
+
+- **Exit criteria:** AC-AUD; all gates green; every ADR status current; the final report lists known limitations honestly.
+
+## 4. The existing spike in `backend/`
+
+During discovery, part of the backend was written before the documentation-first decision. It has **never been run or tested** and is treated as an unreviewed spike. Task 1.0 reviews each file against the accepted ADRs before anything builds on it.
+
+| Path | Contents | Check against |
+|---|---|---|
+| `backend/pyproject.toml`, `backend/uv.lock` | Exact pins for the backend dependencies in the register | ADR-004, dependency register |
+| `backend/app/core/config.py` | Bootstrap and runtime settings from the environment | ADR-010 |
+| `backend/app/core/telemetry.py` | Tracer provider, OTLP/HTTP exporter, trace ID formatting | ADR-005, ADR-007 |
+| `backend/app/core/errors.py` | Error types, stable codes, non-echoing validation envelope | FR-ENG-07, NFR-SEC-04 |
+| `backend/app/db/base.py`, `backend/app/db/session.py` | Declarative base with naming conventions; async engine and sessions | ADR-004 |
+| `backend/app/modules/prompts/models.py` | `prompts` and `prompt_versions` with the constraints in [ARCHITECTURE.md](ARCHITECTURE.md#61-phase-1-tables) | ADR-009 |
+| `backend/app/modules/prompts/resolver.py` | Active-prompt lookup with a `prompt.resolve_active` span | FR-ENG-02 |
+| `backend/app/modules/prompts/seed_data.py`, `backend/app/seed.py` | Synthetic Halcyon Freight Ltd prompt and idempotent seed | NFR-DATA-01 |
+| `backend/app/modules/ai_engine/types.py`, `semconv.py`, `ollama.py`, `engine.py` | Engine protocols, attribute names, Ollama adapter with contract models and remote-model guard, ExecutionEngine | ADR-006, ADR-007, ADR-008 |
+
+Missing from the spike: the assistant and health routers, the application factory, Alembic configuration and migration, all tests, Compose, Jaeger configuration and the whole frontend.
+
+## 5. Cut line
+
+If the schedule slips, cut in this order:
+
+1. Streaming (5.3), "open in Jaeger" link (FR-TRC-06), version compare (FR-PRM-07), sign-in rate limiting (FR-IAM-06).
+2. Playground (FR-ENG-09).
+3. Audit history UI filters beyond actor and date (keep a plain list).
+
+**Never cut:** the vertical slice, authentication and roles before any admin write, audit events, contract validation, genuine telemetry, and the localhost-only port bindings.
+
+## 6. Risks and blockers
+
+| ID | Item | Type | Blocks | Owner | Next step |
+|---|---|---|---|---|---|
+| B1 | These documents need review and ADR acceptance | Blocker | Phase 1 | Project owner | Review and accept or amend |
+| B2 | Open questions Q1 to Q9 ([DISCOVERY.md](DISCOVERY.md#7-open-questions-for-stakeholders)); Q1 (identity) and Q6 (content capture) have the most impact | Open | P2 design if answers differ from assumptions | Project owner and stakeholders | Confirm or correct the working assumptions |
+| B3 | Reaching host Ollama from inside a container is not yet verified (ADR-002) | Risk | Compose-based slice | Engineering | First task in 1.2; fallback is the `ollama` Compose profile |
+| B4 | Docker Desktop licence for Minfy's commercial use is unconfirmed | Compliance | Handover, not development | Minfy IT | Confirm subscription or choose an alternative runtime |
+| B5 | Governance profile fields in [AGENTS.md](../AGENTS.md) (engagement ID, Cursor team, delivery lead) are not yet known | Compliance | First pull request | Delivery lead | Fill in the marked fields |
+| B6 | `ghcr.io/astral-sh/uv:0.11.8` image tag not yet verified | Risk | API image build | Engineering | Verify in 1.2; fallback is installing uv with pip in the build stage |
+| B7 | No admin authentication in Phase 1 | Accepted risk | None (no admin endpoints until P2) | Engineering | Delivered in P2 |
+| B8 | Jaeger API v3 search parameter names not yet verified | Risk | Phase 4 | Engineering | First step of 4.1 |
+| B9 | `kimi-k2.6:cloud` remains installed on the host | Risk, mitigated by ADR-008 | None | Workstation owner | Consider `ollama rm kimi-k2.6:cloud` |
+| B10 | No git remote; pushing and pull requests need a remote and explicit approval | Process | Pull-request review | Project owner | Decide on hosting when ready |

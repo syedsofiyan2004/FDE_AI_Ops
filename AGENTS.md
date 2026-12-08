@@ -1,0 +1,153 @@
+# AGENTS.md: Minfy Technologies (internal) / AI Operations Hub
+
+> Based on the Minfy Cursor governance template. Agents and engineers: read this file before doing anything else. Fields marked **TODO (delivery lead)** were not provided and must be completed before the first pull request.
+
+## Current status
+
+**Phase 0: documentation, awaiting review.** Implementation is gated: do not start a phase in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) until the previous phase's exit gate has passed. The code in `backend/` is an unreviewed spike; review it under task 1.0 before building on it.
+
+## Engagement profile
+
+| Field | Value |
+|---|---|
+| Client | Minfy Technologies (internal project). The customer in all data is the fictional Halcyon Freight Ltd. |
+| Project | AI Operations Hub: Self-Serve Customer Admin Portal |
+| Minfy engagement ID | **TODO (delivery lead)** |
+| Industry | Internal |
+| Tier | 3 Internal |
+| Cursor team | **TODO (delivery lead)** |
+| Approved data region(s) | Local developer workstation only. No cloud regions. |
+| AI use status | Permitted |
+| AI disclosure in PRs | `ai_disclosure: required` (assumption; confirm with the delivery lead) |
+| Data classification | Internal; synthetic data only |
+| Regulatory regimes | None, because only synthetic data is used. Introducing any real employee or customer data requires a privacy review (for example DPDPA or GDPR) first. |
+| Minfy delivery lead | **TODO (delivery lead)** |
+| Client security contact | Minfy IT Security (internal project) |
+
+## Hard rules for agents
+
+- AI use is permitted for this repository. If that ever changes to PROHIBITED, stop and tell the user.
+- This repository belongs only to this project. Never bring in code, data or prompts from client repositories, and never copy anything from here into one.
+- Never put secrets, personal data, health data, cardholder data or production data in prompts, code, tests, fixtures, logs, commit messages or evidence. Use placeholders such as `<SECRET>`.
+- If you find a secret or personal data in the workspace, stop, do not repeat it, and tell the user to rotate it and raise a security incident.
+- Run everything on the local machine only. Never provision cloud infrastructure. The application must never call a cloud model (see ADR-008).
+- Ask for explicit human approval before any command that deletes, overwrites, deploys, migrates, changes infrastructure, changes permissions, pushes to a remote or touches production. Standing approval (8 December 2026) covers only: starting Docker Desktop, `docker compose up` for this project's local services, Alembic migrations against the local container database, and `git init` with no remote. Anything else, including `docker compose down -v` or deleting volumes, needs a fresh approval.
+- Follow `.cursor/rules/` when present. No tier rule applies (Tier 3).
+- Never disable, bypass or weaken tests, linters, type checks, security controls, `.cursorignore` or these rules.
+
+## Client-specific restrictions
+
+- **Models for coding agents:** models approved by Minfy IT Security.
+- **Models used by the application:** local Ollama models only; remote or cloud models are refused by design.
+- **Cloud or background agents:** not allowed without approval (assumption, consistent with local-first).
+- **MCP servers:** none are required. Do not use an MCP server with this repository unless Minfy IT Security has approved it.
+- **Web search:** allowed for public documentation and package registries. Never paste repository content into a search.
+
+## Engineering standards
+
+### Architecture
+
+- Modular monolith (ADR-001). Follow the module boundary rules in [docs/ARCHITECTURE.md section 4](docs/ARCHITECTURE.md#4-modules-inside-the-api):
+  - routers hold HTTP concerns only;
+  - modules talk through public services, never through another module's ORM models;
+  - `ai_engine` has no FastAPI imports;
+  - only `ai_engine` calls a model, and only `trace_query` calls Jaeger.
+- The employee assistant and the admin portal must use the same `ExecutionEngine`. Never add a second path to the model.
+- Any architectural change needs a new or superseding ADR in [docs/DECISIONS.md](docs/DECISIONS.md) in the same pull request.
+
+### Python (backend)
+
+- Python 3.12 only. Use exact pins in `pyproject.toml`, keep `uv.lock` committed, and install with `uv sync --frozen`.
+- Add type hints everywhere. `mypy --strict` and `ruff` must pass with no new ignores; any ignore must state the reason on the same line.
+- Use Pydantic models for every request, response and external API payload (ADR-006). Unknown request fields are rejected.
+- Read settings only through `app.core.config`. Never read `os.environ` elsewhere.
+- Go through SQLAlchemy with bound parameters. Never build SQL from strings.
+- Never log or return user message text, secrets or stack traces. Use the shared error envelope with stable codes.
+
+### TypeScript and React (frontend)
+
+- Use TypeScript strict mode with no `any`, and ESLint must be clean. TypeScript stays at 6.0.x until `typescript-eslint` supports 7 (ADR-013).
+- Use shadcn/ui components from `src/components/ui` and Tailwind CSS for styling.
+- Render model output as plain text. Never use `dangerouslySetInnerHTML`.
+- **Every visible control must work.** Don't add placeholder buttons, links or navigation items for unbuilt features, and don't put mock data in application code.
+
+### Database
+
+- Every schema change is an Alembic migration with a working downgrade.
+- **Never edit a migration that has been applied anywhere.** Add a new one.
+- Enforce invariants in the database (constraints, partial unique indexes), not only in code.
+- Use UUID primary keys (`gen_random_uuid()`), `timestamptz` timestamps and the naming conventions in `app/db/base.py`.
+
+### Telemetry
+
+- **Only genuine telemetry.** Never create synthetic spans, sample traces or placeholder statistics, and never show them in the UI.
+- Take span and attribute names from the central semantic-conventions module (ADR-007).
+- Message content (`gen_ai.system_instructions`, `gen_ai.input.messages`, `gen_ai.output.messages`) is recorded only when content capture is explicitly turned on. Never put secrets or personal data in attributes.
+- Failures set the span status to error and record `error.type`. Every error response carries the trace ID.
+
+### Dependencies
+
+- Pin exact versions. Commit lockfiles. Check peer-dependency ranges before upgrading.
+- Every new or upgraded dependency is added to the register in [docs/DECISIONS.md](docs/DECISIONS.md) with package, version and licence in the same pull request.
+- Flag copyleft licences (GPL, AGPL, LGPL, SSPL) and unknown licences for review before use.
+
+### Testing
+
+- **Unit tests** use test doubles. **Acceptance needs real services:** integration tests run against real PostgreSQL and Ollama, and end-to-end tests against the full Compose stack and Jaeger.
+- A test whose service is unavailable must fail, not skip silently.
+- Tests never call internet services and use synthetic data only.
+- Never weaken or delete a test to make a change pass.
+
+### Documentation and evidence
+
+- Keep [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) acceptance criteria and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) in step with the code.
+- Store phase evidence in `docs/evidence/<phase>/`. Evidence is captured output; never edit it after capture.
+- Pull requests that include AI-generated changes state this (`ai_disclosure: required`).
+
+## Validation gates before a pull request
+
+The commands below are introduced in Phase 1, task 1.7. All must pass, with the output captured for phase evidence.
+
+**Backend (from `backend/`):**
+
+```bash
+uv sync --frozen
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run pytest tests/unit
+uv run pytest tests/integration   # needs: docker compose up -d postgres jaeger, plus host Ollama
+uv run pytest tests/e2e           # needs: docker compose up -d --build (full stack), plus host Ollama
+```
+
+**Frontend (from `frontend/`):**
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+npm run e2e                       # needs the full stack running
+```
+
+**Repository checks:**
+
+- No secrets or real personal data in the diff. Run a secret scanner such as gitleaks before committing.
+- Dependency register updated; licence scan clean or flagged items listed.
+- ADRs added or updated for architectural changes.
+- Every published port in `docker-compose.yml` binds to `127.0.0.1`.
+
+## Project conventions
+
+- **Run the full stack:** `docker compose up --build -d`. The assistant is at `http://127.0.0.1:8080`, the API at `http://127.0.0.1:8001` and Jaeger UI at `http://127.0.0.1:16686`. Introduced in Phase 1.
+- **Branching:** `feature/<short-name>` into `main` through a pull request reviewed by the delivery lead. When a remote exists, protect `.cursor/**`, `AGENTS.md` and `.cursorignore` with CODEOWNERS (`@minfy/security`).
+- **Architecture notes:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Do not touch
+
+- `.env` and any file holding credentials. Never print or paste their contents.
+- Alembic migrations that have already been applied (`backend/alembic/versions/`).
+- Docker volumes `pgdata` and `jaeger_badger`. Never delete them without approval.
+- Anything outside this project on the host, such as the unrelated process on port 8000 and other projects' containers.
+- Captured evidence under `docs/evidence/`.

@@ -1,0 +1,330 @@
+# Decisions: AI Operations Hub
+
+| | |
+|---|---|
+| Status | Draft for review. Every ADR below is **Proposed** until the reviewer accepts it. |
+| Date | Tuesday 8 December 2026 |
+| Related | [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) |
+
+Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVERY.md](DISCOVERY.md). To change a decision, add a new ADR that supersedes the old one; do not rewrite accepted ADRs.
+
+## Stakeholder decisions recorded so far
+
+| Date | Decision | Made by |
+|---|---|---|
+| 8 Dec 2026 | Local-only runtime operations approved for Phase 1: start Docker Desktop, `docker compose up`, Alembic migrations against the local container database, `git init` with no remote. | Project owner |
+| 8 Dec 2026 | Default local model: `qwen2.5:1.5b`. | Project owner |
+| 8 Dec 2026 | Governance profile: internal Minfy project, Tier 3, synthetic data only. | Project owner |
+| 8 Dec 2026 | Documentation first. Implementation waits for review of these documents. | Project owner |
+| 8 Dec 2026 | Keep the partial backend code already written as an unreviewed spike, to be checked against the approved ADRs before use. | Project owner |
+| 8 Dec 2026 | Five documents in `docs/`; `AGENTS.md` and `README.md` at the repository root. | Project owner |
+
+## ADR index
+
+| ADR | Title | Status |
+|---|---|---|
+| [ADR-001](#adr-001-modular-monolith) | Modular monolith | Proposed |
+| [ADR-002](#adr-002-ollama-runs-natively-on-the-host) | Ollama runs natively on the host | Proposed |
+| [ADR-003](#adr-003-default-model-qwen2515b) | Default model `qwen2.5:1.5b` | Proposed |
+| [ADR-004](#adr-004-asyncpg-instead-of-psycopg) | `asyncpg` instead of `psycopg` | Proposed |
+| [ADR-005](#adr-005-jaeger-2230-all-in-one-with-badger-storage-over-otlphttp) | Jaeger 2.23.0 all-in-one with Badger storage over OTLP/HTTP | Proposed |
+| [ADR-006](#adr-006-validate-external-api-contracts) | Validate external API contracts | Proposed |
+| [ADR-007](#adr-007-genai-semantic-conventions-with-content-capture-off-by-default) | GenAI semantic conventions with content capture off by default | Proposed |
+| [ADR-008](#adr-008-refuse-remote-ollama-models) | Refuse remote Ollama models | Proposed |
+| [ADR-009](#adr-009-immutable-prompt-versions-with-one-active-version-enforced-by-the-database) | Immutable prompt versions with one active version enforced by the database | Proposed |
+| [ADR-010](#adr-010-runtime-configuration-owns-model-parameters) | Runtime configuration owns model parameters | Proposed |
+| [ADR-011](#adr-011-stateless-bounded-conversation-history) | Stateless, bounded conversation history | Proposed |
+| [ADR-012](#adr-012-non-streaming-responses-in-phase-1) | Non-streaming responses in Phase 1 | Proposed |
+| [ADR-013](#adr-013-typescript-603-instead-of-70) | TypeScript 6.0.3 instead of 7.0 | Proposed |
+| [ADR-014](#adr-014-one-origin-through-nginx) | One origin through nginx | Proposed |
+| [ADR-015](#adr-015-migrations-run-in-a-one-shot-compose-service) | Migrations run in a one-shot Compose service | Proposed |
+| [ADR-016](#adr-016-localhost-only-ports-api-on-8001) | Localhost-only ports; API on 8001 | Proposed |
+| [ADR-017](#adr-017-postgresql-187) | PostgreSQL 18.7 | Proposed |
+| [ADR-018](#adr-018-trace-investigation-through-the-backend-not-an-embedded-jaeger-ui) | Trace investigation through the backend, not an embedded Jaeger UI | Proposed |
+| [ADR-019](#adr-019-one-deployment-per-customer) | One deployment per customer | Proposed, assumption |
+| [ADR-020](#adr-020-local-admin-accounts-with-argon2id-and-server-side-sessions) | Local admin accounts with Argon2id and server-side sessions | Proposed, assumption |
+
+---
+
+## ADR-001: Modular monolith
+
+- **Status:** Proposed
+- **Context:** The brief asks for a modular monolith and minimal infrastructure **[C]**. Both experiences must share one AI execution engine **[C]**. The deadline is four days away.
+- **Decision:** One FastAPI service with internal modules (`ai_engine`, `prompts`, `assistant`, `health`; later `iam`, `audit`, `runtime_config`, `trace_query`), one PostgreSQL database and one React app. Module boundaries follow [ARCHITECTURE.md section 4](ARCHITECTURE.md#4-modules-inside-the-api).
+- **Alternatives:** Separate services for the assistant, admin and engine were rejected: more deployables, network contracts and failure modes, with no benefit on one machine. A separate admin backend was rejected because it would duplicate or bypass the shared engine.
+- **Consequences:** One image to build and run. Boundaries depend on review discipline until an import-linter check is added (P5 candidate). Modules can be extracted later if scale ever requires it.
+- **Requirements:** FR-ENG-01, NFR-MNT-01.
+
+## ADR-002: Ollama runs natively on the host
+
+- **Status:** Proposed
+- **Context:** Ollama 0.40.19 is already installed natively on the Windows workstation **[V]**. The machine has no discrete GPU **[V]**, so a container brings no acceleration and would store a second copy of the model.
+- **Decision:** The API calls `OLLAMA_BASE_URL`. Under Compose the default is `http://host.docker.internal:11434`, with `extra_hosts: host.docker.internal:host-gateway` for Linux hosts. An optional `ollama` Compose profile using `ollama/ollama:0.40.19` (tag confirmed on Docker Hub **[V]**) serves hosts without a native install.
+- **Alternatives:** Ollama always in Compose was rejected for this workstation for the reasons above; it remains available through the profile.
+- **Consequences:** The operator must keep host Ollama running. **To verify in P1:** Ollama listens on `127.0.0.1` by default; Docker Desktop forwards `host.docker.internal` to the host, but this must be confirmed from inside the `api` container. On Linux, `OLLAMA_HOST` may need to listen on the Docker bridge address.
+- **Requirements:** FR-ENG-03, NFR-LOC-01.
+
+## ADR-003: Default model `qwen2.5:1.5b`
+
+- **Status:** Proposed (model chosen by the project owner on 8 December 2026)
+- **Context:** CPU-only inference on 4 cores and 16 GB RAM **[V]**. Governance requires a known, non-copyleft licence **[C]**.
+- **Decision:** Default model `qwen2.5:1.5b`: 986 MB, Q4_K_M, Apache-2.0 licence confirmed through Ollama `/api/show` **[V]**. It answered a live `/api/chat` call correctly **[V]**. The model is configurable (environment variable in P1, runtime configuration in P3).
+- **Alternatives (licences from model cards, not re-verified this session):** `qwen3:1.7b` (Apache-2.0; better reasoning but its thinking mode must be turned off to control latency); `llama3.2:3b` (Llama 3.2 Community Licence; about 2 GB and slower on this CPU).
+- **Consequences:** Fast enough for interactive use on CPU, but with limited reasoning quality (risk R2). The prompt keeps answers short and grounded in the synthetic policy.
+- **Requirements:** FR-ENG-03, NFR-PERF-01.
+
+## ADR-004: `asyncpg` instead of `psycopg`
+
+- **Status:** Proposed
+- **Context:** `psycopg` 3.3.9 is licensed LGPL-3.0-only **[V]**, which governance rule 8 requires us to flag as copyleft. `asyncpg` 0.32.0 is Apache-2.0 and publishes CPython 3.12 wheels for Linux (x86_64, aarch64, musl) and Windows **[V]**.
+- **Decision:** SQLAlchemy's async engine with `asyncpg` for both the application and Alembic (async `env.py` using `run_sync`).
+- **Alternatives:** `psycopg` 3 (sync and async in one driver) was rejected because of the licence flag. `pg8000` (BSD-3-Clause, pure Python) was considered but offers no async support.
+- **Consequences:** The code is async throughout. SQLAlchemy's `asyncio` extra pulls in `greenlet` (MIT AND PSF-2.0). One-off scripts use `asyncio.run`. If the reviewer clears LGPL dynamic linking, this ADR can be revisited.
+- **Requirements:** NFR-SEC-06.
+
+## ADR-005: Jaeger 2.23.0 all-in-one with Badger storage over OTLP/HTTP
+
+- **Status:** Proposed
+- **Context:** The brief requires Jaeger v2 **[C]**. The default all-in-one configuration keeps traces in memory, so a restart erases investigation history (risk R5). Jaeger 2.23.0 is the latest tag on Docker Hub **[V]**, and its repository ships `cmd/jaeger/config-badger.yaml` **[V]**.
+- **Decision:** Run `jaegertracing/jaeger:2.23.0` with a configuration derived from the upstream Badger example: one Badger trace store on a named volume with a 168-hour span TTL, OTLP gRPC and HTTP receivers, `jaeger_query` and `healthcheckv2`. The Python SDK exports over OTLP/HTTP (protobuf) to port 4318.
+- **Alternatives:** In-memory storage was rejected because traces are lost on restart. Elasticsearch, OpenSearch or Cassandra were rejected as unnecessary infrastructure. An OpenTelemetry Collector in front of Jaeger adds a hop with no current benefit; reconsider if metrics or logs are added. OTLP/gRPC would add a `grpcio` dependency for no gain.
+- **Consequences:** One extra volume. Badger is single-node, which suits a local deployment. The configuration file must be rechecked on Jaeger upgrades.
+- **Requirements:** FR-ENG-04, NFR-REL-02.
+
+## ADR-006: Validate external API contracts
+
+- **Status:** Proposed
+- **Context:** The brief requires validating external API contracts **[C]**. The system depends on two external APIs: Ollama and Jaeger's query API.
+- **Decision:** Every external response is parsed by a Pydantic model that rejects missing or mistyped required fields and ignores unknown extra fields. A response that fails validation becomes error `ai_backend_invalid_response` (HTTP 502), never a silent misbehaviour. Contract tests run against the live services in the integration and end-to-end suites.
+- **Verified contracts [V]:**
+  - **Ollama 0.40.19 `POST /api/chat`** (non-streaming) returns `model`, `created_at`, `message.role`, `message.content`, `done`, `done_reason`, `total_duration`, `load_duration`, `prompt_eval_count`, `prompt_eval_cached_count`, `prompt_eval_duration`, `eval_count`, `eval_duration`. Durations are in nanoseconds.
+  - **Ollama errors:** an unknown model returns HTTP 404 with body `{"error": "model '<name>' not found"}`.
+  - **Ollama `GET /api/tags`** returns `models[]`, each with `name`, `model` and `details`; cloud models also carry `remote_model` and `remote_host`.
+  - **Jaeger 2.23.0 API v3** routes `GET /api/v3/traces/{trace_id}`, `GET /api/v3/traces`, `GET /api/v3/services` and `GET /api/v3/operations`, confirmed in `http_gateway.go`. Trace responses are wrapped as `{"result": {"resourceSpans": [...]}}`, confirmed in the `GetTrace.json` snapshot.
+- **Consequences:** Upstream changes surface as clear errors and failing contract tests.
+- **Requirements:** FR-ENG-07, FR-TRC-04.
+
+## ADR-007: GenAI semantic conventions with content capture off by default
+
+- **Status:** Proposed
+- **Context:** Traces must be genuine and useful for investigation **[C]**, but employee messages may contain personal data (risk R4). In `opentelemetry-semantic-conventions` 0.67b1, `gen_ai.provider.name` replaces the deprecated `gen_ai.system`, and `ollama` is not one of the well-known provider values **[V]**.
+- **Decision:** The engine creates a CLIENT span named `chat {model}` with `gen_ai.*` attributes (operation, provider `ollama`, request and response model, temperature, max tokens, finish reasons, token usage) plus `server.*`, `aiops.*` and measured `ollama.*` durations. `gen_ai.system_instructions`, `gen_ai.input.messages` and `gen_ai.output.messages` are set only when `OTEL_CAPTURE_MESSAGE_CONTENT=true`. All attribute names live in one module.
+- **Alternatives:** Third-party LLM auto-instrumentation libraries were rejected: an extra dependency, less control over attributes, and some capture content by default.
+- **Consequences:** Analysts see metadata, timings and token counts, but not text, unless an operator opts in. The GenAI conventions are still incubating, so attribute names may change on upgrade; keeping them in one module limits the impact.
+- **Requirements:** FR-ENG-04, NFR-OBS-02, NFR-OBS-03.
+
+## ADR-008: Refuse remote Ollama models
+
+- **Status:** Proposed
+- **Context:** `kimi-k2.6:cloud` is installed and `/api/tags` reports it with `remote_host: https://ollama.com:443` **[V]**. Using it would send employee prompts off the machine, breaking local-first **[C]**.
+- **Decision:** Before a model's first use in a process, the Ollama adapter checks `/api/tags`. A model that is not installed fails with `ai_backend_unavailable`; a model with `remote_host` or `remote_model` fails with `ai_model_not_permitted`, and no chat request is sent. In P3, runtime configuration validation applies the same check before saving.
+- **Recommendation for the operator (not done by us):** remove cloud models from local Ollama hosts (`ollama rm kimi-k2.6:cloud`).
+- **Consequences:** One extra local call the first time each model is used. The check result is cached per process; P3 re-checks whenever the model setting changes.
+- **Requirements:** FR-ENG-06, NFR-LOC-02.
+
+## ADR-009: Immutable prompt versions with one active version enforced by the database
+
+- **Status:** Proposed
+- **Context:** Admins need publish and rollback **[C]**; auditors need trustworthy history **[C]**.
+- **Decision:** A prompt version never changes after it is saved; edits create a new version number. States are `draft`, `active` and `archived`. Publishing runs in one transaction that locks the prompt row, archives the current active version, activates the target and writes the audit event. A partial unique index (`prompt_id` where `status = 'active'`) is the final guard against two active versions.
+- **Alternatives:** Mutable prompts with a separate history table were rejected because history can drift from what actually ran. A pointer column on `prompts` was rejected because it needs extra consistency rules for the pointer.
+- **Consequences:** Complete, reliable history; rollback is the same operation as publish. Storage growth is negligible.
+- **Requirements:** FR-PRM-03, FR-PRM-04, FR-PRM-05.
+
+## ADR-010: Runtime configuration owns model parameters
+
+- **Status:** Proposed
+- **Context:** IT admins must change runtime behaviour without a redeploy **[C]**. Some settings are needed before the database is reachable **[D]**.
+- **Decision:** Two layers. **Bootstrap** settings (database credentials, Ollama base URL, OTLP endpoint, service name, allowed origins, assistant prompt key) come from environment variables only. **Runtime** settings (model, temperature, output-token limit, timeout, keep-alive, content capture) come from environment variables in P1 and from versioned database rows from P3; in P3 the environment values seed version 1. Prompt versions hold prompt text only.
+- **Alternatives:** Model parameters stored on each prompt version were rejected for now: switching model would then need a new prompt release. Revisit if different prompts need different models.
+- **Consequences:** Admins can switch model independently of prompt releases. A prompt tuned for one model can perform worse on another; the playground (FR-ENG-09) lets admins test before switching.
+- **Requirements:** FR-ENG-08, FR-CFG-01 to FR-CFG-07.
+
+## ADR-011: Stateless, bounded conversation history
+
+- **Status:** Proposed
+- **Context:** A chat that forgets the previous message is frustrating, but storing conversations means storing employees' personal data and knowing who they are.
+- **Decision:** The browser keeps the conversation and sends at most 10 previous messages (each up to 4,000 characters, role `user` or `assistant`) with every request. The server validates and uses them, then stores nothing.
+- **Alternatives:** A server-side conversation store was rejected: personal data at rest, a need for employee identity, and no requirement for it.
+- **Consequences:** Reloading the page starts a new conversation. A client can fabricate earlier "assistant" turns; the impact is limited because the model has no tools and replies are shown as plain text.
+- **Requirements:** FR-AST-02, FR-AST-08.
+
+## ADR-012: Non-streaming responses in Phase 1
+
+- **Status:** Proposed
+- **Context:** CPU inference takes seconds (risk R1). Streaming improves perceived speed but complicates error handling and span lifetimes.
+- **Decision:** Phase 1 calls Ollama with `stream: false`; the UI shows a loading state; output is capped at 512 tokens by default.
+- **Alternatives:** Server-sent events streaming is a P5 candidate if time allows.
+- **Consequences:** Employees wait for the whole answer. Spans and token counts are complete and simple to verify.
+- **Requirements:** FR-AST-04, NFR-PERF-01.
+
+## ADR-013: TypeScript 6.0.3 instead of 7.0
+
+- **Status:** Proposed
+- **Context:** The newest TypeScript release is 7.0.2 (the native compiler) **[V]**, but `typescript-eslint` 8.75.0 declares the peer range `typescript >=4.8.4 <6.1.0` **[V]**.
+- **Decision:** Pin `typescript@6.0.3`, the newest release inside the supported range.
+- **Consequences:** Revisit when `typescript-eslint` supports TypeScript 7.
+- **Requirements:** NFR-MNT-02.
+
+## ADR-014: One origin through nginx
+
+- **Status:** Proposed
+- **Context:** Cross-origin requests add CORS configuration and complicate cookie sessions in P2.
+- **Decision:** The `web` container serves the built SPA and proxies `/api/` to `api:8000`. In development, the Vite dev server proxies `/api` to port 8001. CORS on the API allows only the development origin.
+- **Consequences:** `SameSite=Strict` session cookies work without exceptions; security headers are set in one place (NFR-SEC-07).
+- **Requirements:** NFR-SEC-07, FR-IAM-02.
+
+## ADR-015: Migrations run in a one-shot Compose service
+
+- **Status:** Proposed
+- **Context:** Migrations at API start-up race with multiple workers and hide failures. Governance treats migrations as approval-gated operations **[C]**.
+- **Decision:** A `migrate` service (same image as `api`) runs `alembic upgrade head` and then the idempotent seed, then exits. `api` waits for it with `condition: service_completed_successfully`. The API never migrates itself.
+- **Consequences:** Migration is a visible, separate step that is easy to gate. Every migration needs a tested downgrade (NFR-REL-03).
+- **Requirements:** NFR-REL-03.
+
+## ADR-016: Localhost-only ports; API on 8001
+
+- **Status:** Proposed
+- **Context:** Phase 1 has no authentication (risk R6). Host port 8000 is held by an unrelated Python process **[V]**, which we leave alone.
+- **Decision:** Every published port is written as `127.0.0.1:<host>:<container>`. The API is published on 8001. Host ports can be overridden through `.env`.
+- **Consequences:** Nothing is reachable from the network, by design. Remote access in a customer handover would need a reverse proxy with TLS and authentication (out of scope).
+- **Requirements:** NFR-SEC-01.
+
+## ADR-017: PostgreSQL 18.7
+
+- **Status:** Proposed
+- **Context:** Docker Hub offers `19.0-alpine` (a new major release) and `18.7-alpine` (a mature patch release) **[V]**.
+- **Decision:** `postgres:18.7-alpine`.
+- **Consequences:** A later move to 19 needs `pg_upgrade` or dump and restore.
+- **Requirements:** NFR-MNT-02.
+
+## ADR-018: Trace investigation through the backend, not an embedded Jaeger UI
+
+- **Status:** Proposed
+- **Context:** Analysts must investigate genuine traces **[C]**. Jaeger has no authentication of its own; its documentation recommends an identity-aware proxy **[V]**.
+- **Decision:** In P4 the `trace_query` module calls Jaeger API v3, validates responses (ADR-006) and returns trimmed models. The admin UI renders search results and the span tree with shadcn/ui components. Every call goes through the API's authentication, roles and audit.
+- **Alternatives:** Embedding the Jaeger UI in an iframe was rejected: no roles or audit, an inconsistent experience, and the Jaeger port would have to be exposed to admins. Reading Badger files directly was rejected as unsupported.
+- **Consequences:** More UI work in P4. Only genuine Jaeger data appears; when Jaeger is down the UI says so (FR-TRC-04).
+- **Requirements:** FR-TRC-01 to FR-TRC-06.
+
+## ADR-019: One deployment per customer
+
+- **Status:** Proposed. **Assumption [A]** pending open question Q2.
+- **Context:** The brief describes "a customer's IT team" and a local-first deployment **[C]**; it does not mention serving several customers from one installation.
+- **Decision:** One deployment serves exactly one customer. Tables carry no tenant ID.
+- **Consequences:** If multi-tenancy is needed later, every table needs a tenant ID plus row-level security, which is a significant change.
+- **Requirements:** Out-of-scope list in [REQUIREMENTS.md](REQUIREMENTS.md).
+
+## ADR-020: Local admin accounts with Argon2id and server-side sessions
+
+- **Status:** Proposed. **Assumption [A]** pending open question Q1.
+- **Context:** Audit history needs an authenticated actor **[D]**. There is no identity provider in a local-first deployment, and adding Keycloak would be extra infrastructure.
+- **Decision:** A `users` table with Argon2id password hashes (via `argon2-cffi`; version and licence to be verified and registered in P2). Sessions use a random 256-bit token stored hashed in PostgreSQL and sent as an `HttpOnly`, `SameSite=Strict` cookie, with a 30-minute idle timeout. CSRF protection uses a double-submit token header. The first admin is created with a CLI command; there are no default passwords.
+- **Alternatives:** Keycloak or another OIDC provider in Compose was rejected for now as heavy; revisit with Q1. JWTs in browser storage were rejected because of XSS exposure and difficult revocation.
+- **Consequences:** We own password handling. OIDC can be added later behind the same session layer.
+- **Requirements:** FR-IAM-01 to FR-IAM-06.
+
+---
+
+## Dependency and licence register
+
+All versions were checked against the public registries on 8 December 2026 **[V]**. Copyleft or unknown licences are flagged. In P1 the full transitive dependency trees of `uv.lock` and `package-lock.json` must be scanned and any flagged licence added below before merge (NFR-SEC-06).
+
+### Backend runtime (Python 3.12)
+
+| Package | Version | Licence | Notes |
+|---|---|---|---|
+| fastapi | 0.165.2 | MIT | |
+| uvicorn[standard] | 0.56.0 | BSD-3-Clause | |
+| pydantic | 2.14.4 | MIT | |
+| pydantic-settings | 2.16.4 | MIT | |
+| sqlalchemy[asyncio] | 2.1.10 | MIT | OTel SQLAlchemy instrumentation supports `>=1.4.3,<2.2.0` **[V]** |
+| greenlet | 3.5.6 | MIT AND PSF-2.0 | Transitive, through `sqlalchemy[asyncio]` |
+| asyncpg | 0.32.0 | Apache-2.0 | ADR-004 |
+| alembic | 1.20.1 | MIT | |
+| httpx | 0.29.0 | BSD-3-Clause | |
+| opentelemetry-api | 1.46.1 | Apache-2.0 | |
+| opentelemetry-sdk | 1.46.1 | Apache-2.0 | |
+| opentelemetry-exporter-otlp-proto-http | 1.46.1 | Apache-2.0 | |
+| opentelemetry-instrumentation-fastapi | 0.67b1 | Apache-2.0 | Supports `fastapi ~= 0.92` **[V]** |
+| opentelemetry-instrumentation-httpx | 0.67b1 | Apache-2.0 | Supports `httpx >= 0.18.0` **[V]** |
+| opentelemetry-instrumentation-sqlalchemy | 0.67b1 | Apache-2.0 | |
+| opentelemetry-semantic-conventions | 0.67b1 | Apache-2.0 | Transitive |
+
+### Backend development
+
+| Package | Version | Licence |
+|---|---|---|
+| pytest | 9.2.0 | MIT |
+| pytest-asyncio | 1.5.0 | Apache-2.0 |
+| ruff | 0.17.6 | MIT |
+| mypy | 2.4.1 | MIT |
+
+### Rejected or flagged
+
+| Package | Version | Licence | Outcome |
+|---|---|---|---|
+| psycopg | 3.3.9 | LGPL-3.0-only (**copyleft, flagged**) | Not used (ADR-004) |
+| typescript | 7.0.2 | Apache-2.0 | Not used: outside the `typescript-eslint` peer range (ADR-013) |
+
+### Frontend (planned pins, Node 26)
+
+Peer ranges checked **[V]**: `typescript-eslint` accepts `eslint ^10` and `typescript <6.1.0`; `vitest` accepts `vite ^8`, any `jsdom` and `@types/node >=24`; `@vitejs/plugin-react` needs `vite ^8`; `@tailwindcss/vite` accepts `vite ^8`; `eslint-plugin-react-hooks` accepts `eslint ^10`.
+
+| Package | Version | Licence | Use |
+|---|---|---|---|
+| react, react-dom | 19.3.1 | MIT | Runtime |
+| radix-ui | 1.8.4 | MIT | Runtime (shadcn/ui primitives) |
+| class-variance-authority | 0.7.1 | Apache-2.0 | Runtime (shadcn/ui) |
+| clsx | 2.1.1 | MIT | Runtime (shadcn/ui) |
+| tailwind-merge | 3.7.3 | MIT | Runtime (shadcn/ui) |
+| lucide-react | 1.88.0 | ISC | Runtime (icons) |
+| vite | 8.4.1 | MIT | Build |
+| @vitejs/plugin-react | 6.3.1 | MIT | Build |
+| typescript | 6.0.3 | Apache-2.0 | Build (ADR-013) |
+| tailwindcss, @tailwindcss/vite | 4.3.5 | MIT | Build |
+| tw-animate-css | 1.4.0 | MIT | Build (shadcn/ui) |
+| shadcn | 4.24.1 | MIT | Development CLI; copies component source into the repository |
+| @types/react | 19.3.3 | MIT | Types |
+| @types/react-dom | 19.3.0 | MIT | Types |
+| @types/node | 26.6.11 | MIT | Types |
+| eslint | 10.16.0 | MIT | Lint |
+| @eslint/js | 10.0.1 | MIT | Lint |
+| typescript-eslint | 8.75.0 | MIT | Lint |
+| eslint-plugin-react-hooks | 7.1.1 | MIT | Lint |
+| eslint-plugin-react-refresh | 0.5.8 | MIT | Lint |
+| globals | 17.15.0 | MIT | Lint |
+| vitest | 5.1.2 | MIT | Test |
+| jsdom | 31.0.1 | MIT | Test |
+| @testing-library/react | 16.3.3 | MIT | Test |
+| @testing-library/jest-dom | 8.0.0 | MIT | Test |
+| @testing-library/user-event | 14.6.14 | MIT | Test |
+| @playwright/test | 1.65.2 | Apache-2.0 | Browser end-to-end tests, using the installed Microsoft Edge channel so no browser download is needed |
+
+### Pinned container images
+
+| Image | Tag | Verified on Docker Hub | Use |
+|---|---|---|---|
+| postgres | `18.7-alpine` | Yes, updated 2026-12-08 | Database (ADR-017) |
+| jaegertracing/jaeger | `2.23.0` | Yes, latest 2.x tag | Traces (ADR-005) |
+| python | `3.12.16-slim-trixie` | Yes, updated 2026-11-28 | API and migrate images |
+| node | `26.14.0-alpine` | Yes, updated 2026-12-04 | Frontend build stage |
+| nginx | `1.30.8-alpine` | Yes, updated 2026-11-25 (stable line) | Web server |
+| ollama/ollama | `0.40.19` | Yes; matches the host version | Optional `ollama` profile (ADR-002) |
+| ghcr.io/astral-sh/uv | `0.11.8` | **Not yet verified**; check in P1 | Copies the `uv` binary into the API image |
+
+Pinning by image digest is a P5 hardening item.
+
+### Tools, runtimes and model
+
+| Item | Version | Licence | Notes |
+|---|---|---|---|
+| Python (local, via uv) | 3.12.13 | PSF-2.0 | Image uses 3.12.16 |
+| uv | 0.11.8 | MIT OR Apache-2.0 | |
+| Node.js (local) | 26.5.0 | MIT | Build image uses 26.14.0 |
+| Ollama (host) | 0.40.19 | MIT | |
+| qwen2.5:1.5b | Q4_K_M | Apache-2.0 **[V]** | ADR-003 |
+| Jaeger | 2.23.0 | Apache-2.0 | |
+| PostgreSQL | 18.7 | PostgreSQL Licence (permissive) | |
+| nginx | 1.30.8 | BSD-2-Clause | |
+| Docker Desktop (host) | 29.1.3 | Docker Subscription Service Agreement | **Flagged for review:** commercial use in larger organisations requires a paid Docker subscription. Confirm Minfy's licence, or use Docker Engine on Linux, Rancher Desktop or Podman. |

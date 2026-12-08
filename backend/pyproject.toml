@@ -1,0 +1,66 @@
+[project]
+name = "aiops-hub-api"
+version = "0.1.0"
+description = "AI Operations Hub API: shared AI execution engine, employee assistant and admin portal backend."
+readme = "README.md"
+requires-python = "==3.12.*"
+license = "LicenseRef-Proprietary"
+dependencies = [
+    "fastapi==0.165.2",
+    "uvicorn[standard]==0.56.0",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "sqlalchemy[asyncio]==2.1.10",
+    "asyncpg==0.32.0",
+    "alembic==1.20.1",
+    "httpx==0.29.0",
+    "opentelemetry-api==1.46.1",
+    "opentelemetry-sdk==1.46.1",
+    "opentelemetry-exporter-otlp-proto-http==1.46.1",
+    "opentelemetry-instrumentation-fastapi==0.67b1",
+    "opentelemetry-instrumentation-httpx==0.67b1",
+    "opentelemetry-instrumentation-sqlalchemy==0.67b1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["alembic/versions/__pycache__"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF", "PT", "N"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "tests", "alembic"]
+
+[[tool.mypy.overrides]]
+module = ["asyncpg.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests/unit"]
+markers = [
+    "integration: requires the local PostgreSQL and Ollama services",
+    "e2e: requires the full Docker Compose stack (web, api, postgres, jaeger) and host Ollama",
+]
+filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]

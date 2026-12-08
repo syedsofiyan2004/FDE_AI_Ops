@@ -1,0 +1,416 @@
+# Architecture: AI Operations Hub
+
+| | |
+|---|---|
+| Status | Draft for review. Every decision referenced here is **Proposed** in [DECISIONS.md](DECISIONS.md). |
+| Date | Tuesday 8 December 2026 |
+| Related | [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) |
+
+## 1. Overview
+
+AI Operations Hub is a **modular monolith** (ADR-001): one FastAPI service, one React single-page app, one PostgreSQL database, Jaeger v2 for traces, and Ollama for local inference. Everything runs on one machine with Docker Compose, except Ollama, which runs natively on the host (ADR-002).
+
+Both user experiences, the employee assistant and the admin portal, call the same **ExecutionEngine** inside the API (FR-ENG-01). The admin portal never talks to the model or to Jaeger directly from the browser; it goes through the API so that authentication, roles and audit apply (ADR-018).
+
+## 2. System context
+
+```mermaid
+flowchart LR
+  Employee["Employee"]
+  ItAdmin["Customer IT admin"]
+  Analyst["IT support analyst"]
+  Auditor["Auditor"]
+  Hub["AI Operations Hub"]
+  Ollama["Ollama on host, local model"]
+  Jaeger["Jaeger v2"]
+
+  Employee -->|"asks IT questions"| Hub
+  ItAdmin -->|"manages prompts and runtime config"| Hub
+  Analyst -->|"investigates traces"| Hub
+  Auditor -->|"reviews audit history"| Hub
+  Hub -->|"chat inference over HTTP"| Ollama
+  Hub -->|"exports spans over OTLP/HTTP"| Jaeger
+  Hub -->|"queries traces over API v3"| Jaeger
+```
+
+No component calls an internet service at runtime (NFR-LOC-02).
+
+## 3. Containers and deployment
+
+```mermaid
+flowchart TB
+  subgraph workstation [Developer or customer workstation]
+    browser["Browser"]
+    ollama["Ollama 0.40.19, native, localhost:11434"]
+    subgraph compose [Docker Compose project aiops-hub]
+      web["web: nginx 1.30.8 + built React SPA, 127.0.0.1:8080"]
+      api["api: FastAPI on Python 3.12, 127.0.0.1:8001"]
+      migrate["migrate: one-shot Alembic upgrade and seed"]
+      postgres[("postgres: PostgreSQL 18.7, 127.0.0.1:5432, volume pgdata")]
+      jaeger["jaeger: Jaeger 2.23.0 with Badger, UI 127.0.0.1:16686, OTLP 4317 and 4318, volume jaeger_badger"]
+    end
+  end
+
+  browser -->|"HTTP"| web
+  web -->|"/api proxied"| api
+  migrate -->|"schema and seed"| postgres
+  api -->|"asyncpg"| postgres
+  api -->|"host.docker.internal:11434"| ollama
+  api -->|"OTLP/HTTP :4318"| jaeger
+```
+
+| Service | Image (pinned) | Published port | Notes |
+|---|---|---|---|
+| `web` | `nginx:1.30.8-alpine` (build stage `node:26.14.0-alpine`) | `127.0.0.1:8080` | Serves the SPA and proxies `/api/` to `api:8000`, so the browser sees one origin (ADR-014). Adds security headers (NFR-SEC-07). |
+| `api` | `python:3.12.16-slim-trixie` | `127.0.0.1:8001` | Port 8000 on the host is taken by an unrelated process, so 8001 is used (ADR-016). Runs as a non-root user. |
+| `migrate` | same image as `api` | none | Runs `alembic upgrade head` then the idempotent seed, then exits. `api` starts only after it succeeds (ADR-015). |
+| `postgres` | `postgres:18.7-alpine` | `127.0.0.1:5432` | Named volume `pgdata` (ADR-017). |
+| `jaeger` | `jaegertracing/jaeger:2.23.0` | `127.0.0.1:16686`, `127.0.0.1:4317`, `127.0.0.1:4318` | Badger storage on the named volume `jaeger_badger`, 7-day span TTL (ADR-005). OTLP ports are published so the API can also run natively during development. |
+| Ollama | host install | `localhost:11434` (host) | Reached from containers through `host.docker.internal`; Compose adds `host-gateway` mapping for Linux. An optional `ollama` Compose profile exists for hosts without a native install (ADR-002). |
+
+**Run modes**
+
+- **Full stack:** `docker compose up --build`. The assistant is at `http://127.0.0.1:8080`, the API at `http://127.0.0.1:8001` and Jaeger UI at `http://127.0.0.1:16686`.
+- **Development:** start `postgres` and `jaeger` with Compose; run the API natively with uvicorn on port 8001; run the Vite dev server on port 5173, which proxies `/api` to port 8001.
+
+## 4. Modules inside the API
+
+```mermaid
+flowchart TB
+  subgraph http [HTTP layer, FastAPI routers]
+    assistantRouter["assistant"]
+    healthRouter["health"]
+    adminPromptsRouter["admin prompts, P2"]
+    adminConfigRouter["admin runtime config, P3"]
+    tracesRouter["traces, P4"]
+    auditRouter["audit, P2 and P5"]
+    iamRouter["iam, P2"]
+  end
+  subgraph domain [Domain modules]
+    aiEngine["ai_engine"]
+    prompts["prompts"]
+    runtimeConfig["runtime_config, P3"]
+    audit["audit, P2"]
+    iam["iam, P2"]
+    traceQuery["trace_query, P4"]
+  end
+  subgraph platform [Platform]
+    core["core: config, telemetry, errors"]
+    db["db: SQLAlchemy base and sessions"]
+  end
+
+  assistantRouter --> aiEngine
+  healthRouter --> db
+  healthRouter --> aiEngine
+  adminPromptsRouter --> prompts
+  adminPromptsRouter --> aiEngine
+  adminConfigRouter --> runtimeConfig
+  tracesRouter --> traceQuery
+  auditRouter --> audit
+  iamRouter --> iam
+  aiEngine --> prompts
+  aiEngine --> runtimeConfig
+  prompts --> audit
+  runtimeConfig --> audit
+  iam --> audit
+  prompts --> db
+  runtimeConfig --> db
+  audit --> db
+  iam --> db
+  domain --> core
+  http --> core
+```
+
+**Boundary rules** (enforced by review in P1; an import-linter check is a P5 candidate):
+
+1. Routers contain HTTP concerns only: validation schemas, dependency wiring, status codes. Business rules live in domain modules.
+2. A module uses another module only through that module's public service functions and data classes, never through its ORM models or tables.
+3. `ai_engine` has no FastAPI imports. It depends on two protocols, an active-prompt source and a chat backend, so it can be tested without a database or Ollama.
+4. Only `ai_engine` calls a model backend (FR-ENG-01). Only `trace_query` calls Jaeger's query API.
+5. Every state-changing domain operation writes its audit event in the same database transaction as the change (P2 onward).
+6. `core` and `db` depend on no domain module.
+
+## 5. Vertical slice: request flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant N as nginx
+  participant A as FastAPI router
+  participant E as ExecutionEngine
+  participant R as PromptResolver
+  participant P as PostgreSQL
+  participant O as Ollama
+  participant J as Jaeger
+
+  B->>N: POST /api/v1/assistant/messages
+  N->>A: proxy request
+  A->>A: validate body, start server span
+  A->>E: execute(prompt_key, message, history, channel)
+  E->>R: resolve_active(prompt_key)
+  R->>P: SELECT active prompt version
+  P-->>R: key, version, system prompt
+  R-->>E: ActivePrompt
+  E->>O: GET /api/tags (first use of a model only)
+  O-->>E: model is installed and local
+  E->>O: POST /api/chat (system, history, user)
+  O-->>E: reply, token counts, durations
+  E-->>A: ExecutionResult with trace_id
+  A-->>N: 200 JSON
+  N-->>B: reply, prompt version, model, latency, reference ID
+  A--)J: batched spans over OTLP/HTTP
+```
+
+Spans are exported asynchronously by a batch processor, so Jaeger availability never blocks or fails a user request.
+
+## 6. Data model
+
+### 6.1 Phase 1 tables
+
+```mermaid
+erDiagram
+  PROMPTS ||--o{ PROMPT_VERSIONS : has
+  PROMPTS {
+    uuid id PK
+    varchar key UK
+    varchar name
+    text description
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  PROMPT_VERSIONS {
+    uuid id PK
+    uuid prompt_id FK
+    int version
+    varchar status
+    text system_prompt
+    text change_note
+    varchar created_by
+    timestamptz created_at
+    timestamptz activated_at
+  }
+```
+
+Constraints enforced in the database (ADR-009):
+
+| Table | Constraint | Purpose |
+|---|---|---|
+| `prompts` | `key` unique; check `key ~ '^[a-z0-9][a-z0-9-]*[a-z0-9]$'` | Stable, URL-safe identifiers |
+| `prompt_versions` | unique `(prompt_id, version)`; check `version >= 1` | Monotonic version numbers |
+| `prompt_versions` | check `status IN ('draft', 'active', 'archived')` | Valid lifecycle states |
+| `prompt_versions` | check `length(btrim(system_prompt)) > 0` | No empty prompts |
+| `prompt_versions` | partial unique index on `prompt_id` where `status = 'active'` | At most one active version per prompt, even under concurrent publishes |
+| `prompt_versions` | foreign key to `prompts` with `ON DELETE RESTRICT` | History is never silently lost |
+
+Primary keys use `gen_random_uuid()`, built into PostgreSQL 13 and later. All timestamps are `timestamptz`.
+
+### 6.2 Planned tables
+
+| Table | Phase | Purpose |
+|---|---|---|
+| `users` | P2 | Local admin accounts: username, Argon2id hash, display name, disabled flag. |
+| `user_roles` | P2 | Role assignments (`prompt_editor`, `prompt_publisher`, `config_admin`, `trace_viewer`, `auditor`). |
+| `sessions` | P2 | Server-side sessions: hashed token, user, created, last seen, expiry. |
+| `audit_events` | P2 | Append-only: time, actor, action, target type and ID, before and after (JSONB), change note, trace ID. The application role is granted `INSERT` and `SELECT` only. |
+| `runtime_config_versions` | P3 | Versioned runtime settings (JSONB validated by a Pydantic schema), one active row, change note, author. |
+
+Conversations are not stored (ADR-011, FR-AST-08).
+
+## 7. Telemetry design
+
+### 7.1 Pipeline
+
+- OpenTelemetry Python SDK 1.46.1 with a `BatchSpanProcessor` and the OTLP/HTTP exporter, sending to `http://jaeger:4318/v1/traces` (ADR-005).
+- Automatic instrumentation (0.67b1): FastAPI (server spans; health endpoints excluded), SQLAlchemy (database client spans) and HTTPX (HTTP client spans for Ollama calls).
+- Manual spans for the engine and prompt lookup, and for the model call following the GenAI semantic conventions (ADR-007).
+- Resource attributes: `service.name = aiops-hub-api`, `service.version`, `deployment.environment.name`.
+- Sampling: always on (NFR-OBS-05).
+
+### 7.2 Span tree for one assistant request
+
+```text
+POST /api/v1/assistant/messages        SERVER    FastAPI instrumentation
+└── ai_engine.execute                  INTERNAL  manual
+    ├── prompt.resolve_active          INTERNAL  manual
+    │   └── SELECT <database>          CLIENT    SQLAlchemy instrumentation
+    └── chat qwen2.5:1.5b              CLIENT    manual, GenAI conventions
+        ├── GET                        CLIENT    HTTPX instrumentation (/api/tags, first use of a model only)
+        └── POST                       CLIENT    HTTPX instrumentation (/api/chat)
+```
+
+### 7.3 Attributes
+
+| Span | Attributes |
+|---|---|
+| `ai_engine.execute` | `aiops.channel` (`employee_assistant` or `admin_playground`), `aiops.prompt.key`, `aiops.prompt.version`, `aiops.prompt.version_id`, `aiops.request.history_messages`, `gen_ai.request.model`, and `error.type` on failure |
+| `prompt.resolve_active` | `aiops.prompt.key`, `aiops.prompt.version`, `aiops.prompt.version_id`, and `error.type` when no version is active |
+| `chat {model}` | `gen_ai.operation.name = chat`, `gen_ai.provider.name = ollama`, `gen_ai.request.model`, `gen_ai.request.temperature`, `gen_ai.request.max_tokens`, `gen_ai.response.model`, `gen_ai.response.finish_reasons`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `server.address`, `server.port`, `aiops.prompt.key`, `aiops.prompt.version`, `ollama.total_duration_ms`, `ollama.load_duration_ms`, `ollama.prompt_eval_duration_ms`, `ollama.eval_duration_ms`, and `error.type` on failure |
+| `chat {model}`, opt-in only | `gen_ai.system_instructions`, `gen_ai.input.messages`, `gen_ai.output.messages`, recorded only when content capture is turned on (NFR-OBS-03) |
+
+The `ollama.*` durations come from Ollama's own response fields (`total_duration` and the others, reported in nanoseconds and converted to milliseconds). Every number on a span is measured, never estimated.
+
+### 7.4 Reference IDs
+
+The engine returns the trace ID (32 lowercase hex characters) in every response, including error responses. The assistant UI shows it as the **reference ID**. In P4 the analyst pastes it into the trace investigation page, which fetches the trace from Jaeger (FR-TRC-01).
+
+### 7.5 Jaeger configuration
+
+Based on the upstream `cmd/jaeger/config-badger.yaml` for v2.23.0:
+
+- OTLP receivers on gRPC and HTTP, listening on all interfaces inside the container and published to `127.0.0.1` only.
+- A single Badger trace store on the `jaeger_badger` volume with a 168-hour span TTL (Q5). The upstream archive store is omitted.
+- `jaeger_query` serves the UI and API v3 on port 16686; `healthcheckv2` on port 13133 for the Compose health check.
+
+### 7.6 Jaeger API v3 contract used by trace investigation (P4)
+
+Verified against the v2.23.0 source and its response snapshot:
+
+| Route | Use |
+|---|---|
+| `GET /api/v3/traces/{trace_id}` | Trace detail. The response is OTLP JSON wrapped as `{"result": {"resourceSpans": [...]}}`; trace and span IDs are hex strings. |
+| `GET /api/v3/traces` | Search by service, operation, attributes, time range and duration. |
+| `GET /api/v3/services`, `GET /api/v3/operations` | Populate search filters. |
+
+The API's `trace_query` module validates these responses with Pydantic models (ADR-006) before anything reaches the UI.
+
+## 8. Security architecture
+
+### 8.1 Trust boundaries
+
+```mermaid
+flowchart LR
+  subgraph untrusted [Untrusted: browser]
+    empUi["Employee UI"]
+    adminUi["Admin UI"]
+  end
+  subgraph composeNet [Trusted: Compose network]
+    nginxSvc["nginx"]
+    apiSvc["FastAPI"]
+    pgSvc[("PostgreSQL")]
+    jaegerSvc["Jaeger"]
+  end
+  subgraph hostProc [Host process]
+    ollamaSvc["Ollama"]
+  end
+
+  empUi -->|"B1: HTTP on 127.0.0.1:8080"| nginxSvc
+  adminUi -->|"B1: HTTP, session cookie from P2"| nginxSvc
+  nginxSvc --> apiSvc
+  apiSvc -->|"B2: credentials from .env"| pgSvc
+  apiSvc -->|"B3: HTTP, local models only"| ollamaSvc
+  apiSvc -->|"B4: OTLP and API v3, no auth"| jaegerSvc
+```
+
+| Boundary | What crosses it | Controls |
+|---|---|---|
+| B1 browser to API | Employee questions, admin actions | Ports bound to `127.0.0.1`; strict input validation; size limits; safe error envelope; security headers; sessions, roles and CSRF protection from P2 |
+| B2 API to PostgreSQL | Prompts, config, audit, sessions | Credentials only from the git-ignored `.env`; bound parameters; least-privilege role with no `UPDATE` or `DELETE` on `audit_events` (P2) |
+| B3 API to Ollama | System prompt, conversation, replies | Remote-model guard (ADR-008); bounded timeout; response contract validation; no tools or actions given to the model |
+| B4 API to Jaeger | Span metadata; trace queries | No message content by default; Jaeger ports bound to `127.0.0.1`; the admin trace view goes through the API with role checks (P4) |
+
+### 8.2 Threats (STRIDE summary)
+
+| Threat | Example | Mitigation | Phase |
+|---|---|---|---|
+| Spoofing | Someone uses the admin portal as another person | No admin endpoints exist in P1. From P2: authentication, Argon2id hashes, server-side sessions, sign-in rate limiting | P2 |
+| Tampering | Unauthorised prompt or configuration change | Role checks on every write; immutable versions; database constraints; audit events | P2, P3 |
+| Repudiation | An admin denies making a change | Append-only audit events with actor and trace ID | P2 |
+| Information disclosure | Personal data in traces; employee prompts sent to a cloud model; Jaeger readable on the network | Content capture off by default; remote-model guard; localhost-only ports; errors never echo input | P1 |
+| Denial of service | Very long inputs or many requests exhaust the CPU | Input length caps; output-token cap; Ollama timeout; request rate limiting in P5 | P1, P5 |
+| Elevation of privilege | Prompt injection makes the assistant act on systems; container escape | The model has no tools; the system prompt stays in the system role; non-root containers; replies rendered as plain text, never as HTML | P1 |
+
+### 8.3 Known Phase 1 security limits
+
+- The employee assistant has no sign-in (FR-IAM-07); only processes on the local machine can reach it.
+- Jaeger's UI and API have no authentication. They are bound to `127.0.0.1`, and the Jaeger UI port should not be published in a customer handover (P5 hardening item).
+- Traffic is plain HTTP on the loopback interface; TLS is out of scope for a local-only deployment.
+
+## 9. Configuration layers
+
+| Layer | Where it lives | Who changes it | Examples | Takes effect |
+|---|---|---|---|---|
+| Bootstrap | Environment variables, from the git-ignored `.env` | Platform operator | `POSTGRES_*`, `OLLAMA_BASE_URL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `CORS_ALLOWED_ORIGINS`, `ASSISTANT_PROMPT_KEY` | Restart |
+| Runtime | P1: environment variables. P3: the `runtime_config_versions` table | P1: operator. P3: IT admin with `config_admin` | Model, temperature, output-token limit, timeout, keep-alive, content capture | P1: restart. P3: next request |
+
+In P3 the environment values become the seed for runtime configuration version 1; after that the database is the source of truth (ADR-010). Bootstrap settings never move into the database because the API needs them before it can reach the database.
+
+## 10. API surface
+
+### 10.1 Phase 1
+
+| Method and path | Purpose | Success | Errors |
+|---|---|---|---|
+| `POST /api/v1/assistant/messages` | Ask the assistant | 200 | 422, 502, 503, 504 |
+| `GET /api/v1/health/live` | Process is up | 200 | none |
+| `GET /api/v1/health/ready` | Database, model (installed and local) and active prompt checks | 200 | 503 |
+
+**Request body** for `POST /api/v1/assistant/messages`:
+
+| Field | Type | Rules |
+|---|---|---|
+| `message` | string | 1 to 2,000 characters after trimming |
+| `history` | array of `{role, content}` | Up to 10 items; `role` is `user` or `assistant`; `content` 1 to 4,000 characters |
+
+Unknown fields are rejected.
+
+**Response body (200):**
+
+| Field | Type | Meaning |
+|---|---|---|
+| `reply` | string | Assistant answer, rendered as plain text |
+| `prompt.key`, `prompt.version` | string, integer | The prompt version that produced the answer |
+| `model` | string | Model reported by Ollama |
+| `finish_reason` | string or null | Ollama `done_reason`, for example `stop` or `length` |
+| `usage.input_tokens`, `usage.output_tokens` | integer or null | Ollama `prompt_eval_count` and `eval_count` |
+| `latency_ms` | integer | Measured engine duration |
+| `trace_id` | string | 32-character hex reference ID |
+
+**Error envelope** (all non-2xx responses):
+
+```json
+{
+  "error": {
+    "code": "ai_backend_timeout",
+    "message": "The AI service took too long to respond. Try again.",
+    "trace_id": "<32 hex characters>"
+  }
+}
+```
+
+Validation errors add `details`, a list of `{loc, type, msg}` entries without the rejected input.
+
+### 10.2 Planned (summary)
+
+| Phase | Endpoints |
+|---|---|
+| P2 | `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`; `GET/POST /api/v1/admin/prompts`, `GET/POST /api/v1/admin/prompts/{key}/versions`, `POST /api/v1/admin/prompts/{key}/versions/{n}/publish` |
+| P3 | `GET /api/v1/admin/runtime-config`, `GET /api/v1/admin/runtime-config/versions`, `POST /api/v1/admin/runtime-config`, `GET /api/v1/admin/models`, `POST /api/v1/admin/playground` |
+| P4 | `GET /api/v1/admin/traces`, `GET /api/v1/admin/traces/{trace_id}` |
+| P2 and P5 | `GET /api/v1/admin/audit-events` |
+
+## 11. Repository layout (target)
+
+```text
+/
+├── AGENTS.md                  engineering and validation standards
+├── README.md
+├── docker-compose.yml
+├── .env.example               placeholders only
+├── docs/
+│   ├── DISCOVERY.md  REQUIREMENTS.md  ARCHITECTURE.md  DECISIONS.md  IMPLEMENTATION_PLAN.md
+│   └── evidence/phase1/       test logs, trace JSON, screenshots
+├── infra/jaeger/config.yaml
+├── backend/
+│   ├── pyproject.toml  uv.lock  Dockerfile  alembic.ini
+│   ├── alembic/versions/
+│   ├── app/
+│   │   ├── core/              config, telemetry, errors
+│   │   ├── db/                declarative base, sessions
+│   │   └── modules/           ai_engine, prompts, assistant, health (P1); iam, audit, runtime_config, trace_query (later)
+│   └── tests/                 unit/, integration/, e2e/
+└── frontend/
+    ├── package.json  package-lock.json  vite.config.ts  Dockerfile  nginx.conf
+    ├── src/                   app shell, features/assistant, components/ui (shadcn/ui), lib
+    └── e2e/                   Playwright browser tests
+```

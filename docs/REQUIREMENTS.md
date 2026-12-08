@@ -1,0 +1,187 @@
+# Requirements: AI Operations Hub
+
+| | |
+|---|---|
+| Status | Draft for review |
+| Date | Tuesday 8 December 2026 |
+| Related | [DISCOVERY.md](DISCOVERY.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) |
+
+## How to read this document
+
+**Source tags** (same as [DISCOVERY.md](DISCOVERY.md)):
+
+- **[C] Confirmed**: stated in the project brief or workspace governance rules.
+- **[A] Assumption**: working assumption that needs stakeholder sign-off.
+- **[D] Derived**: follows necessarily from one or more confirmed items.
+
+**Phase** is the implementation phase in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) that delivers the requirement: P1 is the vertical slice, P2 identity, audit and prompts, P3 runtime configuration, P4 trace investigation, P5 audit UI and hardening.
+
+**Priority** uses MoSCoW: **M** must have for the 11 December submission, **S** should have, **C** could have if time allows.
+
+## 1. Functional requirements
+
+### 1.1 Shared AI execution engine (FR-ENG)
+
+| ID | Requirement | Source | Phase | Priority |
+|---|---|---|---|---|
+| FR-ENG-01 | One execution engine serves both the employee assistant and the admin portal. No other code path calls the model. | [C] | P1 | M |
+| FR-ENG-02 | On every execution, the engine reads the currently active version of the requested prompt from PostgreSQL. | [C] | P1 | M |
+| FR-ENG-03 | The engine runs inference on a local model through Ollama. | [C] | P1 | M |
+| FR-ENG-04 | Each execution produces genuine OpenTelemetry spans exported to Jaeger v2: the HTTP request, the engine execution, the prompt lookup (with its database query) and the model call (with its HTTP call to Ollama), all in one trace. | [C] | P1 | M |
+| FR-ENG-05 | Each result includes the reply text, prompt key and version, model, finish reason, input and output token counts, latency and trace ID. | [D] from FR-ENG-04 and the trace investigation objective | P1 | M |
+| FR-ENG-06 | The engine refuses any model that Ollama reports as remote (`remote_host` or `remote_model` present in `/api/tags`). | [D] from local-first | P1 | M |
+| FR-ENG-07 | Failures map to stable error codes: `prompt_not_configured`, `ai_backend_unavailable`, `ai_backend_timeout`, `ai_backend_invalid_response`, `ai_model_not_permitted`. Each error response carries the trace ID. | [D] from FR-ENG-04 | P1 | M |
+| FR-ENG-08 | The engine reads model parameters (model, temperature, output-token limit, timeout) from runtime configuration at execution time. In P1 these come from environment variables. | [D] from configuration management | P1 (env), P3 (database) | M |
+| FR-ENG-09 | The admin portal can run a chosen prompt version, including a draft, through the same engine (the "playground"), recorded with channel `admin_playground`. | [A] | P3 | S |
+
+### 1.2 Employee assistant (FR-AST)
+
+| ID | Requirement | Source | Phase | Priority |
+|---|---|---|---|---|
+| FR-AST-01 | An employee can type an IT question and receive an answer from the engine. | [C] | P1 | M |
+| FR-AST-02 | Conversations are multi-turn within a browser session. The client sends up to 10 previous messages with each request; the server keeps no conversation state. | [A] | P1 | M |
+| FR-AST-03 | Input is validated: the message is 1 to 2,000 characters after trimming; history items are 1 to 4,000 characters with role `user` or `assistant` only; unknown fields are rejected. | [D] from secure-by-default | P1 | M |
+| FR-AST-04 | The UI shows a loading state while the answer is generated and prevents duplicate submissions. | [D] from CPU latency (R1) | P1 | M |
+| FR-AST-05 | Every answer and every error shows a reference ID (the trace ID) that the employee can give to IT. | [D] from the trace investigation objective | P1 | M |
+| FR-AST-06 | The UI states that answers are AI-generated and may be inaccurate, and asks employees not to enter passwords or personal data. | [A] | P1 | M |
+| FR-AST-07 | "New conversation" clears the current session history. | [A] | P1 | S |
+| FR-AST-08 | The server does not store questions or answers. | [A] (data minimisation, ADR-011) | P1 | M |
+
+### 1.3 Prompt lifecycle (FR-PRM)
+
+| ID | Requirement | Source | Phase | Priority |
+|---|---|---|---|---|
+| FR-PRM-01 | Admins can list prompts with their active version, latest version and last change. | [C] | P2 | M |
+| FR-PRM-02 | Admins can create a new version, either blank or copied from an existing version. | [C] | P2 | M |
+| FR-PRM-03 | Versions are immutable once saved. Any change produces a new version number. | [A] (ADR-009) | P2 | M |
+| FR-PRM-04 | Version states are `draft`, `active` and `archived`. Publishing a version makes it active and archives the previously active version in the same transaction. The database guarantees at most one active version per prompt. | [A] states; [D] single active | P2 | M |
+| FR-PRM-05 | Rollback re-activates an earlier version, using the same publish operation. | [C] | P2 | M |
+| FR-PRM-06 | Publishing requires a change note. | [A] | P2 | M |
+| FR-PRM-07 | Admins can compare any two versions of a prompt side by side. | [A] | P2 | S |
+| FR-PRM-08 | A published change takes effect on the next engine execution without a restart. | [D] from FR-ENG-02 | P2 | M |
+| FR-PRM-09 | Every lifecycle action writes an audit event (FR-AUD-01). | [D] | P2 | M |
+
+### 1.4 Runtime configuration (FR-CFG)
+
+| ID | Requirement | Source | Phase | Priority |
+|---|---|---|---|---|
+| FR-CFG-01 | Admins can view the current runtime configuration and its version history. | [C] | P3 | M |
+| FR-CFG-02 | Editable settings: model (chosen from locally installed, non-remote Ollama models), temperature (0 to 2), maximum output tokens (1 to 4,096), request timeout (1 to 600 seconds), model keep-alive, and message content capture (on or off, with a warning). | [A] | P3 | M |
+| FR-CFG-03 | The server validates every change and rejects invalid values with field-level errors. The model must be installed locally and must not be remote. | [D] | P3 | M |
+| FR-CFG-04 | Every change creates a new configuration version with a change note. Admins can restore an earlier version. | [A] | P3 | M |
+| FR-CFG-05 | Changes take effect on the next engine execution without a restart. | [D] from "without support tickets" | P3 | M |
+| FR-CFG-06 | Every change writes an audit event with before and after values. | [D] | P3 | M |
+| FR-CFG-07 | Bootstrap settings (database credentials, OTLP endpoint, Ollama base URL) are not editable in the portal. | [A] (ADR-010) | P3 | M |
+
+### 1.5 Trace investigation (FR-TRC)
+
+| ID | Requirement | Source | Phase | Priority |
+|---|---|---|---|---|
+| FR-TRC-01 | Analysts can look up a trace by the reference ID an employee provides. | [D] from FR-AST-05 | P4 | M |
+| FR-TRC-02 | Analysts can search the API service's traces by time range, outcome (error or OK), minimum duration, prompt key and prompt version. | [C] | P4 | M |
+| FR-TRC-03 | Trace detail shows the span tree with timings, status, errors and the `gen_ai.*` and `aiops.*` attributes. | [C] | P4 | M |
+| FR-TRC-04 | Trace data comes only from Jaeger through its API v3. If Jaeger is unavailable, the UI says so and shows no data. | [C] (no fake telemetry) | P4 | M |
+| FR-TRC-05 | A trace links to the prompt version that served it. | [A] | P4 | S |
+| FR-TRC-06 | A trace can be opened in the Jaeger UI for deeper analysis. | [A] | P4 | C |
+
+### 1.6 Audit history (FR-AUD)
+
+| ID | Requirement | Source | Phase | Priority |
+|---|---|---|---|---|
+| FR-AUD-01 | Every administrative change, sign-in and failed sign-in writes an audit event. | [C] | P2 | M |
+| FR-AUD-02 | An audit event records event ID, time, actor, action, target type and ID, before and after values, change note and the request's trace ID. | [D] | P2 | M |
+| FR-AUD-03 | Audit events are append-only. The application's database role cannot update or delete them. | [D] | P2 | M |
+| FR-AUD-04 | Auditors can browse audit history filtered by actor, action, target and date range. | [C] | P5 | M |
+
+### 1.7 Identity and access (FR-IAM)
+
+| ID | Requirement | Source | Phase | Priority |
+|---|---|---|---|---|
+| FR-IAM-01 | The admin portal and all admin API endpoints require an authenticated session. | [D] from audit history and security | P2 | M |
+| FR-IAM-02 | Local accounts with Argon2id password hashes; server-side sessions in PostgreSQL; `HttpOnly`, `SameSite=Strict` cookies (`Secure` when served over TLS); 30-minute idle timeout. | [A] (ADR-020) | P2 | M |
+| FR-IAM-03 | Roles `prompt_editor`, `prompt_publisher`, `config_admin`, `trace_viewer` and `auditor`, enforced on the server for every endpoint. | [A] | P2 | M |
+| FR-IAM-04 | State-changing requests are protected against cross-site request forgery. | [D] from cookie sessions | P2 | M |
+| FR-IAM-05 | The first admin account is created with a command-line tool. There are no default passwords. | [D] from governance (no hard-coded credentials) | P2 | M |
+| FR-IAM-06 | Repeated failed sign-ins are rate-limited. | [A] | P2 | S |
+| FR-IAM-07 | The employee assistant does not require sign-in in this release. | [A] (Q7) | P1 | M |
+
+## 2. Non-functional requirements
+
+| ID | Requirement | Source | Phase |
+|---|---|---|---|
+| NFR-LOC-01 | No cloud infrastructure. The system runs with Docker Compose plus Ollama on the same machine. | [C] | P1 |
+| NFR-LOC-02 | No runtime calls to internet services. Inference stays on the machine (FR-ENG-06). | [D] | P1 |
+| NFR-LOC-03 | Once images and the model are downloaded, the system works with no network connection. | [A] | P1 |
+| NFR-SEC-01 | Every published port binds to `127.0.0.1`. | [D] from R6 | P1 |
+| NFR-SEC-02 | No secrets in the repository. `.env` is git-ignored and Cursor-ignored; `.env.example` contains placeholders only. | [C] | P1 |
+| NFR-SEC-03 | All database access goes through SQLAlchemy with bound parameters; no SQL built from strings. | [C] | P1 |
+| NFR-SEC-04 | Error responses never contain stack traces, internal messages or echoed user input. | [D] | P1 |
+| NFR-SEC-05 | Containers run as non-root users. | [D] (least privilege) | P1 |
+| NFR-SEC-06 | Every dependency is listed with version and licence; copyleft and unknown licences are flagged for review. | [C] | P1 |
+| NFR-SEC-07 | The web server sends security headers: Content-Security-Policy, `X-Content-Type-Options: nosniff`, `Referrer-Policy` and `frame-ancestors 'none'`. | [D] | P1 |
+| NFR-OBS-01 | Only genuine telemetry is shown anywhere. No synthetic spans, sample traces or placeholder statistics. | [C] | All |
+| NFR-OBS-02 | Spans follow OpenTelemetry semantic conventions for HTTP, database and GenAI (as shipped in `opentelemetry-semantic-conventions` 0.67b1). | [D] | P1 |
+| NFR-OBS-03 | Prompt and response text is not recorded on spans unless an operator turns on content capture. | [A] (Q6, ADR-007) | P1 |
+| NFR-OBS-04 | Health endpoints report real checks: database reachable, configured model installed and local, active assistant prompt present. | [D] | P1 |
+| NFR-OBS-05 | All traces are sampled (100%) because volume is low on a single machine. | [A] | P1 |
+| NFR-PERF-01 | p95 assistant latency of 30 seconds or less on the reference workstation for questions up to 300 characters with a 512-token output limit. Measured and reported in P1; not a release gate. | [A] (Q9) | P1 |
+| NFR-PERF-02 | Engine overhead outside the model call (the engine span's duration minus the chat span's duration) has a p95 of 200 ms or less. | [A] | P1 |
+| NFR-REL-01 | Calls to Ollama have a bounded timeout (default 120 s) and fail with a stable error code. | [D] | P1 |
+| NFR-REL-02 | Database data and traces survive container restarts (named volumes; Jaeger Badger storage). | [D] from trace investigation (R5) | P1 |
+| NFR-REL-03 | Every migration has a tested downgrade. | [A] | P1 |
+| NFR-MNT-01 | Modular monolith with documented, enforced module boundaries. | [C] | P1 |
+| NFR-MNT-02 | Exact version pins and committed lockfiles (`uv.lock`, `package-lock.json`). | [C] | P1 |
+| NFR-MNT-03 | Lint, type-check and all test suites pass before a change merges. | [D] | P1 |
+| NFR-MNT-04 | Every architectural decision is recorded as an ADR in [DECISIONS.md](DECISIONS.md). | [C] | All |
+| NFR-DATA-01 | Synthetic data only. The fictional customer is Halcyon Freight Ltd; all URLs and emails use the reserved `.example` domain. | [C] | All |
+| NFR-DATA-02 | No production or real personal data in seeds, tests, fixtures, logs or evidence. | [C] | All |
+| NFR-ACC-01 | The UI meets basic WCAG 2.2 AA: keyboard operable, labelled controls, visible focus and sufficient contrast. | [A] | P1 |
+
+## 3. Acceptance criteria
+
+### 3.1 Vertical slice (Phase 1)
+
+The slice is accepted only when every criterion below passes against the running stack: real PostgreSQL, real Ollama with `qwen2.5:1.5b`, and real Jaeger v2. Unit tests with test doubles support these criteria but cannot satisfy them alone.
+
+| ID | Given | When | Then | Covers |
+|---|---|---|---|---|
+| AC-S1 | The stack is running and prompt `employee-it-support` has active version 1 | An employee submits an IT question in the assistant UI | The UI shows the answer with the prompt key and version, model, latency and reference ID | FR-AST-01, FR-AST-05, FR-ENG-05 |
+| AC-S2 | AC-S1 has completed | The reference ID is looked up with `GET /api/v3/traces/{trace_id}` on Jaeger | One trace from service `aiops-hub-api` contains, in this parent-child order: the HTTP server span `POST /api/v1/assistant/messages`; `ai_engine.execute`; `prompt.resolve_active` with at least one database child span; `chat qwen2.5:1.5b` (kind CLIENT) with an HTTP client child span to Ollama | FR-ENG-04 |
+| AC-S3 | AC-S2 has completed | The chat span's attributes are compared with the API response | `gen_ai.usage.input_tokens` and `gen_ai.usage.output_tokens` equal the response's token counts; `aiops.prompt.version` equals the response's prompt version; `gen_ai.response.model` equals the response's model | FR-ENG-04, FR-ENG-05 |
+| AC-S4 | A second version is made active directly in the database (integration test fixture) | The next request is sent, with no restart | The response and its spans report the new version | FR-ENG-02, FR-PRM-08 |
+| AC-S5 | The prompt has no active version | A request is sent | HTTP 503 with code `prompt_not_configured` and a trace ID; the engine span has status ERROR and `error.type = prompt_not_configured` | FR-ENG-07 |
+| AC-S6 | Ollama is unreachable, or the configured model is not installed | A request is sent | HTTP 503 with code `ai_backend_unavailable` and a trace ID; the chat span has status ERROR | FR-ENG-07 |
+| AC-S7 | The configured model is reported as remote by Ollama | A request is sent | HTTP 503 with code `ai_model_not_permitted`; no request is made to `/api/chat` | FR-ENG-06 |
+| AC-S8 | Any client | It sends an empty message, an over-long message, an unknown field or a `system` role in history | HTTP 422 with code `validation_error`; the response does not echo the submitted text | FR-AST-03, NFR-SEC-04 |
+| AC-S9 | Content capture is off (the default) | Any request completes | No span carries `gen_ai.input.messages`, `gen_ai.output.messages` or `gen_ai.system_instructions` | NFR-OBS-03 |
+| AC-S10 | Any dependency is down (database, Ollama, model, active prompt) | `GET /api/v1/health/ready` is called | HTTP 503 naming the failed check; with every dependency healthy, HTTP 200 | NFR-OBS-04 |
+| AC-S11 | The repository | The validation gates in [AGENTS.md](../AGENTS.md) run | Ruff, strict mypy, backend unit, integration and end-to-end tests, and frontend lint, type-check, tests and build all pass | NFR-MNT-03 |
+| AC-S12 | AC-S1 to AC-S11 pass | Evidence is collected | `docs/evidence/phase1/` contains the test logs, the Jaeger trace JSON for one run, a screenshot of the assistant UI and a screenshot of the same trace in the Jaeger UI | Brief: "verify using actual tests and runtime evidence" |
+| AC-S13 | The Compose stack is running | Published ports and container users are inspected | Every published port binds to `127.0.0.1`; the API and web containers run as non-root | NFR-SEC-01, NFR-SEC-05 |
+
+### 3.2 Later capabilities (summary level)
+
+These are refined into Given/When/Then form at the start of each phase.
+
+| ID | Acceptance summary | Covers |
+|---|---|---|
+| AC-IAM | Unauthenticated calls to every admin endpoint return 401. A user without the required role gets 403. Sign-in, sign-out and failed sign-in are audited. A forged cross-site request is rejected. | FR-IAM-01 to FR-IAM-06 |
+| AC-PRM | An editor creates version 2 from version 1. A publisher publishes it with a note. The next assistant request uses version 2. Rolling back to version 1 works the same way. Two concurrent publishes never leave two active versions. Each step appears in the audit trail. | FR-PRM-01 to FR-PRM-09 |
+| AC-CFG | A config admin changes the temperature and output limit; the next request's chat span shows the new values. Selecting a remote or missing model is rejected. A restore returns the previous values. Each change is audited with before and after values. | FR-CFG-01 to FR-CFG-07 |
+| AC-TRC | An analyst enters an employee's reference ID and sees the matching genuine trace tree. A search for errors in the last hour returns only failed traces. With Jaeger stopped, the page shows an "unavailable" state and no data. | FR-TRC-01 to FR-TRC-06 |
+| AC-AUD | An auditor (read-only) filters audit events by actor and date. Any attempt to change audit rows through the application's database role fails. | FR-AUD-01 to FR-AUD-04 |
+
+## 4. Out of scope for this release
+
+| Item | Reason | Source |
+|---|---|---|
+| Cloud infrastructure of any kind (AWS or otherwise) | Brief forbids it | [C] |
+| Retrieval-augmented generation, document upload, vector search | Not in the brief; the system prompt carries the synthetic policy | [A] |
+| Streaming responses | Simplicity in the slice; candidate for P5 | [A] (ADR-012) |
+| Multi-tenancy (one deployment serving several customers) | One deployment per customer | [A] (ADR-019) |
+| Corporate SSO (OIDC or SAML) | Local accounts first | [A] (ADR-020) |
+| Employee sign-in and per-employee history | Assistant reachable from the local machine only | [A] (Q7) |
+| Tool use or actions (resetting passwords, creating tickets) | Raises prompt-injection impact; not in the brief | [A] |
+| Metrics dashboards and log aggregation | Traces satisfy the brief; avoid unnecessary infrastructure | [C] (avoid unnecessary infrastructure) |
+| Four-eyes approval for publishing | Not requested | [A] (Q4) |
+| Languages other than English | Not requested | [A] (Q8) |
