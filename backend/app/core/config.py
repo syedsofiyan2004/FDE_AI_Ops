@@ -20,6 +20,8 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         frozen=True,
+        # The validation input includes the database password.
+        hide_input_in_errors=True,
     )
 
     app_env: Literal["local", "test", "ci"] = "local"
@@ -84,4 +86,4 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()  # type: ignore[call-arg]  # values come from the environment
+    return Settings()

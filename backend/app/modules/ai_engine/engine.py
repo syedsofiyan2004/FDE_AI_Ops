@@ -94,7 +94,9 @@ class ExecutionEngine:
                 trace_id=format_trace_id(span.get_span_context().trace_id),
             )
 
-    async def _invoke_model(self, prompt: ActivePrompt, request: ExecutionRequest) -> ChatCompletion:
+    async def _invoke_model(
+        self, prompt: ActivePrompt, request: ExecutionRequest
+    ) -> ChatCompletion:
         settings = self._model_settings
         conversation = [*request.history, ChatMessage(role="user", content=request.user_message)]
         messages = [ChatMessage(role="system", content=prompt.system_prompt), *conversation]
@@ -127,7 +129,9 @@ class ExecutionEngine:
             )
             span.set_attribute(semconv.GEN_AI_RESPONSE_MODEL, completion.response_model)
             if completion.finish_reason is not None:
-                span.set_attribute(semconv.GEN_AI_RESPONSE_FINISH_REASONS, [completion.finish_reason])
+                span.set_attribute(
+                    semconv.GEN_AI_RESPONSE_FINISH_REASONS, [completion.finish_reason]
+                )
             if completion.input_tokens is not None:
                 span.set_attribute(semconv.GEN_AI_USAGE_INPUT_TOKENS, completion.input_tokens)
             if completion.output_tokens is not None:

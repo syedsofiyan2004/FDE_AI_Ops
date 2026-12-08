@@ -1,0 +1,15 @@
+{
+  "reply": "To connect to the office Wi-Fi, follow these steps:\n\n1. Ensure you have your work email address handy.\n2. Open the Company Portal app on your device.\n3. Sign in with your work email address.\n4. Look for the \"Halcyon Connect\" option in the app.\n5. Tap on \"Install\" to download and install the app.\n6. Once installed, open the app and sign in with your work email.\n7. Follow the on-screen instructions to complete the multi-factor authentication process.\n8. Once authenticated, you should be able to connect to the office Wi-Fi network.\n\nRemember to always keep your app updated and to follow the IT support policy regarding multi-factor authentication.",
+  "prompt": {
+    "key": "employee-it-support",
+    "version": 1
+  },
+  "model": "qwen2.5:1.5b",
+  "finish_reason": "stop",
+  "usage": {
+    "input_tokens": 434,
+    "output_tokens": 143
+  },
+  "latency_ms": 9762,
+  "trace_id": "8b9f5a10d79d033bb1ade6777d961713"
+}

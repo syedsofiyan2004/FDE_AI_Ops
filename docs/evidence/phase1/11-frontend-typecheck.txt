@@ -1,0 +1,10 @@
+$ npm run typecheck
+# cwd: frontend
+# started (UTC): 2026-12-08T07:10:41Z
+
+
+> aiops-hub-web@0.1.0 typecheck
+> tsc -p tsconfig.json && tsc -p tsconfig.node.json
+
+
+# exit code: 0

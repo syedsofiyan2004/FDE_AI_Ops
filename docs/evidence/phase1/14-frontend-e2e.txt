@@ -1,0 +1,19 @@
+$ $env:E2E_SCREENSHOT_DIR='../docs/evidence/phase1'; npm run e2e
+# cwd: frontend
+# started (UTC): 2026-12-08T07:10:58Z
+
+
+> aiops-hub-web@0.1.0 e2e
+> playwright test
+
+
+Running 2 tests using 1 worker
+
+(node:1880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\assistant.spec.ts:27:1 › AC-S1: an employee gets an answer with prompt, model, latency and reference ID (13.8s)
+  ok 2 e2e\assistant.spec.ts:67:1 › AC-S8 (UI): a blank question cannot be sent (725ms)
+
+  2 passed (16.8s)
+
+# exit code: 0

@@ -256,6 +256,10 @@ The `ollama.*` durations come from Ollama's own response fields (`total_duration
 - Exception messages raised inside the application are written by us and never include user input or upstream response content. Upstream bodies (for example Ollama's `{"error": "..."}`) are reduced to the HTTP status code.
 - A pure ASGI catch-all middleware sits inside the FastAPI instrumentation's exception layer, so no exception ever reaches the instrumentation's recorder, which would otherwise attach `"{type}: {message}"` and a stack trace to the server span.
 - The SQLAlchemy engine is created with `hide_parameters=True`, so bound values never appear in database error messages.
+- A sanitizing wrapper around the OTLP exporter applies to every span, including library spans:
+  - drops `exception` events;
+  - drops status descriptions that are not stable error codes;
+  - on HTTP server spans, removes client-controlled attributes (full URL, query string, user agent, host, client IP) and replaces the raw path with the route template.
 - Logs record the error code, exception type and trace ID only.
 
 ### 7.5 Reference IDs

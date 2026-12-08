@@ -1,0 +1,161 @@
+"""Requests through nginx to the API in Compose, verified against traces stored in Jaeger."""
+
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+
+from tests.e2e.conftest import docker_compose, flatten_spans, wait_for_trace, write_evidence
+from tests.support import CONTENT_ATTRIBUTES, MODEL
+
+pytestmark = pytest.mark.e2e
+
+MARKER = "e2e-marker-2b7f61"
+MESSAGES_URL = "/api/v1/assistant/messages"
+SERVER_SPAN = f"POST {MESSAGES_URL}"
+CHAT_SPAN = f"chat {MODEL}"
+
+
+def _one(spans: list[dict[str, Any]], name: str) -> dict[str, Any]:
+    matches = [span for span in spans if span["name"] == name]
+    assert len(matches) == 1, f"expected one {name!r} span, got {len(matches)}"
+    return matches[0]
+
+
+def _children(spans: list[dict[str, Any]], parent: dict[str, Any]) -> list[dict[str, Any]]:
+    return [span for span in spans if span["parentSpanId"] == parent["spanId"]]
+
+
+def test_assistant_request_produces_a_complete_genuine_trace(
+    web: httpx.Client, jaeger: httpx.Client, evidence_dir: Path | None
+) -> None:
+    response = web.post(
+        MESSAGES_URL,
+        json={"message": f"How do I connect to the office Wi-Fi? Reference {MARKER}."},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    trace = wait_for_trace(
+        jaeger,
+        body["trace_id"],
+        {SERVER_SPAN, "ai_engine.execute", "prompt.resolve_active", CHAT_SPAN},
+    )
+    write_evidence(evidence_dir, "ac-s1-api-response.json", body)
+    write_evidence(evidence_dir, "ac-s2-jaeger-trace.json", trace)
+    spans = flatten_spans(trace)
+
+    # AC-S1 (API level)
+    assert body["prompt"] == {"key": "employee-it-support", "version": 1}
+    assert body["model"] == MODEL
+    assert body["reply"].strip() != ""
+    assert body["latency_ms"] > 0
+
+    # AC-S2: one trace from aiops-hub-api with the expected parent-child structure
+    assert {span["service"] for span in spans} == {"aiops-hub-api"}
+    server = _one(spans, SERVER_SPAN)
+    engine = _one(spans, "ai_engine.execute")
+    resolve = _one(spans, "prompt.resolve_active")
+    chat = _one(spans, CHAT_SPAN)
+    assert server["kind"] == 2
+    assert server["parentSpanId"] == ""
+    assert engine["parentSpanId"] == server["spanId"]
+    assert resolve["parentSpanId"] == engine["spanId"]
+    assert any(c["attrs"].get("db.system") == "postgresql" for c in _children(spans, resolve))
+    assert chat["kind"] == 3
+    assert chat["parentSpanId"] == engine["spanId"]
+    ollama_calls = [
+        str(c["attrs"].get("http.url") or c["attrs"].get("url.full"))
+        for c in _children(spans, chat)
+        if c["kind"] == 3
+    ]
+    assert any(url.endswith(":11434/api/chat") for url in ollama_calls), ollama_calls
+
+    # AC-S3: chat span attributes equal the API response
+    assert chat["attrs"]["gen_ai.usage.input_tokens"] == body["usage"]["input_tokens"]
+    assert chat["attrs"]["gen_ai.usage.output_tokens"] == body["usage"]["output_tokens"]
+    assert chat["attrs"]["aiops.prompt.version"] == body["prompt"]["version"]
+    assert chat["attrs"]["gen_ai.response.model"] == body["model"]
+
+    # AC-S9: no message content anywhere in the stored trace
+    stored = json.dumps(trace)
+    for span in spans:
+        assert not set(CONTENT_ATTRIBUTES) & set(span["attrs"])
+        assert all(event["name"] != "exception" for event in span.get("events", []))
+    assert MARKER not in stored
+    assert body["reply"] not in stored
+
+
+def test_readiness_through_nginx_reports_every_check_ok(web: httpx.Client) -> None:
+    response = web.get("/api/v1/health/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "ready",
+        "checks": {"database": "ok", "ollama": "ok", "model": "ok", "active_prompt": "ok"},
+    }
+
+
+def test_markers_never_reach_responses_logs_or_stored_traces(
+    web: httpx.Client, jaeger: httpx.Client
+) -> None:
+    started = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rejected = [
+        web.post(MESSAGES_URL, json={"message": "hi", f"field_{MARKER}": MARKER}),
+        web.post(f"{MESSAGES_URL}?q={MARKER}", json={"message": "   "}),
+        web.post(MESSAGES_URL, json={"message": f"{MARKER} " + "x" * 2000}),
+        web.post(
+            MESSAGES_URL, json={"message": "hi", "history": [{"role": "system", "content": MARKER}]}
+        ),
+    ]
+
+    for response in rejected:
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "validation_error"
+        assert MARKER not in response.text
+        trace = wait_for_trace(jaeger, response.json()["error"]["trace_id"], {SERVER_SPAN})
+        assert MARKER not in json.dumps(trace)
+
+    logs = docker_compose("logs", "--no-color", "--since", started, "api", "web")
+    assert "POST /api/v1/assistant/messages" in logs
+    assert MARKER not in logs
+
+
+def test_published_ports_bind_to_loopback_and_containers_run_as_non_root() -> None:
+    raw = docker_compose("ps", "--format", "json").strip()
+    containers = (
+        json.loads(raw) if raw.startswith("[") else [json.loads(line) for line in raw.splitlines()]
+    )
+    running = {c["Service"]: c for c in containers if c["State"] == "running"}
+    assert {"postgres", "jaeger", "api", "web"} <= set(running)
+
+    published = [
+        (c["Service"], p["URL"], p["PublishedPort"])
+        for c in containers
+        for p in c.get("Publishers") or []
+        if p.get("PublishedPort")
+    ]
+    assert published, "no published ports found"
+    assert all(url == "127.0.0.1" for _, url, _ in published), published
+    assert {port for _, _, port in published} == {5432, 4318, 16686, 8001, 8080}
+
+    for service in ("api", "web"):
+        uid = docker_compose("exec", "-T", service, "id", "-u").strip()
+        assert uid.isdigit()
+        assert uid != "0", f"{service} runs as root"
+
+
+def test_nginx_serves_the_ui_with_security_headers(web: httpx.Client) -> None:
+    response = web.get("/")
+
+    assert response.status_code == 200
+    assert '<div id="root">' in response.text
+    csp = response.headers["content-security-policy"]
+    assert "default-src 'self'" in csp
+    assert "frame-ancestors 'none'" in csp
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert "nginx/" not in response.headers.get("server", "")

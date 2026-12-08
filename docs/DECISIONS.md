@@ -245,7 +245,13 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
   3. A pure ASGI catch-all middleware inside the instrumentation's exception layer turns any unexpected exception into the 500 envelope, so nothing reaches the instrumentation's recorder.
   4. Validation error details keep only location, type and a generic message, with unknown field names replaced; the rejected input and context are dropped.
   5. The SQLAlchemy engine uses `hide_parameters=True`.
-  6. Logs carry the error code, exception type, stack frames without exception messages, and the trace ID.
+  6. Logs carry the error code, exception type, stack frames without exception messages, and the trace ID. Uvicorn access logs are off; nginx logs the path without the query string.
+  7. Library instrumentations are not trusted to follow rules 1 to 6. The span exporter is wrapped by a sanitizer, added in P1 after the SQLAlchemy and HTTPX instrumentations were seen recording raw error text. Before export it:
+     - drops `exception` events;
+     - drops any status description that is not a stable error code;
+     - on HTTP server spans, removes client-controlled attributes (full URL, query string, user agent, host, client IP);
+     - replaces the raw request path with the matched route template, or drops it when no route matched.
+  8. Settings validation errors hide their input (`hide_input_in_errors`), so a failed start-up never prints the database password.
 - **Consequences:** Debugging relies on error codes, exception types and trace context rather than raw messages. Automated tests inject marker strings into user input and upstream error bodies and assert they appear nowhere in responses, logs or spans (AC-S14).
 - **Requirements:** FR-ENG-10, NFR-SEC-04, AC-S14.
 
@@ -263,6 +269,8 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 ## Dependency and licence register
 
 All versions were checked against the public registries on 8 December 2026 **[V]**. Copyleft or unknown licences are flagged. In P1 the full transitive dependency trees of `uv.lock` and `package-lock.json` must be scanned and any flagged licence added below before merge (NFR-SEC-06).
+
+**P1 transitive scan (8 December 2026).** Python runtime: 51 distributions read from package metadata inside the `api` image. npm: 356 packages read from `package-lock.json`. Both were produced by `backend/scripts/licence_report.py`; the output is in `docs/evidence/phase1/`. No GPL, AGPL, LGPL, SSPL or unknown licences. Items flagged for review are listed under "Rejected or flagged".
 
 ### Backend runtime (Python 3.12)
 
@@ -300,8 +308,12 @@ All versions were checked against the public registries on 8 December 2026 **[V]
 |---|---|---|---|
 | psycopg | 3.3.9 | LGPL-3.0-only (**copyleft, flagged**) | Not used (ADR-004) |
 | typescript | 7.0.2 | Apache-2.0 | Not used: outside the `typescript-eslint` peer range (ADR-013) |
+| certifi | 2026.11.20 | MPL-2.0 (weak, file-level copyleft; **flagged for review**) | Transitive runtime dependency of `httpx`; used unmodified. MPL obligations apply only to modified MPL files. |
+| pathspec | 1.1.1 | MPL-2.0 (weak copyleft; **flagged for review**) | Transitive development-only dependency of `mypy`; not in the API image. |
+| lightningcss (+ platform binaries) | 1.33.0 | MPL-2.0 (weak copyleft; **flagged for review**) | Transitive build-time dependency of Tailwind CSS 4; not shipped in the built bundle. |
+| caniuse-lite | 1.0.30001832 | CC-BY-4.0 (**flagged for review**) | Transitive build-time browser data; not shipped in the built bundle. |
 
-### Frontend (planned pins, Node 26)
+### Frontend (Node 26)
 
 Peer ranges checked **[V]**: `typescript-eslint` accepts `eslint ^10` and `typescript <6.1.0`; `vitest` accepts `vite ^8`, any `jsdom` and `@types/node >=24`; `@vitejs/plugin-react` needs `vite ^8`; `@tailwindcss/vite` accepts `vite ^8`; `eslint-plugin-react-hooks` accepts `eslint ^10`.
 
@@ -333,6 +345,7 @@ Peer ranges checked **[V]**: `typescript-eslint` accepts `eslint ^10` and `types
 | @testing-library/react | 16.3.3 | MIT | Test |
 | @testing-library/jest-dom | 8.0.0 | MIT | Test |
 | @testing-library/user-event | 14.6.14 | MIT | Test |
+| @testing-library/dom | 10.4.2 | MIT | Test (peer dependency of `@testing-library/react`) |
 | @playwright/test | 1.65.2 | Apache-2.0 | Browser end-to-end tests, using the installed Microsoft Edge channel so no browser download is needed |
 
 ### Pinned container images
@@ -343,9 +356,10 @@ Peer ranges checked **[V]**: `typescript-eslint` accepts `eslint ^10` and `types
 | jaegertracing/jaeger | `2.23.0` | Yes, latest 2.x tag | Traces (ADR-005) |
 | python | `3.12.16-slim-trixie` | Yes, updated 2026-11-28 | API and migrate images |
 | node | `26.14.0-alpine` | Yes, updated 2026-12-04 | Frontend build stage |
-| nginx | `1.30.8-alpine` | Yes, updated 2026-11-25 (stable line) | Web server |
+| nginx | `1.30.8-alpine` | Yes, updated 2026-11-25 (stable line) | Web server. The official image runs as its built-in `nginx` user (uid 101) on port 8080; `nginxinc/nginx-unprivileged` has no 1.30.8 tag. |
 | ollama/ollama | `0.40.19` | Yes; matches the host version | Optional `ollama` profile (ADR-002) |
-| ghcr.io/astral-sh/uv | `0.11.8` | **Not yet verified**; check in P1 | Copies the `uv` binary into the API image |
+| ghcr.io/astral-sh/uv | `0.11.8` | Yes, pulled and used for the P1 build (8 December 2026) | Copies the `uv` binary into the API image |
+| ghcr.io/gitleaks/gitleaks | `v8.30.1` (`sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f`) | Yes, latest release (21 March 2026); pulled 8 December 2026 | Secret scan of git history before a push. Not part of the running stack. |
 
 Pinning by image digest is a P5 hardening item.
 
@@ -355,6 +369,7 @@ Pinning by image digest is a P5 hardening item.
 |---|---|---|---|
 | Python (local, via uv) | 3.12.13 | PSF-2.0 | Image uses 3.12.16 |
 | uv | 0.11.8 | MIT OR Apache-2.0 | |
+| gitleaks | 8.30.1 | MIT | Run from its container image; not installed on the host |
 | Node.js (local) | 26.5.0 | MIT | Build image uses 26.14.0 |
 | Ollama (host) | 0.40.19 | MIT | |
 | qwen2.5:1.5b | Q4_K_M | Apache-2.0 **[V]** | ADR-003 |

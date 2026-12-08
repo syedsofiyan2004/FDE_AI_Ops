@@ -1,0 +1,11 @@
+AC-S15 gate: Ollama reachability from inside the api container
+captured_at: 2026-12-08T06:25:33.1087212Z
+command: docker compose run --rm --no-deps --entrypoint python api -c <check script>
+container user: uid=10001(app) gid=10001(app) groups=10001(app)
+---
+ollama_base_url http://host.docker.internal:11434
+GET /api/version 200 {'version': '0.40.19'}
+GET /api/tags 200
+  model qwen2.5:1.5b remote_host=None
+  model kimi-k2.6:cloud remote_host=https://ollama.com:443
+exit_code: 0

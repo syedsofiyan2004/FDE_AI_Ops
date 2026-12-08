@@ -1,0 +1,77 @@
+$ uv run pytest tests/unit -v -p no:cacheprovider
+# cwd: backend
+# started (UTC): 2026-12-08T07:07:27Z
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- D:\Admin_Centre\backend\.venv\Scripts\python.exe
+rootdir: D:\Admin_Centre\backend
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collecting ... collected 61 items
+
+tests/unit/test_api.py::test_assistant_message_returns_the_reply_and_metadata PASSED [  1%]
+tests/unit/test_api.py::test_invalid_requests_get_422_without_echoing_input[empty] PASSED [  3%]
+tests/unit/test_api.py::test_invalid_requests_get_422_without_echoing_input[whitespace] PASSED [  4%]
+tests/unit/test_api.py::test_invalid_requests_get_422_without_echoing_input[too-long] PASSED [  6%]
+tests/unit/test_api.py::test_invalid_requests_get_422_without_echoing_input[unknown-field] PASSED [  8%]
+tests/unit/test_api.py::test_invalid_requests_get_422_without_echoing_input[system-role] PASSED [  9%]
+tests/unit/test_api.py::test_invalid_requests_get_422_without_echoing_input[history-too-long] PASSED [ 11%]
+tests/unit/test_api.py::test_invalid_requests_get_422_without_echoing_input[history-unknown-field] PASSED [ 13%]
+tests/unit/test_api.py::test_invalid_requests_get_422_without_echoing_input[not-a-string] PASSED [ 14%]
+tests/unit/test_api.py::test_invalid_requests_get_422_without_echoing_input[missing-message] PASSED [ 16%]
+tests/unit/test_api.py::test_malformed_json_gets_422_without_echoing_the_body PASSED [ 18%]
+tests/unit/test_api.py::test_client_controlled_request_parts_never_reach_spans PASSED [ 19%]
+tests/unit/test_api.py::test_upstream_failure_body_and_user_text_never_leak PASSED [ 21%]
+tests/unit/test_api.py::test_unexpected_exception_returns_500_envelope_without_leaking PASSED [ 22%]
+tests/unit/test_api.py::test_wrong_method_uses_the_error_envelope PASSED [ 24%]
+tests/unit/test_api.py::test_liveness_is_not_traced PASSED               [ 26%]
+tests/unit/test_config.py::test_local_ollama_hosts_are_accepted[http://localhost:11434] PASSED [ 27%]
+tests/unit/test_config.py::test_local_ollama_hosts_are_accepted[http://127.0.0.1:11434] PASSED [ 29%]
+tests/unit/test_config.py::test_local_ollama_hosts_are_accepted[http://[::1]:11434] PASSED [ 31%]
+tests/unit/test_config.py::test_local_ollama_hosts_are_accepted[http://host.docker.internal:11434] PASSED [ 32%]
+tests/unit/test_config.py::test_local_ollama_hosts_are_accepted[http://ollama:11434] PASSED [ 34%]
+tests/unit/test_config.py::test_local_ollama_hosts_are_accepted[http://LOCALHOST:11434] PASSED [ 36%]
+tests/unit/test_config.py::test_non_local_ollama_urls_are_rejected_at_start_up[http://ollama.com:11434] PASSED [ 37%]
+tests/unit/test_config.py::test_non_local_ollama_urls_are_rejected_at_start_up[http://10.0.0.5:11434] PASSED [ 39%]
+tests/unit/test_config.py::test_non_local_ollama_urls_are_rejected_at_start_up[https://localhost:11434] PASSED [ 40%]
+tests/unit/test_config.py::test_non_local_ollama_urls_are_rejected_at_start_up[http://localhost.example.com:11434] PASSED [ 42%]
+tests/unit/test_config.py::test_allow_list_can_be_narrowed PASSED        [ 44%]
+tests/unit/test_config.py::test_start_up_validation_errors_do_not_print_the_database_password PASSED [ 45%]
+tests/unit/test_config.py::test_database_url_never_renders_the_password_by_default PASSED [ 47%]
+tests/unit/test_engine.py::test_successful_execution_produces_the_span_tree_and_result PASSED [ 49%]
+tests/unit/test_engine.py::test_no_span_carries_message_content PASSED   [ 50%]
+tests/unit/test_engine.py::test_missing_active_prompt_marks_the_engine_span_and_skips_the_model PASSED [ 52%]
+tests/unit/test_engine.py::test_backend_failure_marks_both_spans_with_the_stable_code_only PASSED [ 54%]
+tests/unit/test_engine.py::test_unexpected_exception_is_recorded_as_internal_error_without_its_message PASSED [ 55%]
+tests/unit/test_engine.py::test_cloud_model_is_refused_with_no_request_to_ollama[kimi-k2.6:cloud] PASSED [ 57%]
+tests/unit/test_engine.py::test_cloud_model_is_refused_with_no_request_to_ollama[gpt-oss:120b-cloud] PASSED [ 59%]
+tests/unit/test_ollama.py::test_chat_contract_accepts_the_verified_shape_with_7_digit_fractional_seconds PASSED [ 60%]
+tests/unit/test_ollama.py::test_chat_contract_rejects_malformed_bodies[not-done] PASSED [ 62%]
+tests/unit/test_ollama.py::test_chat_contract_rejects_malformed_bodies[wrong-role] PASSED [ 63%]
+tests/unit/test_ollama.py::test_chat_contract_rejects_malformed_bodies[no-message] PASSED [ 65%]
+tests/unit/test_ollama.py::test_chat_contract_rejects_malformed_bodies[negative-count] PASSED [ 67%]
+tests/unit/test_ollama.py::test_tags_contract_flags_remote_models PASSED [ 68%]
+tests/unit/test_ollama.py::test_chat_checks_the_model_then_sends_a_non_streaming_request PASSED [ 70%]
+tests/unit/test_ollama.py::test_cloud_style_model_name_is_refused_before_any_request PASSED [ 72%]
+tests/unit/test_ollama.py::test_model_reported_as_remote_is_refused_without_a_chat_request PASSED [ 73%]
+tests/unit/test_ollama.py::test_model_that_turns_remote_after_a_successful_request_is_refused PASSED [ 75%]
+tests/unit/test_ollama.py::test_model_that_is_not_installed_is_unavailable PASSED [ 77%]
+tests/unit/test_ollama.py::test_reply_naming_a_different_model_is_rejected PASSED [ 78%]
+tests/unit/test_ollama.py::test_upstream_body_never_reaches_the_exception[error-status] PASSED [ 80%]
+tests/unit/test_ollama.py::test_upstream_body_never_reaches_the_exception[malformed-body] PASSED [ 81%]
+tests/unit/test_ollama.py::test_tags_timeout_maps_to_timeout_error PASSED [ 83%]
+tests/unit/test_ollama.py::test_unreachable_ollama_maps_to_unavailable_with_only_the_error_type PASSED [ 85%]
+tests/unit/test_ollama.py::test_chat_timeout_maps_to_timeout_error PASSED [ 86%]
+tests/unit/test_ollama.py::test_verify_local_model_matches_on_name_or_model_field PASSED [ 88%]
+tests/unit/test_telemetry.py::test_clean_spans_are_exported_unchanged PASSED [ 90%]
+tests/unit/test_telemetry.py::test_exception_events_and_free_text_status_descriptions_are_removed PASSED [ 91%]
+tests/unit/test_telemetry.py::test_stable_error_codes_survive_as_status_descriptions PASSED [ 93%]
+tests/unit/test_telemetry.py::test_client_controlled_server_attributes_are_scrubbed PASSED [ 95%]
+tests/unit/test_telemetry.py::test_raw_path_is_dropped_when_no_route_matched PASSED [ 96%]
+tests/unit/test_telemetry.py::test_client_span_attributes_are_not_scrubbed PASSED [ 98%]
+tests/unit/test_telemetry.py::test_the_application_provider_sanitizes_before_export PASSED [100%]
+
+============================= 61 passed in 2.45s ==============================
+
+# exit code: 0

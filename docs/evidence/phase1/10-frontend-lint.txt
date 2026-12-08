@@ -1,0 +1,10 @@
+$ npm run lint
+# cwd: frontend
+# started (UTC): 2026-12-08T07:10:32Z
+
+
+> aiops-hub-web@0.1.0 lint
+> eslint . --max-warnings 0
+
+
+# exit code: 0

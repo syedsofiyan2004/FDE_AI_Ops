@@ -1,0 +1,75 @@
+# Every attribute, event and status on every span of trace ac-s12-jaeger-trace.json, as stored by Jaeger.
+# Derived from the captured JSON with PowerShell ConvertFrom-Json at 2026-12-08T07:12:45Z.
+
+resource: deployment.environment.name=local; service.instance.id=ecaed178-72a8-47e8-90b0-e0e436f73819; service.name=aiops-hub-api; service.version=0.1.0; telemetry.sdk.language=python; telemetry.sdk.name=opentelemetry; telemetry.sdk.version=1.46.1
+
+span: POST /api/v1/assistant/messages  kind=2  scope=opentelemetry.instrumentation.fastapi  status=unset  events=0
+  http.flavor = 1.1
+  http.method = POST
+  http.route = /api/v1/assistant/messages
+  http.scheme = http
+  http.status_code = 200
+  http.target = /api/v1/assistant/messages
+  net.host.port = 8000
+  net.peer.ip = 172.19.0.5
+  net.peer.port = 43524
+
+span: ai_engine.execute  kind=1  scope=aiops_hub.ai_engine  status=unset  events=0
+  aiops.channel = employee_assistant
+  aiops.prompt.key = employee-it-support
+  aiops.prompt.version = 1
+  aiops.prompt.version_id = 2af0f93d-f4e4-40d1-8967-92268c555b07
+  aiops.request.history_messages = 0
+  gen_ai.request.model = qwen2.5:1.5b
+
+span: chat qwen2.5:1.5b  kind=3  scope=aiops_hub.ai_engine  status=unset  events=0
+  aiops.prompt.key = employee-it-support
+  aiops.prompt.version = 1
+  gen_ai.operation.name = chat
+  gen_ai.provider.name = ollama
+  gen_ai.request.max_tokens = 512
+  gen_ai.request.model = qwen2.5:1.5b
+  gen_ai.request.temperature = 0.2
+  gen_ai.response.finish_reasons = ["stop"]
+  gen_ai.response.model = qwen2.5:1.5b
+  gen_ai.usage.input_tokens = 421
+  gen_ai.usage.output_tokens = 82
+  ollama.eval_duration_ms = 5249.571
+  ollama.load_duration_ms = 17.18
+  ollama.prompt_eval_duration_ms = 219.469
+  ollama.total_duration_ms = 5506.094
+  server.address = host.docker.internal
+  server.port = 11434
+
+span: prompt.resolve_active  kind=1  scope=aiops_hub.prompts  status=unset  events=0
+  aiops.prompt.key = employee-it-support
+  aiops.prompt.version = 1
+  aiops.prompt.version_id = 2af0f93d-f4e4-40d1-8967-92268c555b07
+
+span: connect  kind=3  scope=opentelemetry.instrumentation.sqlalchemy  status=unset  events=0
+  db.name = aiops_hub
+  db.system = postgresql
+  db.user = aiops_hub
+  net.peer.name = postgres
+  net.peer.port = 5432
+
+span: SELECT  kind=3  scope=opentelemetry.instrumentation.sqlalchemy  status=unset  events=0
+  db.name = aiops_hub
+  db.operation = SELECT
+  db.statement = SELECT prompts.id, prompts.key, prompt_versions.id AS id_1, prompt_versions.version, prompt_versions.system_prompt 
+FROM prompts JOIN prompt_versions ON prompt_versions.prompt_id = prompts.id 
+WHERE prompts.key = $1::VARCHAR AND prompt_versions.status = $2::VARCHAR
+  db.system = postgresql
+  db.user = aiops_hub
+  net.peer.name = postgres
+  net.peer.port = 5432
+
+span: GET  kind=3  scope=opentelemetry.instrumentation.httpx  status=unset  events=0
+  http.method = GET
+  http.status_code = 200
+  http.url = http://host.docker.internal:11434/api/tags
+
+span: POST  kind=3  scope=opentelemetry.instrumentation.httpx  status=unset  events=0
+  http.method = POST
+  http.status_code = 200
+  http.url = http://host.docker.internal:11434/api/chat

@@ -1,0 +1,24 @@
+$ npm run build
+# cwd: frontend
+# started (UTC): 2026-12-08T07:10:52Z
+
+
+> aiops-hub-web@0.1.0 build
+> npm run typecheck && vite build
+
+
+> aiops-hub-web@0.1.0 typecheck
+> tsc -p tsconfig.json && tsc -p tsconfig.node.json
+
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 2327 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.45 kB │ gzip:  0.29 kB
+dist/assets/index-BQwQE-mj.css   19.41 kB │ gzip:  4.51 kB
+dist/assets/index-kbDlfEX6.js   268.15 kB │ gzip: 84.70 kB
+
+✓ built in 405ms
+
+# exit code: 0

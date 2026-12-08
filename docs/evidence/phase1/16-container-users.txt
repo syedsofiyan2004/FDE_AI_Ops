@@ -1,0 +1,8 @@
+$ docker compose exec -T api id; docker compose exec -T web id
+# cwd: .
+# started (UTC): 2026-12-08T07:11:45Z
+
+uid=10001(app) gid=10001(app) groups=10001(app)
+uid=101(nginx) gid=101(nginx) groups=101(nginx)
+
+# exit code: 0

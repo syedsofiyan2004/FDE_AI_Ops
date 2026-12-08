@@ -1,0 +1,8 @@
+$ npm ci --no-audit --no-fund
+# cwd: frontend
+# started (UTC): 2026-12-08T07:09:58Z
+
+
+added 314 packages in 34s
+
+# exit code: 0
