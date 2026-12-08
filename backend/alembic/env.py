@@ -8,6 +8,8 @@ from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 from app.db.base import Base
+from app.modules.audit import models as _audit_models  # noqa: F401  # registers the tables
+from app.modules.iam import models as _iam_models  # noqa: F401  # registers the tables
 from app.modules.prompts import models as _prompt_models  # noqa: F401  # registers the tables
 
 config = context.config

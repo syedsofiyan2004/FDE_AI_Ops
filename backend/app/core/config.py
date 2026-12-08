@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
 DEFAULT_OLLAMA_ALLOWED_HOSTS = ["localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama"]
+APPLICATION_DB_ROLE = "aiops_runtime"
 
 
 class Settings(BaseSettings):
@@ -31,7 +32,16 @@ class Settings(BaseSettings):
     postgres_port: int = Field(default=5432, ge=1, le=65535)
     postgres_db: str = "aiops_hub"
     postgres_user: str = "aiops_hub"
-    postgres_password: SecretStr
+    postgres_password: SecretStr | None = None
+    postgres_app_password: SecretStr | None = None
+
+    auth_allowed_origins: list[str] = [
+        "http://127.0.0.1:8080",
+        "http://localhost:8080",
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+    ]
+    auth_secure_cookies: bool = False
 
     ollama_base_url: AnyHttpUrl = AnyHttpUrl("http://localhost:11434")
     ollama_allowed_hosts: list[str] = Field(
@@ -66,10 +76,28 @@ class Settings(BaseSettings):
         return self.database_url_for(self.postgres_db)
 
     def database_url_for(self, database: str) -> URL:
+        if self.postgres_password is None:
+            raise ValueError("POSTGRES_PASSWORD is required for migration and seed operations")
+        return self._database_url(database, self.postgres_user, self.postgres_password)
+
+    @property
+    def application_database_url(self) -> URL:
+        return self._database_url(self.postgres_db, APPLICATION_DB_ROLE, self.application_password)
+
+    @property
+    def application_password(self) -> SecretStr:
+        password = self.postgres_app_password
+        if password is None or not 24 <= len(password.get_secret_value()) <= 128:
+            raise ValueError("POSTGRES_APP_PASSWORD must be between 24 and 128 characters")
+        if self.postgres_password == password:
+            raise ValueError("Migration and application database credentials must be distinct")
+        return password
+
+    def _database_url(self, database: str, user: str, password: SecretStr) -> URL:
         return URL.create(
             "postgresql+asyncpg",
-            username=self.postgres_user,
-            password=self.postgres_password.get_secret_value(),
+            username=user,
+            password=password.get_secret_value(),
             host=self.postgres_host,
             port=self.postgres_port,
             database=database,

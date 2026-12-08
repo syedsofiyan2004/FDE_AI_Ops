@@ -21,6 +21,7 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | 8 Dec 2026 | Publish the repository publicly at `github.com/syedsofiyan2004/FDE_AI_Ops`; data classification becomes Public (synthetic data only). **Outstanding approval:** Minfy IT Security (OA3). | Project owner |
 | 8 Dec 2026 | Review: the local-first modular monolith is accepted for this training MVP; keep the stack; no AWS or other cloud infrastructure. | Project owner |
 | 8 Dec 2026 | Review amendments: content capture disabled for the whole MVP; stronger local-model guard with no stale cached verification; Ollama connectivity validated from inside the API container first; errors and exception telemetry must not expose input or raw upstream content; minimal playground stays in scope; granular backend permissions with simple role bundles; cut line reconciled with mandatory security and acceptance criteria; unconfirmed requirements and governance fields treated as assumptions or outstanding approvals. | Project owner |
+| 8 Dec 2026 | Phase 1 technical implementation accepted for progression on merged `main`. Tasks 2.1–2.6 authorised with the documented role bundles. Governance approvals remain outstanding; stop at the Phase 2 gate. | Project owner |
 
 ## ADR index
 
@@ -47,7 +48,8 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | [ADR-019](#adr-019-one-deployment-per-customer) | One deployment per customer | Proposed, assumption |
 | [ADR-020](#adr-020-local-admin-accounts-with-argon2id-and-server-side-sessions) | Local admin accounts with Argon2id and server-side sessions | Proposed, assumption |
 | [ADR-021](#adr-021-safe-errors-and-exception-telemetry) | Safe errors and exception telemetry | Accepted (directed in review) |
-| [ADR-022](#adr-022-granular-permissions-assigned-through-role-bundles) | Granular permissions assigned through role bundles | Accepted (directed in review); bundle contents are an assumption |
+| [ADR-022](#adr-022-granular-permissions-assigned-through-role-bundles) | Granular permissions assigned through role bundles | Accepted; bundle contents confirmed for Phase 2 |
+| [ADR-023](#adr-023-phase-2-local-admin-security) | Phase 2 local admin security | Implemented for the local training MVP |
 
 ---
 
@@ -257,12 +259,34 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 
 ## ADR-022: Granular permissions assigned through role bundles
 
-- **Status:** Accepted (directed in project-owner review, 8 December 2026). Bundle contents are an assumption **[A]**.
+- **Status:** Accepted (directed in project-owner review, 8 December 2026). The project owner confirmed the documented bundle contents for Phase 2.
 - **Context:** The backend needs fine-grained authorisation for least privilege **[C]**, but customer IT teams need a simple way to grant access **[C]**.
 - **Decision:** Endpoints check granular permissions only (`prompts:read`, `prompts:write`, `prompts:publish`, `playground:run`, `config:read`, `config:write`, `traces:read`, `audit:read`, `users:manage`). Users are assigned one or more of four bundles defined in code: Support analyst, Prompt manager, Auditor and Administrator (contents in FR-IAM-08). Effective permissions are the union of the assigned bundles. Assignments are stored in `user_role_bundles` and audited.
 - **Alternatives:** Role checks in endpoints were rejected because changing a role's meaning would require code changes across endpoints. Fully custom per-user permission editing was rejected for the MVP as too complex for customer admins.
 - **Consequences:** Bundles can change without touching endpoint code. A unit test pins each bundle's exact permission set.
 - **Requirements:** FR-IAM-03, FR-IAM-08, AC-IAM.
+
+## ADR-023: Phase 2 local admin security
+
+- **Context:** The admin API needs a local security boundary while preserving Phase 1's
+  shared execution engine and database. Log paths can hold sensitive values even without queries.
+- **Decision:** Preserve the existing PostgreSQL owner for migration and seeding. The API uses a
+  separate SCRAM credential and the `aiops_runtime` role; it does not receive the owner password.
+  Runtime grants allow only `SELECT` and `INSERT` on `audit_events`. Prompt revision text and
+  metadata are insert-only; runtime updates to revisions are restricted to lifecycle fields.
+- **Sessions and CSRF:** Server-side sessions store only a digest of a random 256-bit token.
+  Sessions idle out at 30 minutes and expire after 12 hours even with activity. Sign-in requires
+  an allowed Origin; authenticated writes also require a CSRF cookie/header pair bound to the
+  session. The session cookie is HTTP-only, SameSite Strict and Secure over TLS.
+- **Throttling and audit:** PostgreSQL serializes sign-in failure counters across workers. Five
+  failures for a username or 40 across the installation trigger throttling within a five-minute
+  window. The proxy IP is not used. Changes and their audit records commit together. Audit
+  metadata records versions and status changes, without passwords, tokens or prompt text.
+- **Logging:** This supersedes ADR-021 point 6 for nginx. Access logs omit the method, path,
+  query and all headers; nginx request diagnostic logs are discarded because those logs may
+  include the original request URI. API error codes and trace IDs remain available.
+- **Consequences:** Operators supply an independent runtime database password and create the
+  first local administrator through the CLI. This remains a loopback-only single-machine system.
 
 ---
 
@@ -284,6 +308,10 @@ All versions were checked against the public registries on 8 December 2026 **[V]
 | greenlet | 3.5.6 | MIT AND PSF-2.0 | Transitive, through `sqlalchemy[asyncio]` |
 | asyncpg | 0.32.0 | Apache-2.0 | ADR-004 |
 | alembic | 1.20.1 | MIT | |
+| argon2-cffi | 25.1.0 | MIT | Argon2id local password hashing; verified on PyPI |
+| argon2-cffi-bindings | 26.2.0 | MIT | Transitive, through `argon2-cffi` |
+| cffi | 2.1.1 | MIT-0 | Transitive, through `argon2-cffi-bindings` |
+| pycparser | 3.12 | BSD-3-Clause | Transitive, through `cffi` |
 | httpx | 0.29.0 | BSD-3-Clause | |
 | opentelemetry-api | 1.46.1 | Apache-2.0 | |
 | opentelemetry-sdk | 1.46.1 | Apache-2.0 | |

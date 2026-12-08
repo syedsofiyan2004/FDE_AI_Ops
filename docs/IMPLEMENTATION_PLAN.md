@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Phase 0 gate passed with amendments (8 December 2026). Phase 1 implemented and awaiting its gate review ([report](evidence/phase1/REPORT.md)). |
+| Status | Phase 0 gate passed with amendments (8 December 2026). Phase 1 technically accepted subject to governance approvals ([report](evidence/phase1/REPORT.md)). Phase 2 technical checks passed and await gate review ([report](evidence/phase2/REPORT.md)); Phase 3 has not started. |
 | Date | Tuesday 8 December 2026 |
 | Submission deadline | Friday 11 December 2026 |
 | Related | [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [AGENTS.md](../AGENTS.md) |
@@ -92,6 +92,7 @@ P3 and P4 both depend on P2 (authentication and audit) but not on each other, so
 - **Exit criteria:** AC-IAM and AC-PRM.
 - **Tests:** unit tests pinning each bundle's permission set, permission checks and the lifecycle state machine; an integration test that runs two concurrent publishes and asserts exactly one active version; a database test proving the application role cannot update or delete audit rows; a Playwright admin flow (sign in, create version 2, publish, confirm the assistant uses version 2, roll back).
 - **Evidence:** test output; audit rows for the flow; a trace showing the new prompt version after publishing.
+- **Regression:** preserve the shared employee execution path, verify nginx omits sensitive URI values, and exercise the assistant checks against whichever prompt version is active. The browser acceptance run uses a dedicated test database, so customer prompt history is not changed.
 
 ### Phase 3: Runtime configuration and playground
 

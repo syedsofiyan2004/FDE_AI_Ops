@@ -1,6 +1,7 @@
 """Requests through nginx to the API in Compose, verified against traces stored in Jaeger."""
 
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -48,7 +49,9 @@ def test_assistant_request_produces_a_complete_genuine_trace(
     spans = flatten_spans(trace)
 
     # AC-S1 (API level)
-    assert body["prompt"] == {"key": "employee-it-support", "version": 1}
+    assert body["prompt"]["key"] == "employee-it-support"
+    assert isinstance(body["prompt"]["version"], int)
+    assert body["prompt"]["version"] >= 1
     assert body["model"] == MODEL
     assert body["reply"].strip() != ""
     assert body["latency_ms"] > 0
@@ -118,8 +121,17 @@ def test_markers_never_reach_responses_logs_or_stored_traces(
         trace = wait_for_trace(jaeger, response.json()["error"]["trace_id"], {SERVER_SPAN})
         assert MARKER not in json.dumps(trace)
 
+    missing = web.get(f"/api/v1/missing/{MARKER}?q={MARKER}")
+    assert missing.status_code == 404
+    trace = wait_for_trace(jaeger, missing.json()["error"]["trace_id"], {"GET"})
+    assert MARKER not in json.dumps(trace)
+    # A URI rejected by nginx itself must not leak via nginx's diagnostic log either.
+    oversized = web.get(f"/{MARKER}/" + "x" * 9000)
+    assert oversized.status_code == 414
+    access = docker_compose("logs", "--no-color", "--since", started, "web")
+    for status in (422, 404, 414):
+        assert re.search(rf"T\S+ {status} \d+ \d+\.\d+$", access, flags=re.MULTILINE)
     logs = docker_compose("logs", "--no-color", "--since", started, "api", "web")
-    assert "POST /api/v1/assistant/messages" in logs
     assert MARKER not in logs
 
 

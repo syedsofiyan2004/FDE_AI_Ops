@@ -104,7 +104,7 @@ Where a capability is confirmed but its details are not, the row says so, for ex
 | FR-IAM-01 | The admin portal and all admin API endpoints require an authenticated session. | [D] from audit history and security | P2 | M |
 | FR-IAM-02 | Local accounts with Argon2id password hashes; server-side sessions in PostgreSQL; `HttpOnly`, `SameSite=Strict` cookies (`Secure` when served over TLS); 30-minute idle timeout. | [A] (ADR-020) | P2 | M |
 | FR-IAM-03 | Every admin endpoint checks a granular permission on the server: `prompts:read`, `prompts:write`, `prompts:publish`, `playground:run`, `config:read`, `config:write`, `traces:read`, `audit:read`, `users:manage`. Endpoints never check role names. | [C] granular backend permissions (owner review); [A] permission list | P2 | M |
-| FR-IAM-08 | Admins assign permissions through simple role bundles: **Support analyst** (`traces:read`, `prompts:read`, `config:read`), **Prompt manager** (`prompts:read`, `prompts:write`, `prompts:publish`, `playground:run`, `traces:read`, `config:read`), **Auditor** (`audit:read`, `prompts:read`, `config:read`) and **Administrator** (all permissions). A user may hold several bundles; effective permissions are their union. | [C] role bundles (owner review); [A] bundle contents (ADR-022) | P2 | M |
+| FR-IAM-08 | Admins assign permissions through simple role bundles: **Support analyst** (`traces:read`, `prompts:read`, `config:read`), **Prompt manager** (`prompts:read`, `prompts:write`, `prompts:publish`, `playground:run`, `traces:read`, `config:read`), **Auditor** (`audit:read`, `prompts:read`, `config:read`) and **Administrator** (all permissions). A user may hold several bundles; effective permissions are their union. | [C] approved for Phase 2 (ADR-022) | P2 | M |
 | FR-IAM-04 | State-changing requests are protected against cross-site request forgery. | [D] from cookie sessions | P2 | M |
 | FR-IAM-05 | The first admin account is created with a command-line tool. There are no default passwords. | [D] from governance (no hard-coded credentials) | P2 | M |
 | FR-IAM-06 | Repeated failed sign-ins are rate-limited. | [D] from sign-in security; [A] thresholds | P2 | M |
@@ -150,7 +150,7 @@ The slice is accepted only when every criterion below passes against the running
 
 | ID | Given | When | Then | Covers |
 |---|---|---|---|---|
-| AC-S1 | The stack is running and prompt `employee-it-support` has active version 1 | An employee submits an IT question in the assistant UI | The UI shows the answer with the prompt key and version, model, latency and reference ID | FR-AST-01, FR-AST-05, FR-ENG-05 |
+| AC-S1 | The stack is running and prompt `employee-it-support` has an active version (version 1 on a fresh seed) | An employee submits an IT question in the assistant UI | The UI shows the answer with the prompt key and version, model, latency and reference ID. The displayed version matches the version recorded in Jaeger. | FR-AST-01, FR-AST-05, FR-ENG-05 |
 | AC-S2 | AC-S1 has completed | The reference ID is looked up with `GET /api/v3/traces/{trace_id}` on Jaeger | One trace from service `aiops-hub-api` contains, in this parent-child order: the HTTP server span `POST /api/v1/assistant/messages`; `ai_engine.execute`; `prompt.resolve_active` with at least one database child span; `chat qwen2.5:1.5b` (kind CLIENT) with an HTTP client child span to Ollama | FR-ENG-04 |
 | AC-S3 | AC-S2 has completed | The chat span's attributes are compared with the API response | `gen_ai.usage.input_tokens` and `gen_ai.usage.output_tokens` equal the response's token counts; `aiops.prompt.version` equals the response's prompt version; `gen_ai.response.model` equals the response's model | FR-ENG-04, FR-ENG-05 |
 | AC-S4 | A second version is made active directly in the database (integration test fixture) | The next request is sent, with no restart | The response and its spans report the new version | FR-ENG-02, FR-PRM-08 |
@@ -166,14 +166,17 @@ The slice is accepted only when every criterion below passes against the running
 | AC-S14 | Ollama fails with an error body containing a unique marker string, and separately a request with a unique marker message fails inside the engine or with an unexpected exception | The error response, the captured logs and every span (attributes, status descriptions, events) are inspected | Neither marker appears anywhere; spans carry only the stable `error.type` code and no exception events with messages | FR-ENG-10, NFR-SEC-04 |
 | AC-S15 | The `api` container image is built | The first check of task 1.2 runs inside it | It reaches host Ollama's `/api/version` and `/api/tags` before any other slice work proceeds | ADR-002 |
 
-### 3.2 Later capabilities (summary level)
+### 3.2 Identity, audit and prompt lifecycle (Phase 2)
 
-These are refined into Given/When/Then form at the start of each phase.
+| ID | Given | When | Then |
+|---|---|---|---|
+| AC-IAM | An unauthenticated caller, an administrator and a restricted local account; real PostgreSQL | The caller and both accounts use the admin endpoints; the administrator assigns bundles; a client forges an Origin or CSRF token, exceeds the sign-in failure limit, signs out or reuses an expired session | Unauthenticated calls are rejected with 401, missing permissions or CSRF with 403, repeated failures with 429; permissions are the exact union of assigned bundles. Sign-in, sign-out, failures and access changes produce audit events. The runtime DB role cannot update, delete or truncate audit rows. |
+| AC-PRM | A seeded employee prompt and a local user with write and publish permissions | The user copies the active version into a draft, compares, publishes with a note, then rolls back; two publishes are also attempted concurrently | Publication and rollback each take effect on the next assistant execution, and the published revision is confirmed in Jaeger. Exactly one version remains active, and all mutations and corresponding audit events commit or roll back together. |
+
+### 3.3 Later capabilities (summary level)
 
 | ID | Acceptance summary | Covers |
 |---|---|---|
-| AC-IAM | Unauthenticated calls to every admin endpoint return 401. A user lacking the endpoint's permission gets 403, whichever bundles they hold. Each bundle grants exactly its listed permissions. Sign-in, sign-out and failed sign-in are audited. Repeated failed sign-ins are throttled. A forged cross-site request is rejected. | FR-IAM-01 to FR-IAM-06, FR-IAM-08 |
-| AC-PRM | An editor creates version 2 from version 1. A publisher publishes it with a note. The next assistant request uses version 2. Rolling back to version 1 works the same way. Two concurrent publishes never leave two active versions. Each step appears in the audit trail. | FR-PRM-01 to FR-PRM-09 |
 | AC-CFG | A config admin changes the temperature and output limit; the next request's chat span shows the new values. Selecting a remote or missing model is rejected. A restore returns the previous values. Each change is audited with before and after values. | FR-CFG-01 to FR-CFG-07 |
 | AC-PLY | A prompt manager runs a draft version in the playground; the reply shows that version, and its trace carries `aiops.channel = admin_playground` and the draft's version number. A user without `playground:run` gets 403. Nothing is stored. | FR-ENG-09 |
 | AC-TRC | An analyst enters an employee's reference ID and sees the matching genuine trace tree. A search for errors in the last hour returns only failed traces. With Jaeger stopped, the page shows an "unavailable" state and no data. | FR-TRC-01 to FR-TRC-06 |

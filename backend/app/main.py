@@ -21,7 +21,13 @@ from app.modules.ai_engine.engine import ExecutionEngine
 from app.modules.ai_engine.ollama import OllamaChatBackend
 from app.modules.ai_engine.types import ModelSettings
 from app.modules.assistant.router import router as assistant_router
+from app.modules.audit.router import router as audit_router
 from app.modules.health.router import router as health_router
+from app.modules.iam.http import PrivateApiResponses
+from app.modules.iam.router import auth_router, users_router
+from app.modules.iam.service import IdentityService
+from app.modules.prompts.admin_router import router as prompt_admin_router
+from app.modules.prompts.admin_service import PromptAdminService
 from app.modules.prompts.resolver import PromptResolver
 
 OLLAMA_CONNECT_TIMEOUT_SECONDS = 5.0
@@ -46,7 +52,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        db_engine = create_db_engine(settings.database_url)
+        db_engine = create_db_engine(settings.application_database_url)
         db_instrumentor.instrument(engine=db_engine.sync_engine, tracer_provider=tracer_provider)
         http = httpx.AsyncClient(
             base_url=settings.ollama_base_url_str,
@@ -74,6 +80,8 @@ def create_app(
             ollama=ollama,
             prompts=prompts,
             engine=engine,
+            identity=IdentityService(session_factory),
+            prompt_admin=PromptAdminService(session_factory),
         )
         try:
             yield
@@ -95,14 +103,18 @@ def create_app(
     register_error_handlers(app)
     app.include_router(health_router, prefix="/api/v1/health")
     app.include_router(assistant_router, prefix="/api/v1/assistant")
+    app.include_router(auth_router, prefix="/api/v1/auth")
+    app.include_router(prompt_admin_router, prefix="/api/v1/admin/prompts")
+    app.include_router(users_router, prefix="/api/v1/admin/users")
+    app.include_router(audit_router, prefix="/api/v1/admin/audit-events")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
     )
-    # Added last so it is the outermost user middleware (see CatchAllErrorsMiddleware).
     app.add_middleware(CatchAllErrorsMiddleware)
+    app.add_middleware(PrivateApiResponses)
     FastAPIInstrumentor.instrument_app(
         app,
         tracer_provider=tracer_provider,

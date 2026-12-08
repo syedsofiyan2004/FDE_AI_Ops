@@ -1,0 +1,7 @@
+$ docker compose exec -T api python -m app.admin bootstrap-admin phase2-admin-e143fbab --display-name Synthetic administrator --password-stdin
+# cwd: .
+# started (UTC): 2026-12-08T10:11:00+00:00
+
+Local account created.
+
+# exit code: 0

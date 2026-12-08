@@ -28,6 +28,7 @@ def make_settings(**overrides: Any) -> Settings:
     """Settings for unit tests: never reads the repository `.env`."""
     values: dict[str, Any] = {
         "postgres_password": SecretStr(UNIT_TEST_DB_PASSWORD),
+        "postgres_app_password": SecretStr("unit-test-runtime-placeholder"),
         "ollama_base_url": "http://localhost:11434",
         "ollama_model": MODEL,
         "assistant_prompt_key": PROMPT_KEY,

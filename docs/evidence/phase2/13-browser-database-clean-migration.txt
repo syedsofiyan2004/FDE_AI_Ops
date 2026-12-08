@@ -1,0 +1,18 @@
+$ uv run --frozen pytest -v tests/integration/test_database.py::test_migration_downgrades_to_base_and_upgrades_to_head_without_drift
+# cwd: backend
+# started (UTC): 2026-12-08T10:10:28+00:00
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- D:\Admin_Centre\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Admin_Centre\backend
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collecting ... collected 1 item
+
+tests/integration/test_database.py::test_migration_downgrades_to_base_and_upgrades_to_head_without_drift PASSED [100%]
+
+============================= 1 passed in 15.28s ==============================
+
+# exit code: 0

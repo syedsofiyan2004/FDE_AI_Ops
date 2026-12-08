@@ -6,7 +6,10 @@ const JAEGER_URL = process.env.E2E_JAEGER_URL ?? "http://127.0.0.1:16686";
 const SCREENSHOT_DIR = process.env.E2E_SCREENSHOT_DIR ?? "test-results";
 
 interface JaegerTraceResponse {
-  result: { resourceSpans: { scopeSpans: { spans: { name: string }[] }[] }[] };
+  result: { resourceSpans: { scopeSpans: { spans: {
+    name: string;
+    attributes?: { key: string; value: { intValue?: string } }[];
+  }[] }[] }[] };
 }
 
 async function fetchTrace(
@@ -36,7 +39,9 @@ test("AC-S1: an employee gets an answer with prompt, model, latency and referenc
 
   const traceId = page.getByTestId("reply-trace-id");
   await expect(traceId).toHaveText(/^[0-9a-f]{32}$/, { timeout: 180_000 });
-  await expect(page.getByTestId("reply-prompt")).toHaveText("employee-it-support v1");
+  const prompt = page.getByTestId("reply-prompt");
+  await expect(prompt).toHaveText(/^employee-it-support v[1-9]\d*$/);
+  const displayedVersion = (await prompt.textContent())?.match(/v(\d+)$/)?.[1];
   await expect(page.getByTestId("reply-model")).toHaveText("qwen2.5:1.5b");
   await expect(page.getByTestId("reply-latency")).toHaveText(/^\d+\.\d s$/);
   await page.screenshot({ path: `${SCREENSHOT_DIR}/ac-s1-assistant-ui.png`, fullPage: true });
@@ -53,6 +58,12 @@ test("AC-S1: an employee gets an answer with prompt, model, latency and referenc
       ]),
     );
   const trace = await fetchTrace(page.request, id);
+  const allSpans = trace?.result.resourceSpans.flatMap((resource) =>
+    resource.scopeSpans.flatMap((scope) => scope.spans)) ?? [];
+  const chat = allSpans.find((span) => span.name === "chat qwen2.5:1.5b");
+  expect(displayedVersion).toBeDefined();
+  expect(String(chat?.attributes?.find(({ key }) => key === "aiops.prompt.version")?.value.intValue))
+    .toBe(displayedVersion);
   await writeFile(
     `${SCREENSHOT_DIR}/ac-s12-jaeger-trace.json`,
     `${JSON.stringify(trace, null, 2)}\n`,

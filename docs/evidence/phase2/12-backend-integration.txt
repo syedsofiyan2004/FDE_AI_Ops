@@ -1,0 +1,57 @@
+$ uv run --frozen pytest tests/integration -v
+# cwd: backend
+# started (UTC): 2026-12-08T10:07:55+00:00
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- D:\Admin_Centre\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Admin_Centre\backend
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collecting ... collected 30 items
+
+tests/integration/test_admin.py::test_every_admin_endpoint_requires_authentication PASSED [  3%]
+tests/integration/test_admin.py::test_admin_session_permissions_audit_and_csrf PASSED [  6%]
+tests/integration/test_admin.py::test_throttling_and_session_expiry PASSED [ 10%]
+tests/integration/test_admin.py::test_concurrent_publishes_preserve_single_active_version_and_audit PASSED [ 13%]
+tests/integration/test_admin.py::test_runtime_role_cannot_modify_audit_or_version_content[UPDATE audit_events SET action = 'synthetic'] PASSED [ 16%]
+tests/integration/test_admin.py::test_runtime_role_cannot_modify_audit_or_version_content[DELETE FROM audit_events] PASSED [ 20%]
+tests/integration/test_admin.py::test_runtime_role_cannot_modify_audit_or_version_content[TRUNCATE audit_events] PASSED [ 23%]
+tests/integration/test_admin.py::test_runtime_role_cannot_modify_audit_or_version_content[UPDATE prompt_versions SET system_prompt = 'synthetic'] PASSED [ 26%]
+tests/integration/test_admin.py::test_failed_audit_insert_rolls_back_publication PASSED [ 30%]
+tests/integration/test_api_live.py::test_a_newly_activated_version_is_used_without_restart PASSED [ 33%]
+tests/integration/test_api_live.py::test_real_request_spans_never_contain_message_content PASSED [ 36%]
+tests/integration/test_api_live.py::test_no_active_prompt_returns_503_prompt_not_configured PASSED [ 40%]
+tests/integration/test_api_live.py::test_unavailable_backend_returns_503_and_marks_the_chat_span[ollama-unreachable] PASSED [ 43%]
+tests/integration/test_api_live.py::test_unavailable_backend_returns_503_and_marks_the_chat_span[model-not-installed] PASSED [ 46%]
+tests/integration/test_api_live.py::test_cloud_model_is_refused_without_any_request_to_ollama PASSED [ 50%]
+tests/integration/test_api_live.py::test_readiness_is_200_when_every_dependency_is_healthy PASSED [ 53%]
+tests/integration/test_api_live.py::test_readiness_is_503_and_names_the_failed_check[database-down] PASSED [ 56%]
+tests/integration/test_api_live.py::test_readiness_is_503_and_names_the_failed_check[ollama-down] PASSED [ 60%]
+tests/integration/test_api_live.py::test_readiness_is_503_and_names_the_failed_check[model-missing] PASSED [ 63%]
+tests/integration/test_api_live.py::test_readiness_is_503_and_names_the_failed_check[model-cloud] PASSED [ 66%]
+tests/integration/test_api_live.py::test_readiness_is_503_and_names_the_failed_check[no-active-prompt] PASSED [ 70%]
+tests/integration/test_database.py::test_migration_downgrades_to_base_and_upgrades_to_head_without_drift PASSED [ 73%]
+tests/integration/test_database.py::test_seed_is_idempotent PASSED       [ 76%]
+tests/integration/test_database.py::test_partial_unique_index_rejects_a_second_active_version PASSED [ 80%]
+tests/integration/test_database.py::test_a_second_draft_version_is_allowed PASSED [ 83%]
+tests/integration/test_database.py::test_blank_system_prompt_is_rejected_by_the_database PASSED [ 86%]
+tests/integration/test_database.py::test_resolver_returns_the_active_version_and_follows_a_switch_without_restart PASSED [ 90%]
+tests/integration/test_ollama_live.py::test_live_tags_contract_lists_the_configured_model_as_local PASSED [ 93%]
+tests/integration/test_ollama_live.py::test_live_chat_contract PASSED    [ 96%]
+tests/integration/test_ollama_live.py::test_installed_remote_models_are_reported_as_remote_and_refused PASSED [100%]
+
+============================== warnings summary ===============================
+tests/integration/test_admin.py::test_admin_session_permissions_audit_and_csrf
+  D:\Admin_Centre\backend\app\modules\iam\service.py:315: SADeprecationWarning: The Result.tuples() method is deprecated, Row now behaves like a tuple and can unpack types directly. (deprecated since: 2.1.0)
+    for user, bundle in rows.tuples():
+
+tests/integration/test_admin.py::test_admin_session_permissions_audit_and_csrf
+  D:\Admin_Centre\backend\app\modules\prompts\admin_service.py:96: SADeprecationWarning: The Result.tuples() method is deprecated, Row now behaves like a tuple and can unpack types directly. (deprecated since: 2.1.0)
+    return [_summary(prompt, active, latest) for prompt, active, latest in rows.tuples()]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 30 passed, 2 warnings in 149.19s (0:02:29) ==================
+
+# exit code: 0

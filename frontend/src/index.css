@@ -46,6 +46,26 @@
   --ring: oklch(0.708 0 0);
 }
 
+.admin-surface {
+  --background: #f5f7fb;
+  --foreground: #14243a;
+  --card: #ffffff;
+  --card-foreground: #14243a;
+  --primary: #174e97;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f0fc;
+  --secondary-foreground: #173f77;
+  --muted: #eff3f8;
+  --muted-foreground: #495b70;
+  --accent: #e9f1fb;
+  --accent-foreground: #173f77;
+  --destructive: #a3202a;
+  --border: #d7e0ed;
+  --input: #9aaec3;
+  --ring: #2464bc;
+  color-scheme: light;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
