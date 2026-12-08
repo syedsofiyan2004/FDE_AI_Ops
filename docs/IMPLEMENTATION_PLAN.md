@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Phase 0 gate passed with amendments (8 December 2026). Phase 1 ([report](evidence/phase1/REPORT.md)) and Phase 2 ([report](evidence/phase2/REPORT.md)) were technically accepted for progression, subject to outstanding governance approvals. Phase 3 passed both technical exit criteria and awaits gate review ([report](evidence/phase3/REPORT.md)). Phase 4 has not started. |
+| Status | Phase 0 gate passed with amendments (8 December 2026). Phase 1 ([report](evidence/phase1/REPORT.md)) and Phase 2 ([report](evidence/phase2/REPORT.md)) were technically accepted for progression, subject to outstanding governance approvals. Phase 3 ([report](evidence/phase3/REPORT.md)) was technically accepted for progression, subject to the same approvals. Phase 4 passed its technical exit criterion (AC-TRC) and awaits gate review ([report](evidence/phase4/REPORT.md)). Phase 5 has not started. |
 | Date | Tuesday 8 December 2026 |
 | Submission deadline | Friday 11 December 2026 |
 | Related | [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [AGENTS.md](../AGENTS.md) |
@@ -122,6 +122,12 @@ P3 and P4 both depend on P2 (authentication and audit) but not on each other, so
 
 - **Exit criteria:** AC-TRC.
 - **Tests:** contract tests against live Jaeger; an integration test with Jaeger stopped; a Playwright flow from the assistant's reference ID to the trace detail.
+- **Delivered (amended by the Phase 4 brief, ADR-024):**
+  - The search filters also cover maximum latency, execution source and configuration version.
+  - Trace detail adds a plain-language "what happened" summary, a timing waterfall, and links to prompt and configuration history.
+  - The optional "open in Jaeger" link was cut (cut-line item 2), because the Jaeger UI has no authentication and shows unfiltered attributes.
+  - A synthetic demonstration workload (`backend/scripts/demo_workload.py`) covers portal access, application issues, laptop troubleshooting, network connectivity, authentication and software requests, plus a successful and a failing playground run. Every execution is confirmed through the Trace Explorer.
+  - "Jaeger stopped" is exercised by pointing the API's query address at a closed local port, in the integration suite and in the browser. This is the same connection failure a stopped container causes. Stopping the shared Jaeger container is outside the standing approval and would also interrupt span export.
 
 ### Phase 5: Audit history UI, hardening and submission
 
@@ -176,6 +182,6 @@ If the schedule slips, cut in this order:
 | B5 | Governance profile fields in [AGENTS.md](../AGENTS.md) (engagement ID, Cursor team, delivery lead) and confirmation of the profile itself (OA1, OA2); IT Security approval of the public repository (OA3) | Outstanding approval | First pull request | Delivery lead; Minfy IT Security | Fill in the marked fields; confirm the profile and repository visibility |
 | B6 | `ghcr.io/astral-sh/uv:0.11.8` image tag not yet verified | Risk | API image build | Engineering | Verify in 1.2; fallback is installing uv with pip in the build stage |
 | B7 | No admin authentication in Phase 1 | Accepted risk | None (no admin endpoints until P2) | Engineering | Delivered in P2 |
-| B8 | Jaeger API v3 search parameter names not yet verified | Risk | Phase 4 | Engineering | First step of 4.1 |
+| B8 | Jaeger API v3 search parameter names not yet verified | Resolved (Phase 4) | None | Engineering | Verified against `query_parser.go` and live Jaeger 2.23.0; pinned by live contract tests (ADR-006) |
 | B9 | `kimi-k2.6:cloud` remains installed on the host | Risk, mitigated by ADR-008 | None | Workstation owner | Consider `ollama rm kimi-k2.6:cloud` |
 | B10 | The repository is public on GitHub, so every commit is published | Process | None | Everyone committing | Keep secrets and real data out; run a secret scan before every push |

@@ -6,7 +6,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
 DEFAULT_OLLAMA_ALLOWED_HOSTS = ["localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama"]
+DEFAULT_JAEGER_ALLOWED_HOSTS = ["localhost", "127.0.0.1", "::1", "jaeger"]
 APPLICATION_DB_ROLE = "aiops_runtime"
+
+
+def _is_allowed_local_url(url: AnyHttpUrl, allowed_hosts: list[str]) -> bool:
+    host = (url.host or "").strip("[]").lower()
+    return url.scheme == "http" and host in {
+        allowed.strip("[]").lower() for allowed in allowed_hosts
+    }
 
 
 class Settings(BaseSettings):
@@ -60,15 +68,26 @@ class Settings(BaseSettings):
     otel_service_name: str = "aiops-hub-api"
     otel_exporter_otlp_endpoint: AnyHttpUrl = AnyHttpUrl("http://localhost:4318")
 
+    jaeger_query_url: AnyHttpUrl = AnyHttpUrl("http://localhost:16686")
+    jaeger_allowed_hosts: list[str] = Field(
+        default_factory=lambda: list(DEFAULT_JAEGER_ALLOWED_HOSTS), min_length=1
+    )
+    jaeger_query_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+
     cors_allowed_origins: list[str] = ["http://localhost:5173"]
 
     @model_validator(mode="after")
     def _ollama_must_be_local(self) -> Self:
         if self.ollama_base_url.scheme != "http":
             raise ValueError("OLLAMA_BASE_URL must use http on a local host")
-        host = (self.ollama_base_url.host or "").strip("[]").lower()
-        if host not in {allowed.strip("[]").lower() for allowed in self.ollama_allowed_hosts}:
+        if not _is_allowed_local_url(self.ollama_base_url, self.ollama_allowed_hosts):
             raise ValueError("OLLAMA_BASE_URL host is not in OLLAMA_ALLOWED_HOSTS")
+        return self
+
+    @model_validator(mode="after")
+    def _jaeger_must_be_local(self) -> Self:
+        if not _is_allowed_local_url(self.jaeger_query_url, self.jaeger_allowed_hosts):
+            raise ValueError("JAEGER_QUERY_URL must use http on a host in JAEGER_ALLOWED_HOSTS")
         return self
 
     @property
@@ -106,6 +125,10 @@ class Settings(BaseSettings):
     @property
     def ollama_base_url_str(self) -> str:
         return str(self.ollama_base_url).rstrip("/")
+
+    @property
+    def jaeger_query_url_str(self) -> str:
+        return str(self.jaeger_query_url).rstrip("/")
 
     @property
     def otlp_traces_endpoint(self) -> str:

@@ -1,0 +1,19 @@
+$ npm run e2e
+# cwd: frontend
+# started (UTC): 2026-12-08T17:21:40+00:00
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aiops-hub-web@0.1.0 e2e
+> playwright test
+
+
+Running 1 test using 1 worker
+
+(node:24732) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\traces-unavailable.spec.ts:7:1 › AC-TRC @jaeger-unavailable: the explorer says trace data is unavailable instead of showing none (4.3s)
+
+  1 passed (6.3s)
+
+# exit code: 0

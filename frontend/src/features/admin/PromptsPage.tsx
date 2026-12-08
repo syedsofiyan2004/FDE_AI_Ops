@@ -253,7 +253,11 @@ function PromptDetails({ prompt, initialVersions, user }: {
   prompt: PromptSummary; initialVersions: Version[]; user: CurrentUser;
 }) {
   const [versions, setVersions] = useState(initialVersions);
-  const [selection, select] = useState(initialVersions.find((value) => value.status === "active")?.version ?? initialVersions[0]?.version);
+  const [selection, select] = useState(() => {
+    const requested = Number(new URLSearchParams(window.location.search).get("version"));
+    return initialVersions.find(({ version }) => version === requested)?.version
+      ?? initialVersions.find((value) => value.status === "active")?.version ?? initialVersions[0]?.version;
+  });
   const [editor, setEditor] = useState<{ source: Version | null } | null>(null);
   const [publishing, setPublishing] = useState<Version | null>(null);
   const [showCompare, setCompare] = useState(false);

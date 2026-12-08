@@ -38,6 +38,19 @@ def test_allow_list_can_be_narrowed() -> None:
         make_settings(ollama_base_url="http://ollama:11434", ollama_allowed_hosts=["localhost"])
 
 
+@pytest.mark.parametrize("url", ["http://localhost:16686", "http://jaeger:16686"])
+def test_local_jaeger_query_hosts_are_accepted(url: str) -> None:
+    assert make_settings(jaeger_query_url=url).jaeger_query_url_str == url
+
+
+@pytest.mark.parametrize(
+    "url", ["http://jaeger.example.com:16686", "https://localhost:16686", "http://10.0.0.5:16686"]
+)
+def test_non_local_jaeger_query_urls_are_rejected_at_start_up(url: str) -> None:
+    with pytest.raises(ValidationError, match="JAEGER_QUERY_URL"):
+        make_settings(jaeger_query_url=url)
+
+
 def test_start_up_validation_errors_do_not_print_the_database_password() -> None:
     with pytest.raises(ValidationError) as caught:
         make_settings(

@@ -1,4 +1,4 @@
-"""Run the Phase 2 gates locally; optionally publish a new, immutable evidence capture."""
+"""Run the local gates (Phases 1 to 4); optionally publish a new, immutable evidence capture."""
 
 import argparse
 import os
@@ -14,6 +14,9 @@ from tests.integration.conftest import TEST_DATABASE
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND, FRONTEND = ROOT / "backend", ROOT / "frontend"
+BROWSER_RUNS = {"19-frontend-e2e", "21-frontend-e2e-trace-store-unavailable"}
+# Inside the API container nothing listens here, so trace store queries are refused.
+UNREACHABLE_TRACE_STORE = "http://127.0.0.1:9"
 
 
 class GateError(Exception):
@@ -56,7 +59,7 @@ class Run:
         }:
             child_env.pop("POSTGRES_APP_PASSWORD", None)
             child_env.pop("POSTGRES_PASSWORD", None)
-        if label != "18-frontend-e2e":
+        if label not in BROWSER_RUNS:
             for role in ("ADMIN", "ANALYST"):
                 child_env.pop(f"E2E_{role}_PASSWORD", None)
         result = subprocess.run(  # noqa: S603  # fixed local gate commands, no shell substitution
@@ -144,18 +147,40 @@ class Run:
                 ],
                 cwd=BACKEND,
             )
+            self.run(
+                "18-demo-workload",
+                [
+                    "uv",
+                    "run",
+                    "--frozen",
+                    "python",
+                    "-m",
+                    "scripts.demo_workload",
+                    "--username",
+                    self.env["E2E_ADMIN_USERNAME"],
+                    "--password-stdin",
+                ],
+                cwd=BACKEND,
+                stdin=self.env["E2E_ADMIN_PASSWORD"] + "\n",
+            )
             a = self.scratch / "assistant-browser"
             a.mkdir()
             self.env["E2E_SCREENSHOT_DIR"] = f"../{a.relative_to(ROOT).as_posix()}"
-            self.run("18-frontend-e2e", ["npm", "run", "e2e"], cwd=FRONTEND)
+            self.run("19-frontend-e2e", ["npm", "run", "e2e"], cwd=FRONTEND)
+            self.env["JAEGER_QUERY_URL_CONTAINER"] = UNREACHABLE_TRACE_STORE
+            self.run("20-compose-up-trace-store-unreachable", [*up, "--no-build"])
+            self.env["E2E_JAEGER_UNAVAILABLE"] = "1"
+            self.run("21-frontend-e2e-trace-store-unavailable", ["npm", "run", "e2e"], cwd=FRONTEND)
             self.run(
-                "19-python-licences",
+                "22-python-licences",
                 ["uv", "run", "--frozen", "python", "scripts/licence_report.py"],
                 cwd=BACKEND,
             )
         finally:
             self.env["POSTGRES_RUNTIME_DB"] = ""
-            self.run("20-compose-restore-application", [*up, "--no-build"])
+            for name in ("JAEGER_QUERY_URL_CONTAINER", "E2E_JAEGER_UNAVAILABLE"):
+                self.env.pop(name, None)
+            self.run("23-compose-restore-application", [*up, "--no-build"])
 
     def _create_test_account(self, role: str, action: str, display: str) -> None:
         username = f"phase2-{role.lower()}-{uuid4().hex[:8]}"

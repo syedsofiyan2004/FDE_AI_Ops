@@ -9,13 +9,14 @@ It runs entirely on one machine (local-first) with React, FastAPI, PostgreSQL, O
 
 ## Status
 
-Phases 1 and 2 were accepted for progression, subject to outstanding governance approvals.
-**Phase 3 technical checks passed and await gate review.**
+Phases 1 to 3 were accepted for progression, subject to outstanding governance approvals.
+**Phase 4 technical checks passed and await gate review.**
 The admin workspace includes prompt lifecycle, versioned runtime configuration, a draft
-playground, and role-based user access. Trace investigation and audit history screens are planned
-for later phases. The latest evidence is in the [Phase 3 report](docs/evidence/phase3/REPORT.md);
-previous results are in the [Phase 1](docs/evidence/phase1/REPORT.md) and
-[Phase 2](docs/evidence/phase2/REPORT.md) reports.
+playground, role-based user access and a Trace Explorer for genuine Jaeger traces. The audit
+history screen is planned for Phase 5. The latest evidence is in the
+[Phase 4 report](docs/evidence/phase4/REPORT.md); previous results are in the
+[Phase 1](docs/evidence/phase1/REPORT.md), [Phase 2](docs/evidence/phase2/REPORT.md) and
+[Phase 3](docs/evidence/phase3/REPORT.md) reports.
 
 ## Run it locally
 
@@ -49,17 +50,33 @@ the `LLM_*` model defaults. Once seeded, these variables no longer change the ac
 Use **Configuration** to save or restore a revision; the next execution uses it without a restart.
 Use **Playground** to try a saved version, including a draft, without publishing it.
 
+Use **Traces** (bundles with `traces:read`: Support analyst, Prompt manager, Administrator) to
+paste the reference ID an employee reports, or to filter executions by time range, outcome,
+latency, source, prompt version and configuration version. A trace page explains what failed or
+was slow, shows the operation waterfall and safe metadata, and links to the prompt and
+configuration history that served it. Message content is never recorded or shown.
+
+To fill the explorer with a synthetic demonstration workload (six employee support scenarios and
+two playground runs, each confirmed in the explorer), run this from `backend/` with an
+administrator account. It asks for the password with hidden input:
+
+```sh
+uv run --frozen python -m scripts.demo_workload --username local-admin
+```
+
 Every published port binds to `127.0.0.1` only. The validation gates (lint, type checks, and unit, integration and end-to-end tests) are listed in [AGENTS.md](AGENTS.md#validation-gates-before-a-pull-request).
 
 On the reference workstation, run local regression and acceptance from `backend/`:
 
 ```sh
 uv sync --frozen
-uv run --frozen python -m scripts.verify_phase2 --evidence-dir ../docs/evidence/phase3-run
+uv run --frozen python -m scripts.verify_phase2 --evidence-dir ../docs/evidence/phase4-run
 ```
 
 The verifier temporarily points Compose at the disposable `aiops_hub_test` database, rebuilds
-that test schema, creates fresh synthetic accounts, and restores the application stack afterward.
+that test schema, creates fresh synthetic accounts, runs the demonstration workload, and briefly
+points the API at an unreachable trace store to check the "unavailable" state. Afterwards it
+restores the application stack.
 Run it only with the local project stack available for testing. Omit `--evidence-dir` to run
 without publishing repository evidence. The verifier never overwrites an existing capture.
 

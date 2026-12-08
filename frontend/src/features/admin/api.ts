@@ -1,6 +1,10 @@
-import type { PlaygroundResult, RuntimeSettings, RuntimeVersion, Version } from "@/features/admin/contracts";
+import type {
+  PlaygroundResult, RuntimeSettings, RuntimeVersion, TraceDetail, TraceSearchQuery, TraceSearchResult, Version,
+} from "@/features/admin/contracts";
 
-export type { PlaygroundResult, RuntimeSettings, RuntimeVersion, Version } from "@/features/admin/contracts";
+export type {
+  PlaygroundResult, RuntimeSettings, RuntimeVersion, TraceDetail, TraceSearchQuery, TraceSearchResult, Version,
+} from "@/features/admin/contracts";
 
 export type Bundle = "support_analyst" | "prompt_manager" | "auditor" | "administrator";
 export type Permission =
@@ -116,4 +120,12 @@ export const adminApi = {
     request<RuntimeVersion>(`/admin/runtime-config/versions/${version}/restore`, "POST", { change_note, expected_version }),
   runPlayground: (prompt_key: string, prompt_version: number, message: string) =>
     request<PlaygroundResult>("/admin/playground", "POST", { prompt_key, prompt_version, message }),
+  searchTraces: (query: TraceSearchQuery) => {
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries(query)) {
+      if (value !== undefined) params.set(name, String(value));
+    }
+    return request<TraceSearchResult>(`/admin/traces?${params.toString()}`);
+  },
+  trace: (traceId: string) => request<TraceDetail>(`/admin/traces/${encodeURIComponent(traceId)}`),
 };

@@ -1,0 +1,64 @@
+[
+  {
+    "id": "06e80f55-ad49-4142-92f9-7870337b8d2c",
+    "occurred_at": "2026-12-08T17:20:41.762573Z",
+    "actor_id": "dead9de3-27d0-4724-a42f-a4da82c066ce",
+    "action": "config.updated",
+    "target_type": "runtime_config_version",
+    "target_id": "94391695-94f1-4d2d-aa5f-362a8d827e0a",
+    "before": {
+      "version": 1,
+      "settings": {
+        "model": "qwen2.5:1.5b",
+        "keep_alive": "10m",
+        "temperature": 0.2,
+        "timeout_seconds": 120,
+        "max_output_tokens": 512
+      }
+    },
+    "after": {
+      "version": 2,
+      "settings": {
+        "model": "qwen2.5:1.5b",
+        "keep_alive": "10m",
+        "temperature": 0.45,
+        "timeout_seconds": 120,
+        "max_output_tokens": 32
+      },
+      "restored_from_version": null
+    },
+    "change_note": "Synthetic browser configuration update.",
+    "trace_id": "525e41537e5072a18538a75c46f9275f"
+  },
+  {
+    "id": "21489bc8-c5ec-4a83-9741-2bdd750abe54",
+    "occurred_at": "2026-12-08T17:20:49.100306Z",
+    "actor_id": "dead9de3-27d0-4724-a42f-a4da82c066ce",
+    "action": "config.restored",
+    "target_type": "runtime_config_version",
+    "target_id": "32a072a2-8273-450c-9f74-005f7fa5f1c9",
+    "before": {
+      "version": 2,
+      "settings": {
+        "model": "qwen2.5:1.5b",
+        "keep_alive": "10m",
+        "temperature": 0.45,
+        "timeout_seconds": 120,
+        "max_output_tokens": 32
+      }
+    },
+    "after": {
+      "version": 3,
+      "settings": {
+        "model": "qwen2.5:1.5b",
+        "keep_alive": "10m",
+        "temperature": 0.2,
+        "timeout_seconds": 120,
+        "max_output_tokens": 512
+      },
+      "restored_from_version": 1
+    },
+    "change_note": "Synthetic browser configuration restore.",
+    "trace_id": "1e7f0095296eb66d3b3bfcd3b27fd219"
+  }
+]

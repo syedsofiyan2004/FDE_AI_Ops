@@ -66,6 +66,28 @@ async def running_api(settings: Settings) -> AsyncIterator[LiveApi]:
         yield LiveApi(client=client, app=app, exporter=exporter)
 
 
+@dataclass
+class ExportingApi:
+    client: httpx.AsyncClient
+    app: FastAPI
+
+    def flush(self) -> None:
+        assert self.app.state.tracer_provider.force_flush(), "spans were not exported to Jaeger"
+
+
+@asynccontextmanager
+async def exporting_api(settings: Settings) -> AsyncIterator[ExportingApi]:
+    """The real application with its production exporter: spans go to Jaeger over OTLP."""
+    app = create_app(settings)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver", timeout=300
+        ) as client,
+    ):
+        yield ExportingApi(client=client, app=app)
+
+
 async def activate_new_version(
     session_factory: async_sessionmaker[AsyncSession], version: int, system_prompt: str
 ) -> None:
