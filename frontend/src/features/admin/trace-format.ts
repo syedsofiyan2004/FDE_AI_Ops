@@ -109,7 +109,7 @@ export function filtersFromUrl(search: string): TraceFilters {
     range: oneOf(params.get("range"), [...timeRanges.map(({ id }) => id), "custom"], "1h"),
     from: text("from"),
     to: text("to"),
-    outcome: oneOf(params.get("outcome"), ["", "succeeded", "failed"], ""),
+    outcome: oneOf(params.get("outcome"), ["", "succeeded", "failed", "unknown"], ""),
     source: oneOf(params.get("source"), ["", "employee_assistant", "admin_playground"], ""),
     minDuration: text("minDuration"),
     maxDuration: text("maxDuration"),

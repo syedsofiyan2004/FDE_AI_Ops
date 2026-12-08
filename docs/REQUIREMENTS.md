@@ -81,7 +81,7 @@ Where a capability is confirmed but its details are not, the row says so, for ex
 | ID | Requirement | Source | Phase | Priority |
 |---|---|---|---|---|
 | FR-TRC-01 | Analysts can look up a trace by the reference ID an employee provides. | [D] from FR-AST-05 | P4 | M |
-| FR-TRC-02 | Analysts can search executions by time range, outcome (failed or succeeded), minimum and maximum latency, execution source (employee assistant or admin playground), prompt key, prompt version and configuration version. Results show the source of every execution. | [C] capability and filters (Phase 4 brief) | P4 | M |
+| FR-TRC-02 | Analysts can search executions by time range, outcome (failed, succeeded or unknown), minimum and maximum latency, execution source (employee assistant or admin playground), prompt key, prompt version and configuration version. Results show the source of every execution. Pre-engine requests without an execution span are only available by reference ID. | [C] Phases 4 and 5 briefs | P4, P5 | M |
 | FR-TRC-03 | Trace detail shows the span tree and a timing waterfall with status, errors and the safe `gen_ai.*` and `aiops.*` attributes, including the exact prompt and configuration versions used. | [C] capability; [D] contents | P4 | M |
 | FR-TRC-04 | Trace data comes only from Jaeger through its API v3. If Jaeger is unavailable, the UI says so and shows no data. | [C] (no fake telemetry) | P4 | M |
 | FR-TRC-05 | A trace links to the history of the prompt version and the configuration version that served it. | [C] (Phase 4 brief) | P4 | M |
@@ -98,7 +98,7 @@ Where a capability is confirmed but its details are not, the row says so, for ex
 | FR-AUD-01 | Every administrative change, sign-in and failed sign-in writes an audit event. | [C] admin changes; [A] sign-in events | P2 | M |
 | FR-AUD-02 | An audit event records event ID, time, actor, action, target type and ID, before and after values, change note and the request's trace ID. | [D] | P2 | M |
 | FR-AUD-03 | Audit events are append-only. The application's database role cannot update or delete them. | [D] | P2 | M |
-| FR-AUD-04 | Auditors can browse audit history filtered by actor and date range. | [C] capability; [A] filters | P5 | M |
+| FR-AUD-04 | Users with `audit:read` can browse paginated audit history filtered by actor and date range. They can inspect administrative change details, before/after values and notes. Links to prompt, configuration or request trace details require the destination's read permission. | [C] Phase 5 brief | P5 | M |
 | FR-AUD-05 | Audit history can also be filtered by action and target. | [A] | P5 | S |
 
 ### 1.7 Identity and access (FR-IAM)
@@ -128,6 +128,8 @@ Where a capability is confirmed but its details are not, the row says so, for ex
 | NFR-SEC-05 | Containers run as non-root users. | [D] (least privilege) | P1 |
 | NFR-SEC-06 | Every dependency is listed with version and licence; copyleft and unknown licences are flagged for review. | [C] | P1 |
 | NFR-SEC-07 | The web server sends security headers: Content-Security-Policy, `X-Content-Type-Options: nosniff`, `Referrer-Policy` and `frame-ancestors 'none'`. | [D] | P1 |
+| NFR-SEC-08 | The anonymous assistant enforces bounded start rate and concurrency before invoking the engine; rejected requests return a stable HTTP 429 error and a retry delay. | [C] Phase 5 brief | P5 |
+| NFR-SEC-09 | Customer handover publishes only nginx on loopback; the direct API, database, Jaeger UI/query and receivers have no host port bindings. All third-party Compose and Dockerfile images are pinned by digest. | [C] Phase 5 brief | P5 |
 | NFR-OBS-01 | Only genuine telemetry is shown anywhere. No synthetic spans, sample traces or placeholder statistics. | [C] | All |
 | NFR-OBS-02 | Spans follow OpenTelemetry semantic conventions for HTTP, database and GenAI (as shipped in `opentelemetry-semantic-conventions` 0.67b1). | [D] | P1 |
 | NFR-OBS-03 | Prompt and response text is never recorded on spans or in logs during the MVP. There is no setting to enable content capture. | [C] (owner review; Q6, ADR-007) | All |
@@ -184,7 +186,8 @@ The slice is accepted only when every criterion below passes against the running
 | AC-CFG | A config admin changes the temperature and output limit; the next request's chat span shows the new values. Selecting a remote or missing model is rejected. A restore returns the previous values. Each change is audited with before and after values. | FR-CFG-01 to FR-CFG-07 |
 | AC-PLY | A prompt manager runs a draft version in the playground; the reply shows that version, and its trace carries `aiops.channel = admin_playground` and the draft's version number. A user without `playground:run` gets 403. Nothing is stored. | FR-ENG-09 |
 | AC-TRC | An analyst (Support analyst bundle) enters the reference ID of a genuine employee failure and sees the matching trace: the failed operation and its explanation, the timing waterfall, safe metadata, and the exact prompt and configuration versions with working links to their history. A successful trace shows its latency bottleneck. A search for failures returns only failed executions; a source filter returns only playground executions; filters for prompt version, configuration version and latency return exact sets on live Jaeger. An auditor without `traces:read` gets 403. No trace response contains the test's marker text. When the API cannot reach Jaeger, the page shows an "unavailable" state and no data. Unknown, partial and empty results are each reported distinctly. | FR-TRC-01 to FR-TRC-05, FR-TRC-07 to FR-TRC-10 |
-| AC-AUD | An auditor (read-only) filters audit events by actor and date. Any attempt to change audit rows through the application's database role fails. | FR-AUD-01 to FR-AUD-04 |
+| AC-AUD | An Administrator investigates a genuine employee timeout, restores working settings and confirms a succeeding execution on the restored revision. An Auditor filters the resulting change by actor and date, inspects before/after values and follows the configuration link; a trace link requires `traces:read`. A user without `audit:read` gets 403, and attempts to mutate audit rows through the application database role fail. | FR-AUD-01 to FR-AUD-05, FR-TRC-05 |
+| AC-HND | With the customer Compose override, only nginx has a published loopback port and the connected AC-AUD workflow still works. A real request over a lowered assistant rate limit gets a traceable 429 without starting the model. The static module boundary check and all earlier suites pass. | NFR-SEC-01, NFR-SEC-08, NFR-SEC-09, NFR-MNT-01 |
 
 Every requirement with priority **M** and every acceptance criterion above is mandatory for the submission. Only items with priority S or C that no acceptance criterion depends on can be cut (see [IMPLEMENTATION_PLAN.md section 5](IMPLEMENTATION_PLAN.md#5-cut-line)).
 
@@ -194,7 +197,7 @@ Every requirement with priority **M** and every acceptance criterion above is ma
 |---|---|---|
 | Cloud infrastructure of any kind (AWS or otherwise) | Brief forbids it | [C] |
 | Retrieval-augmented generation, document upload, vector search | Not in the brief; the system prompt carries the synthetic policy | [A] |
-| Streaming responses | Simplicity in the slice; candidate for P5 | [A] (ADR-012) |
+| Streaming responses | Outside the approved Phase 5 scope | [C] (Phase 5 brief, ADR-012) |
 | Multi-tenancy (one deployment serving several customers) | One deployment per customer | [A] (ADR-019) |
 | Corporate SSO (OIDC or SAML) | Local accounts first | [A] (ADR-020) |
 | Employee sign-in and per-employee history | Assistant reachable from the local machine only | [A] (Q7) |

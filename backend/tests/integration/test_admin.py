@@ -60,6 +60,70 @@ def _csrf(client: httpx.AsyncClient) -> dict[str, str]:
     return {"Origin": ORIGIN, CSRF_HEADER: client.cookies[CSRF_COOKIE]}
 
 
+async def test_auditor_filters_history_pages_and_opens_legacy_prompt_references(
+    admin_settings: Settings,
+    identities: IdentityService,
+    seeded: async_sessionmaker[AsyncSession],
+) -> None:
+    admin, auditor, analyst = (_account(role) for role in ("admin", "auditor", "analyst"))
+    admin_id = await identities.create_local_user(admin, bootstrap_admin=True)
+    auditor_id = await identities.create_local_user(auditor)
+    analyst_id = await identities.create_local_user(analyst)
+    async with running_api(admin_settings) as api:
+        client = api.client
+        assert (await _login(client, admin)).status_code == 200
+        for account, bundle in ((auditor_id, "auditor"), (analyst_id, "support_analyst")):
+            response = await client.put(
+                f"{USERS}/{account}/bundles", headers=_csrf(client), json={"bundles": [bundle]}
+            )
+            assert response.status_code == 200
+        start = datetime.now(UTC) - timedelta(seconds=2)
+        draft = await client.post(
+            VERSIONS,
+            headers=_csrf(client),
+            json={"system_prompt": "Synthetic draft text to keep out of audit."},
+        )
+        assert draft.status_code == 201
+        version = draft.json()["version"]
+        end = datetime.now(UTC) + timedelta(seconds=2)
+        assert (await _login(client, auditor)).status_code == 200
+        filters = {
+            "actor": admin.username.upper(),
+            "action": "prompt.version_created",
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+        }
+        events = await client.get(AUDIT, params=filters)
+        assert events.status_code == 200
+        assert len(events.json()) == 1
+        event = events.json()[0]
+        assert event["actor_id"] == str(admin_id)
+        assert event["actor_username"] == admin.username
+        assert event["action"] == "prompt.version_created"
+        assert event["prompt"] == {"key": PROMPT_KEY, "version": version}
+        assert event["before"] is None
+        assert event["after"]["version"] == version
+        assert "Synthetic draft text" not in events.text
+        assert (await client.get(f"{ADMIN}/traces/{event['trace_id']}")).status_code == 403
+        assert (
+            await client.get(AUDIT, params={**filters, "end": event["occurred_at"]})
+        ).json() == []
+        assert (await client.get(AUDIT, params={"actor": "nonexistent-account"})).json() == []
+        assert (await client.get(AUDIT, params={"limit": 101})).status_code == 422
+        inverted = await client.get(
+            AUDIT, params={"start": end.isoformat(), "end": start.isoformat()}
+        )
+        assert inverted.status_code == 422
+        query = {"actor_id": str(admin_id), "limit": "1"}
+        newest = (await client.get(AUDIT, params=query)).json()
+        older = (await client.get(AUDIT, params={**query, "before_id": newest[0]["id"]})).json()
+        assert len(newest) == len(older) == 1
+        assert newest[0]["id"] != older[0]["id"]
+        assert older[0]["occurred_at"] <= newest[0]["occurred_at"]
+        assert (await _login(client, analyst)).status_code == 200
+        assert (await client.get(AUDIT, params=filters)).status_code == 403
+
+
 async def test_every_admin_endpoint_requires_authentication(admin_settings: Settings) -> None:
     async with running_api(admin_settings) as api:
         for method, path, body in (

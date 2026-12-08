@@ -18,14 +18,17 @@ router = APIRouter(tags=["assistant"])
 async def post_message(
     body: AssistantMessageRequest, services: Annotated[AppServices, Depends(get_services)]
 ) -> AssistantMessageResponse:
-    result = await services.engine.execute(
-        ExecutionRequest(
-            prompt_key=services.settings.assistant_prompt_key,
-            user_message=body.message,
-            channel="employee_assistant",
-            history=[ChatMessage(role=item.role, content=item.content) for item in body.history],
+    async with services.assistant_limit.admit():
+        result = await services.engine.execute(
+            ExecutionRequest(
+                prompt_key=services.settings.assistant_prompt_key,
+                user_message=body.message,
+                channel="employee_assistant",
+                history=[
+                    ChatMessage(role=item.role, content=item.content) for item in body.history
+                ],
+            )
         )
-    )
     return AssistantMessageResponse(
         reply=result.output_text,
         prompt=PromptReference(key=result.prompt_key, version=result.prompt_version),

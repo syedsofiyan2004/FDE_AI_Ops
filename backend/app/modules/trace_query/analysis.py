@@ -26,6 +26,7 @@ from app.modules.trace_query.schemas import (
     ExecutionResponse,
     ExecutionTimings,
     Finding,
+    Outcome,
     PromptReference,
     ServiceInfo,
     Source,
@@ -65,6 +66,7 @@ OUTBOUND_CATEGORIES: dict[str, SpanCategory] = {
 URL_ATTRIBUTES = ("url.full", "http.url")
 URL_PATH_ATTRIBUTE = "url.path"
 HTTP_STATUS_ATTRIBUTES = ("http.response.status_code", "http.status_code")
+AI_ROUTES = frozenset({"/api/v1/assistant/messages", "/api/v1/admin/playground"})
 DB_SYSTEM_ATTRIBUTES = ("db.system.name", "db.system")
 ATTRIBUTE_ALLOWLIST = frozenset(
     {
@@ -286,6 +288,20 @@ def _application_code(span: StoredSpan) -> str | None:
     return code if code is not None and ERROR_CODE_PATTERN.fullmatch(code) else None
 
 
+def _http_status(span: StoredSpan | None) -> int | None:
+    if span is not None:
+        for key in HTTP_STATUS_ATTRIBUTES:
+            status = _integer(span.attributes, key)
+            if status is not None and 100 <= status <= 599:
+                return status
+    return None
+
+
+def _operation_failed(span: StoredSpan) -> bool:
+    status = _http_status(span)
+    return span.status_code == STATUS_ERROR or (status is not None and status >= 400)
+
+
 def _visible_attributes(span: StoredSpan) -> list[SpanAttribute]:
     visible: dict[str, AttributeValue] = {}
     for key, raw in span.attributes.items():
@@ -359,57 +375,79 @@ class _Analysis:
         self.end_ns = max(span.end_ns for span in self.spans)
         self.engine = _first(self.spans, lambda span: span.name == semconv.EXECUTE_SPAN)
         self.chat = _first(self.spans, lambda span: _category(span) == "model_call")
-        self.server = _first(self.roots, lambda span: span.kind == SERVER_KIND) or _first(
-            self.roots, lambda _: True
+        self.server = _first(self.spans, lambda span: span.kind == SERVER_KIND)
+        self.failed = [span for span in self.spans if _operation_failed(span)]
+        self.http_status = _http_status(self.server)
+        self.missing_engine = (
+            self.engine is None
+            and self.server is not None
+            and _text(self.server.attributes, "http.route") in AI_ROUTES
+            and self.http_status is not None
+            and 200 <= self.http_status < 300
         )
-        self.failed = [span for span in self.spans if span.status_code == STATUS_ERROR]
+        self.incomplete = (
+            bool(self.orphans)
+            or len(self.roots) != 1
+            or (self.engine is not None and self.server is None)
+            or self.missing_engine
+        )
+        self.outcome: Outcome = "unknown"
+        if (self.server and _operation_failed(self.server)) or (
+            self.engine and _operation_failed(self.engine)
+        ):
+            self.outcome = "failed"
+        elif (
+            not self.missing_engine
+            and self.http_status is not None
+            and 200 <= self.http_status < 300
+        ):
+            self.outcome = "succeeded"
 
     @property
     def execution_attributes(self) -> Mapping[str, Value]:
         return self.engine.attributes if self.engine is not None else {}
 
     def root_cause(self) -> StoredSpan | None:
-        """The deepest failed span, preferring spans that carry an application error code."""
-        coded = [span for span in self.failed if _application_code(span) is not None]
-        candidates = coded or self.failed
-        if not candidates:
-            return None
-        return max(candidates, key=lambda span: (self.depth[span.span_id], -span.start_ns))
+        """Only terminal failures determine outcome; don't blame an unrelated child."""
+        if self.engine is not None and _operation_failed(self.engine):
+            code = _application_code(self.engine)
+            candidates = [self.engine]
+            if code is not None:
+                visited = {self.engine.span_id}
+                stack = list(self.children[self.engine.span_id])
+                while stack:
+                    child = stack.pop()
+                    if child.span_id in visited:
+                        continue
+                    visited.add(child.span_id)
+                    if _operation_failed(child) and _application_code(child) == code:
+                        candidates.append(child)
+                    stack.extend(self.children[child.span_id])
+            return max(candidates, key=lambda span: (self.depth[span.span_id], -span.start_ns))
+        if self.server is not None and _operation_failed(self.server):
+            return self.server
+        return None
 
     def summary(self) -> TraceSummary:
         attributes = self.execution_attributes
         source = _text(attributes, semconv.AIOPS_CHANNEL)
         duration = self.engine.duration_ns if self.engine else self.end_ns - self.start_ns
-        error_code = None
-        if self.failed:
-            cause = self.root_cause()
-            error_code = (self.engine and _application_code(self.engine)) or (
-                cause and _error_type(cause)
-            )
+        cause = self.root_cause()
         model = _text(self.chat.attributes, semconv.GEN_AI_RESPONSE_MODEL) if self.chat else None
         return TraceSummary(
             trace_id=self.trace.trace_id,
             started_at=_moment(self.start_ns),
             duration_ms=_ms(duration),
             source=source if source in SOURCES else None,
-            outcome="failed" if self.failed else "succeeded",
-            error_code=error_code,
-            http_status=self._http_status(),
+            outcome=self.outcome,
+            error_code=_error_type(cause) if cause is not None else None,
+            http_status=self.http_status,
             prompt=self._prompt(),
             configuration_version=_integer(attributes, semconv.AIOPS_CONFIG_VERSION),
             model=model or _text(attributes, semconv.GEN_AI_REQUEST_MODEL),
             span_count=len(self.trace.spans),
-            complete=not self.orphans and bool(self.roots) and not self.truncated,
+            complete=not self.incomplete and not self.truncated,
         )
-
-    def _http_status(self) -> int | None:
-        if self.server is None:
-            return None
-        for key in HTTP_STATUS_ATTRIBUTES:
-            status = _integer(self.server.attributes, key)
-            if status is not None:
-                return status
-        return None
 
     def _prompt(self) -> PromptReference | None:
         attributes = self.execution_attributes
@@ -475,7 +513,7 @@ class _Analysis:
                     start_offset_ms=_ms(span.start_ns - self.start_ns),
                     duration_ms=_ms(span.duration_ns),
                     self_time_ms=_ms(self_times[span.span_id]),
-                    status=STATUS_NAMES[span.status_code],
+                    status="error" if _operation_failed(span) else STATUS_NAMES[span.status_code],
                     error_code=_error_type(span),
                     orphan=orphan,
                     attributes=_visible_attributes(span),
@@ -490,7 +528,12 @@ class _Analysis:
             findings.append(
                 Finding(kind="failure", span_id=cause.span_id, error_code=_error_type(cause))
             )
-        if self.orphans or not self.roots:
+        elif self.outcome == "succeeded" and self.failed:
+            observed = max(self.failed, key=lambda span: self.depth[span.span_id])
+            findings.append(
+                Finding(kind="recovered", span_id=observed.span_id, count=len(self.failed))
+            )
+        if self.incomplete:
             recent = now - _moment(self.end_ns) <= RECENT_TRACE
             findings.append(Finding(kind="incomplete", count=len(self.orphans), recent=recent))
         if self.engine is None:

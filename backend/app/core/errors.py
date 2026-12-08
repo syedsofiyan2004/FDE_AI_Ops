@@ -25,6 +25,7 @@ class AppError(Exception):
     code: str = "internal_error"
     public_message: str = "An unexpected error occurred."
     field_path: tuple[str, ...] | None = None
+    retry_after_seconds: int | None = None
 
 
 class PromptNotConfiguredError(AppError):
@@ -98,7 +99,13 @@ async def _handle_app_error(_: Request, exc: Exception) -> JSONResponse:
         else None
     )
     return JSONResponse(
-        status_code=exc.status_code, content=error_body(exc.code, exc.public_message, details)
+        status_code=exc.status_code,
+        content=error_body(exc.code, exc.public_message, details),
+        headers=(
+            {"Retry-After": str(exc.retry_after_seconds)}
+            if exc.retry_after_seconds is not None
+            else None
+        ),
     )
 
 

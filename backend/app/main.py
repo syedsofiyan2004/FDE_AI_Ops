@@ -19,6 +19,7 @@ from app.db.session import create_db_engine, create_session_factory
 from app.dependencies import AppServices
 from app.modules.ai_engine.engine import ExecutionEngine
 from app.modules.ai_engine.ollama import OllamaChatBackend
+from app.modules.assistant.limits import AssistantLimit
 from app.modules.assistant.playground import router as playground_router
 from app.modules.assistant.router import router as assistant_router
 from app.modules.audit.router import router as audit_router
@@ -83,6 +84,9 @@ def create_app(
             ollama=ollama,
             prompts=prompts,
             engine=engine,
+            assistant_limit=AssistantLimit(
+                settings.assistant_starts_per_minute, settings.assistant_concurrent_requests
+            ),
             identity=IdentityService(session_factory),
             prompt_admin=PromptAdminService(session_factory),
             runtime_config=configuration,

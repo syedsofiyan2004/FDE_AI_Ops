@@ -1,0 +1,10 @@
+$ uv run --frozen python -m scripts.verify_handover
+# cwd: backend
+# started (UTC): 2026-12-08T18:54:15+00:00
+
+api: no host ports
+jaeger: no host ports
+postgres: no host ports
+web: 127.0.0.1:8080 -> 8080
+
+# exit code: 0

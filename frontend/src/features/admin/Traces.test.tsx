@@ -88,6 +88,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it("reports recovered operations without calling the execution a failure", async () => {
+  const child = first(detail.spans.slice(2));
+  vi.spyOn(adminApi, "trace").mockResolvedValue({
+    ...detail, summary: { ...summary, outcome: "succeeded", http_status: 200, error_code: null },
+    findings: [{ ...first(detail.findings), kind: "recovered", span_id: child.span_id, count: 1 }],
+  });
+  render(<TraceDetailPage traceId={traceId} user={analyst} />);
+  expect(await screen.findByRole("heading", { name: "Successful execution" })).toBeVisible();
+  expect(screen.getByText("One or more operations reported errors, but the request still succeeded.")).toBeVisible();
+});
+
 it("searches the last hour by default and lists executions with their source and outcome", async () => {
   vi.spyOn(adminApi, "prompts").mockResolvedValue([]);
   const search = vi.spyOn(adminApi, "searchTraces").mockResolvedValue(results);

@@ -34,8 +34,9 @@ export function Breakable({ text }: { text: string }) {
 
 export function OutcomeBadge({ outcome }: { outcome: TraceOutcome }) {
   return (
-    <span className={cn(badge, outcome === "failed" ? "bg-red-100 text-red-900" : "bg-emerald-100 text-emerald-900")}>
-      {outcome === "failed" ? "Failed" : "Succeeded"}
+    <span className={cn(badge, outcome === "failed" ? "bg-red-100 text-red-900"
+      : outcome === "unknown" ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900")}>
+      {outcome === "failed" ? "Failed" : outcome === "unknown" ? "Unknown" : "Succeeded"}
     </span>
   );
 }
@@ -209,6 +210,7 @@ export function TracesPage({ user }: { user: CurrentUser }) {
                   <option value="">Any outcome</option>
                   <option value="failed">Failed</option>
                   <option value="succeeded">Succeeded</option>
+                  <option value="unknown">Unknown</option>
                 </select>
               </div>
               <div className="space-y-1.5">
@@ -273,6 +275,11 @@ export function TracesPage({ user }: { user: CurrentUser }) {
             <RefreshCw aria-hidden="true" /> Refresh
           </Button>
         </div>
+        <p className="text-sm text-muted-foreground">
+          Search covers requests that reached the execution engine, over at most 7 days.
+          If a request failed before reaching the engine, look it up by reference ID.
+          Outcome and latency filters examine up to 200 traces.
+        </p>
         {remote.state === "loading" && <Loading label="Searching traces…" />}
         {remote.state === "error" && <Problem error={remote.error} retry={retry} />}
         {remote.state === "ready" && <>
@@ -283,7 +290,7 @@ export function TracesPage({ user }: { user: CurrentUser }) {
           </p>
           {remote.data.limited && (
             <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              More executions may match than are shown. Narrow the time range or add filters to see them all.
+              More executions may match. Search examines a limited set of traces; narrow the time range or filter by source or version to reduce the candidates.
             </p>
           )}
           <Results result={remote.data} />

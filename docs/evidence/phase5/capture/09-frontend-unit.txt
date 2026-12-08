@@ -1,0 +1,19 @@
+$ npm run test
+# cwd: frontend
+# started (UTC): 2026-12-08T18:46:09+00:00
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aiops-hub-web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 D:/Admin_Centre/frontend
+
+
+ Test Files  5 passed (5)
+      Tests  26 passed (26)
+   Start at  00:16:11
+   Duration  6.15s (tests 36%, environment 35%, import 15%, setup 8%, transform 7%)
+
+# exit code: 0

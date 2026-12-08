@@ -1,0 +1,23 @@
+$ npm run e2e
+# cwd: frontend
+# started (UTC): 2026-12-08T18:52:11+00:00
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aiops-hub-web@0.1.0 e2e
+> playwright test
+
+
+Running 5 tests using 1 worker
+
+(node:968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\admin.spec.ts:41:1 › AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, and roll back (16.9s)
+  ok 2 e2e\assistant.spec.ts:30:1 › AC-S1: an employee gets an answer with prompt, model, latency and reference ID (12.4s)
+  ok 3 e2e\assistant.spec.ts:78:1 › AC-S8 (UI): a blank question cannot be sent (807ms)
+  ok 4 e2e\runtime.spec.ts:69:1 › AC-CFG and AC-PLY: save and restore live settings, and run a draft without publishing (18.1s)
+  ok 5 e2e\traces.spec.ts:47:1 › AC-TRC: an analyst follows a reference ID to the cause of a failure and filters executions (24.1s)
+
+  5 passed (1.3m)
+
+# exit code: 0

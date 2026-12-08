@@ -71,6 +71,7 @@ function WhatHappened({ detail, spans, show }: {
   const { summary, execution, findings } = detail;
   const find = (kind: TraceFinding["kind"]) => findings.find((finding) => finding.kind === kind);
   const failure = find("failure");
+  const recovered = find("recovered");
   const bottleneck = find("bottleneck");
   const coldStart = find("cold_start");
   const statements: { key: string; icon: ReactNode; text: string; spanId?: string | null }[] = [];
@@ -82,18 +83,32 @@ function WhatHappened({ detail, spans, show }: {
     statements.push({
       key: "failure", spanId: failure.span_id,
       icon: <CircleAlert className="size-4 text-destructive" aria-hidden="true" />,
-      text: `${span ? categoryLabels[span.category] : "An operation"} failed. ${explainError(failure.error_code)}${timeout}`,
+      text: `${span ? categoryLabels[span.category] : "An operation"} failed. ${
+        failure.error_code === null && summary.http_status !== null && summary.http_status >= 400
+          ? `The request returned HTTP ${summary.http_status}.` : explainError(failure.error_code)
+      }${timeout}`,
     });
-  } else if (summary.outcome === "succeeded" && execution) {
+  } else if (summary.outcome === "succeeded") {
     statements.push({
       key: "success", icon: <CircleCheck className="size-4 text-emerald-700" aria-hidden="true" />,
-      text: `The execution completed successfully${summary.http_status === null ? "" : ` and returned HTTP ${summary.http_status}`}.`,
+      text: `The ${execution ? "execution" : "request"} completed successfully${summary.http_status === null ? "" : ` and returned HTTP ${summary.http_status}`}.`,
+    });
+  } else if (summary.outcome === "unknown") {
+    statements.push({
+      key: "unknown", icon: <Info className="size-4 text-primary" aria-hidden="true" />,
+      text: "The stored spans do not establish a final outcome.",
+    });
+  }
+  if (recovered) {
+    statements.push({
+      key: "recovered", spanId: recovered.span_id, icon: <TriangleAlert className="size-4 text-amber-700" aria-hidden="true" />,
+      text: "One or more operations reported errors, but the request still succeeded.",
     });
   }
   if (find("not_an_execution")) {
     statements.push({
       key: "other", icon: <Info className="size-4 text-primary" aria-hidden="true" />,
-      text: "This trace does not contain an assistant or playground execution, so there is no execution metadata.",
+      text: "There is no assistant or playground execution in the stored spans.",
     });
   }
   if (bottleneck?.span_id && bottleneck.duration_ms !== null) {
@@ -339,7 +354,9 @@ function TraceView({ detail, user, refresh }: { detail: TraceDetail; user: Curre
     document.getElementById(`span-${spanId}`)?.focus();
   }
 
-  const title = !execution ? "Trace" : summary.outcome === "failed" ? "Failed execution" : "Successful execution";
+  const title = !execution
+    ? summary.outcome === "failed" ? "Failed request" : summary.outcome === "succeeded" ? "Successful request" : "Trace"
+    : summary.outcome === "failed" ? "Failed execution" : summary.outcome === "succeeded" ? "Successful execution" : "Execution outcome unknown";
   return (
     <>
       <BackLink />

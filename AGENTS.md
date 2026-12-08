@@ -4,7 +4,7 @@
 
 ## Current status
 
-**Phase 0 gate passed with amendments (8 December 2026). Phases 1 to 3 were technically accepted for progression, subject to outstanding governance approvals. Phase 4 passed its technical checks and awaits gate review; see the [Phase 4 report](docs/evidence/phase4/REPORT.md).** Implementation is gated: do not start a phase in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) until the previous phase's exit gate has passed.
+**Phase 0 gate passed with amendments (8 December 2026). Phases 1 to 4 were technically accepted for progression, subject to outstanding governance approvals. Phase 5 passed its technical checks and awaits gate review; see the [Phase 5 delivery report](docs/evidence/phase5/REPORT.md).** Implementation is gated: do not start a phase in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) until the previous phase's exit gate has passed.
 
 ## Engagement profile
 
@@ -144,6 +144,7 @@ npm run e2e                       # needs the full stack running
 ## Project conventions
 
 - **Run the full stack:** `docker compose up --build -d`. The assistant is at `http://127.0.0.1:8080`, the API at `http://127.0.0.1:8001` and Jaeger UI at `http://127.0.0.1:16686`. Introduced in Phase 1.
+- **Customer handover:** use `docker compose -f docker-compose.yml -f compose.handover.yml up -d --build --wait` (loopback web only); see the [operating runbook](docs/RUNBOOK.md).
 - **Branching:** `feature/<short-name>` into `main` through a pull request reviewed by the delivery lead. When a remote exists, protect `.cursor/**`, `AGENTS.md` and `.cursorignore` with CODEOWNERS (`@minfy/security`).
 - **Architecture notes:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
 

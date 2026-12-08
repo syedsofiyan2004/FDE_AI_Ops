@@ -75,6 +75,29 @@ class PromptAdminService:
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self.sessions = sessions
 
+    async def history_references(
+        self, prompt_ids: set[UUID], version_ids: set[UUID]
+    ) -> dict[UUID, tuple[str, int | None]]:
+        references: dict[UUID, tuple[str, int | None]] = {}
+        if not (prompt_ids or version_ids):
+            return references
+        async with self.sessions() as session:
+            if prompt_ids:
+                prompts = await session.execute(
+                    select(Prompt.id, Prompt.key).where(Prompt.id.in_(prompt_ids))
+                )
+                references.update({prompt_id: (key, None) for prompt_id, key in prompts})
+            if version_ids:
+                versions = await session.execute(
+                    select(PromptVersion.id, Prompt.key, PromptVersion.version)
+                    .join(Prompt, Prompt.id == PromptVersion.prompt_id)
+                    .where(PromptVersion.id.in_(version_ids))
+                )
+                references.update(
+                    {version_id: (key, number) for version_id, key, number in versions}
+                )
+        return references
+
     async def list_prompts(self) -> list[PromptSummary]:
         versions = (
             select(

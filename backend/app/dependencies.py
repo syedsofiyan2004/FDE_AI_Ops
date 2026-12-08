@@ -1,15 +1,23 @@
 from dataclasses import dataclass
+from typing import Protocol
 
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.modules.ai_engine.engine import ExecutionEngine, PromptSource
-from app.modules.ai_engine.ollama import OllamaChatBackend
+from app.modules.ai_engine.ollama import OllamaModelEntry
+from app.modules.assistant.limits import AssistantLimit
 from app.modules.iam.service import IdentityService
 from app.modules.prompts.admin_service import PromptAdminService
 from app.modules.runtime_config.service import RuntimeConfiguration
 from app.modules.trace_query.service import TraceExplorer
+
+
+class LocalModels(Protocol):
+    async def list_models(self) -> list[OllamaModelEntry]: ...
+
+    async def local_model_names(self) -> list[str]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,9 +26,10 @@ class AppServices:
 
     settings: Settings
     session_factory: async_sessionmaker[AsyncSession]
-    ollama: OllamaChatBackend
+    ollama: LocalModels
     prompts: PromptSource
     engine: ExecutionEngine
+    assistant_limit: AssistantLimit
     identity: IdentityService
     prompt_admin: PromptAdminService
     runtime_config: RuntimeConfiguration

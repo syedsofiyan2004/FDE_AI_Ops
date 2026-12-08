@@ -1,0 +1,207 @@
+# Customer operating runbook
+
+AI Operations Hub is a single-workstation deployment for the fictional Halcyon Freight Ltd.
+Use synthetic accounts and scenarios only. The handover configuration serves the employee
+assistant and admin workspace on `127.0.0.1:8080`. PostgreSQL, the direct API, Jaeger and
+its OpenTelemetry receivers stay on the Compose network. Do not bind the workspace to a shared
+network or open Jaeger to the network. The assistant does not require sign-in.
+
+## Install and start
+
+1. Use a supported Docker Engine or Docker Desktop with the Compose v2 plugin (`docker compose version`).
+   The handover override uses Compose’s `!reset` merge tag; use Compose v2.40.3 or later as the
+   tested baseline. Install and start host Ollama. With the network available for acquisition,
+   run `ollama pull qwen2.5:1.5b`. The application makes no internet calls at runtime.
+2. From the delivered project root, copy `.env.example` to `.env` **only if `.env` does not
+   exist**. Set independent, randomly generated `POSTGRES_PASSWORD` and
+   `POSTGRES_APP_PASSWORD` values in a local credential store and in the local `.env`.
+   The runtime password must be 24–128 characters. Keep `.env`, dumps and your credential store
+   out of Git, logs and support tickets. Keep owner database values unchanged on existing volumes.
+3. Use both Compose files for every customer operation:
+
+   ```sh
+   docker compose -f docker-compose.yml -f compose.handover.yml up -d --build --wait
+   docker compose -f docker-compose.yml -f compose.handover.yml ps
+   ```
+
+   `migrate` must finish successfully; `api`, `web`, `postgres` and `jaeger` should be
+   healthy. Only `web` should show a host port binding. A displayed container port without
+   a host port is not a host binding.
+4. Open [Employee assistant](http://127.0.0.1:8080/) and
+   [Admin workspace](http://127.0.0.1:8080/admin). Check
+   [readiness](http://127.0.0.1:8080/api/v1/health/ready); it should report `ready` with
+   `database`, `ollama`, `model` and `active_prompt` all `ok`.
+
+If you change `WEB_PORT`, update `AUTH_ALLOWED_ORIGINS` to the exact browser origin in `.env`
+and use that origin for every operation. Use either `127.0.0.1` or `localhost` consistently;
+sessions are host-specific. The default is loopback HTTP. This delivery does not certify
+reverse-proxy TLS or network/multi-customer deployments. Keep the workstation access-controlled.
+
+For day-to-day stop/start use `docker compose -f docker-compose.yml -f compose.handover.yml stop`
+and `docker compose -f docker-compose.yml -f compose.handover.yml up -d --no-build --pull never --wait`
+once the images are built and available locally. Neither requires deleting volumes. Never use `down -v`,
+`docker volume rm`, or `prune` to fix a service problem. The development command without
+`compose.handover.yml` publishes additional loopback ports for tests and diagnostics; it is
+not the customer configuration.
+
+## Provision accounts and assign access
+
+From the project directory, create the first administrator; the CLI prompts for a password
+without echoing it. Use a distinct synthetic account per operator. There are no defaults.
+
+```sh
+docker compose -f docker-compose.yml -f compose.handover.yml exec api python -m app.admin bootstrap-admin local-admin
+docker compose -f docker-compose.yml -f compose.handover.yml exec api python -m app.admin create-user local-auditor --display-name "Local auditor"
+```
+
+In the admin workspace, open **User access**, select the account, and assign only the required
+bundles. A new account starts with no bundles. **Support analyst** investigates traces and
+reads prompt/configuration history; **Prompt manager** also edits/publishes prompts and runs
+playground tests; **Auditor** reviews history and reads prompts and configuration without
+editing or viewing traces; **Administrator** manages all functions. Multiple bundles combine
+their permissions. Removing bundles takes effect on the next authenticated request; it does not
+delete the account. The system prevents removal of the last active administrator.
+Sign out when finished. Do not share sessions. If the only administrator is locked out, use
+the workstation’s escalation and approved recovery process; there is no password-reset UI or
+default recovery account. `bootstrap-admin` does not bypass an existing active administrator.
+
+## Manage prompts and configuration
+
+- **Prompts:** open a prompt and save a new blank draft or copy a saved version. Compare
+  revisions and use **Playground** with a synthetic question and the selected draft.
+  The playground does not publish or store the conversation. To activate the draft, publish
+  it with a change note. If needed, use the same publish action on a previous archived version.
+  The next employee request uses the new active version. Keep confidential text out of notes
+  and do not paste in ticket exports.
+- **Configuration:** capture the current working version before editing. Choose an installed
+  local model and adjust temperature, output tokens, timeout or keep-alive. Save with a note.
+  A stale edit is rejected; refresh and compare before retrying. To undo, select the last
+  working revision and click **Restore settings**, then confirm with a note. This creates a
+  new active revision with the old values; earlier versions remain in history.
+- **Audit history:** filter by an actor’s exact username and inclusive **From**/**Through**
+  dates in the browser’s local time zone. Action and target filters can narrow the result.
+  **View details** shows before/after fields, the note, IDs and permission-aware links.
+  **Older events** continues past the latest 25 matches. Unattributed records include account
+  provisioning and failed sign-ins, and do not match a username filter. A trace link is for
+  the administrative request, not the employee execution; audit entries can outlive
+  their Jaeger traces.
+
+## Investigate a reference ID
+
+1. Ask for the 32-character reference ID only, not the employee’s question or reply.
+   In **Traces**, paste it under **Reference ID** and open the trace.
+2. Check the outcome, HTTP status, failure explanation, and the highlighted operation.
+   Inspect the waterfall and the versions used. Follow a prompt or configuration history link
+   when you have its read permission. Only allow-listed metadata is shown.
+3. A 4xx/5xx HTTP response can fail before the model runs. Conversely, an individual operation
+   can report an error while the final request succeeds. If the export lacks evidence of a
+   final outcome, look for **Unknown** and refresh after a few seconds. A missing trace may
+   never have arrived or its spans may have aged out after seven days.
+4. To look for related executions, filter by time, outcome, source, versions or latency.
+   Search only includes traces with an engine span; use direct reference-ID lookup for
+   pre-engine HTTP failures and for audit requests. The search caps the window at 7 days and
+   the results at 50. Outcome or latency queries examine at most 200 candidates. When warned
+   that more may match, narrow the time range or add source/version filters. Do not treat
+   search results as a complete inventory or use them to calculate failure rates.
+
+## Back up and recover
+
+### PostgreSQL: accounts, prompts, configuration and audit history
+
+Back up before an upgrade and on the customer’s maintenance schedule. Store the archive on
+protected local storage outside the checkout. The archive contains account password hashes and
+administrative history; restrict access like other credentials. Keep a separate approved local
+record of the release revision, image pins, model baseline and bootstrap settings. Do not
+put credential values in an incident report. A consistent application dump excludes live
+sessions and sign-in counters; operators sign in again after restoration.
+
+The following paths are examples; choose a fresh destination in an access-controlled folder.
+Writing inside the container then using `compose cp` avoids PowerShell changing binary output
+through stdout redirection. The single quotes in the `sh` command keep variable expansion inside
+the container. Verify the archive catalogue without printing the contents of individual rows:
+
+```sh
+docker compose -f docker-compose.yml -f compose.handover.yml exec -T postgres sh -ec 'umask 077; pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --exclude-table-data=public.sessions --exclude-table-data=public.sign_in_windows -f /tmp/aiops-backup.dump'
+docker compose -f docker-compose.yml -f compose.handover.yml exec -T postgres pg_restore --list /tmp/aiops-backup.dump
+docker compose -f docker-compose.yml -f compose.handover.yml cp postgres:/tmp/aiops-backup.dump <protected-local-path>
+```
+
+After confirming the protected copy, remove the temporary dump from the container using your
+approved local housekeeping process. Test restoration to a **fresh** Compose project and
+volume, using the backed-up release first. Do not restore over a running database. If you
+build a different release for recovery on the same Docker host, supply a recovery-only
+Compose override with distinct local image tags for `api` and `migrate` (the same tag)
+and for `web`; the default `:local` tags are shared between projects.
+
+1. Choose a new project name, e.g. `aiops-restore`. In a separate protected environment file
+   outside the checkout, use the same `POSTGRES_DB` and `POSTGRES_USER`, set fresh independent
+   credentials, and choose a different loopback `WEB_PORT` and exact `AUTH_ALLOWED_ORIGINS`.
+   Use a shell without source installation environment overrides. Preserve the source volumes,
+   `.env` and archive.
+2. Start only the recovery PostgreSQL service, create the known `aiops_runtime` role
+   **without** login before restoring stored grants, and restore with a single transaction.
+
+   ```sh
+   docker compose --env-file <recovery-env> -p aiops-restore -f docker-compose.yml -f compose.handover.yml up -d --wait postgres
+   docker compose --env-file <recovery-env> -p aiops-restore -f docker-compose.yml -f compose.handover.yml cp <protected-local-path> postgres:/tmp/aiops-restore.dump
+   docker compose --env-file <recovery-env> -p aiops-restore -f docker-compose.yml -f compose.handover.yml exec -T postgres sh -ec 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE ROLE aiops_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT"'
+   docker compose --env-file <recovery-env> -p aiops-restore -f docker-compose.yml -f compose.handover.yml exec -T postgres sh -ec 'pg_restore --single-transaction --exit-on-error --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB" /tmp/aiops-restore.dump'
+   ```
+
+   Keep archive ACLs; `--no-owner` makes the restore user the local database object owner.
+   If a restore fails, inspect the error and retry from an empty target, not a partially
+   reconfigured source. Do not give the app the database owner’s credentials.
+3. Use the same four Compose options (`--env-file`, `-p`, and both `-f` options) with
+   `up -d --build --wait` to bring up the complete recovery project. `migrate` applies any
+   pending schema migrations and provisions the runtime role’s new credential. Sign in from a separate browser
+   profile (cookies are scoped by host, not port). Verify readiness, an existing account,
+   the active prompt and configuration, and an audit record. Send a synthetic question and
+   open its trace. Keep the source installation intact until the operator approves cutover.
+
+### Jaeger
+
+The Badger volume survives Compose restarts, separately from PostgreSQL. It is not in the
+database dump and it is not the audit record. Existing traces are dispensable during recovery;
+the application can continue producing new ones. If the customer requires preserving unexpired
+spans, stop Jaeger during a maintenance window, take a **cold snapshot** of the
+`jaeger_badger` named volume using the local Docker volume backup facilities, then restart.
+Restore that snapshot to a fresh volume while Jaeger is stopped, with the same Jaeger version
+and filesystem ownership. Do not copy open Badger files. Restoring a volume does not reset
+the seven-day TTL. Expect a gap while the receiver is stopped; do not generate fake traces.
+
+## Upgrade and troubleshoot
+
+Before upgrading, review the release notes, supported database/model versions and changed
+image digests. Back up the database, keep the old source and images available, and try the
+release against a recovered copy first. With the customer’s maintenance window approved,
+start the pinned release via the same two Compose files using `up -d --build --wait`;
+the one-shot migration will run before the API starts. Verify readiness, sign-in, a
+synthetic assistant request, its trace, and Audit history. If a backwards-compatible app
+rollback is documented, use the earlier release. If schema compatibility is uncertain,
+recover the pre-upgrade backup into a fresh environment rather than starting an older app
+against a newer database. PostgreSQL major upgrades require a planned dump/restore or
+`pg_upgrade`; changing its tag alone is not a valid data upgrade.
+
+- **Workspace does not load:** check Compose `ps`, then `logs --since 10m web api migrate`.
+  Verify the web port is free and the customer override was applied. Do not expose service ports
+  to work around a dependency failure.
+- **Sign-in or write returns 403:** verify the actor’s bundle and exact workbench origin, then
+  sign in again if the session changed. A denied operation is not resolved by bypassing CSRF.
+- **Assistant says busy (429):** wait for `Retry-After` seconds on the API, or retry shortly in
+  the UI. The defaults are 20 accepted starts per rolling minute and 2 in-flight requests,
+  shared across all local browsers; throttled requests do not reach Ollama. They are startup
+  settings (`ASSISTANT_STARTS_PER_MINUTE`, `ASSISTANT_CONCURRENT_REQUESTS`).
+- **Readiness shows Ollama/model failure:** check `ollama list`, ensure the active model is
+  installed locally, and confirm the API can reach host Ollama. Never use a cloud model.
+  `ai_backend_timeout` is a request limit, not a prompt publishing problem; compare the
+  failing configuration with the last working revision.
+- **Traces unavailable:** check `docker compose -f docker-compose.yml -f compose.handover.yml
+  logs --since 10m jaeger api` and the Jaeger query configuration. An empty successful search
+  is different from an unavailable trace store. Use reference IDs and stable error codes when
+  escalating; never include question text, credentials, dumps or raw logs in a ticket.
+
+## Run the connected demonstration
+
+Use the [Phase 5 delivery report](evidence/phase5/REPORT.md) for the recorded evidence and the
+[recovery walkthrough](DEMO.md) for the operator sequence. Run it on a disposable synthetic
+environment only. Do not lower the timeout of a shared running installation for a demo.

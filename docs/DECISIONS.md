@@ -23,6 +23,7 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | 8 Dec 2026 | Review amendments: content capture disabled for the whole MVP; stronger local-model guard with no stale cached verification; Ollama connectivity validated from inside the API container first; errors and exception telemetry must not expose input or raw upstream content; minimal playground stays in scope; granular backend permissions with simple role bundles; cut line reconciled with mandatory security and acceptance criteria; unconfirmed requirements and governance fields treated as assumptions or outstanding approvals. | Project owner |
 | 8 Dec 2026 | Phase 1 technical implementation accepted for progression on merged `main`. Tasks 2.1–2.6 authorised with the documented role bundles. Governance approvals remain outstanding; stop at the Phase 2 gate. | Project owner |
 | 8 Dec 2026 | Phase 3 technical implementation accepted for progression, subject to the documented governance approvals. Tasks 4.1–4.3 authorised as a customer-facing Trace Explorer on genuine Jaeger API v3 data, with filters for time range, status, latency, execution source, prompt version and configuration version; links to prompt and configuration history; a synthetic demonstration workload; no AWS, RAG or unrelated ITSM features. Stop at the Phase 4 gate; no push without approval. | Project owner |
+| 8 Dec 2026 | Phase 4 technical implementation accepted for progression, subject to outstanding governance approvals. Phase 5 authorised for audit history, hardening, trace outcome review, local handover, a connected timeout-recovery demo and technical delivery. No streaming, response-quality evaluation, broad UI redesign or remote push. | Project owner |
 
 ## ADR index
 
@@ -52,6 +53,7 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | [ADR-022](#adr-022-granular-permissions-assigned-through-role-bundles) | Granular permissions assigned through role bundles | Accepted; bundle contents confirmed for Phase 2 |
 | [ADR-023](#adr-023-phase-2-local-admin-security) | Phase 2 local admin security | Implemented for the local training MVP |
 | [ADR-024](#adr-024-bounded-metadata-only-trace-explorer) | Bounded, metadata-only Trace Explorer | Implemented for the local training MVP (Phase 4) |
+| [ADR-025](#adr-025-phase-5-local-handover-and-audit) | Local handover, admission control and audit review | Implemented; awaiting gate review (Phase 5) |
 
 ---
 
@@ -348,6 +350,42 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 
 ---
 
+## ADR-025: Phase 5 local handover and audit
+
+- **Audit:** retain the existing array endpoint for callers. Filter on account UUID, or map an
+  exact username to that UUID using IAM; apply a timezone-aware half-open interval. Use a
+  timestamp/ID cursor and bounded pages, with public service lookups for names and prompt
+  revision links. No schema or historical events are changed. Return known before/after fields,
+  not arbitrary JSONB or prompt text. A stored administrative note is intentional; operators
+  must not add confidential text. Keep read permissions separate and audit inserts in each
+  administrative mutation’s transaction. A DB owner can still edit the underlying data.
+- **Admission control:** a rolling window (default 20 starts per minute) and 2 in-flight slots
+  protect anonymous assistant inference. The guard runs after validation and before the
+  execution engine; reject with a stable 429 and `Retry-After`. No identity or proxy header is
+  collected. An in-memory implementation is sufficient for the packaged single API worker;
+  it resets on restart and is not a distributed limiter. The authenticated playground keeps
+  its separate permission, not a bypass for anonymous callers.
+- **Boundaries:** check static imports in the unit gate using Python’s AST, avoiding another
+  package. The check distinguishes platform, module-private and public paths; type narrow
+  model discovery to a catalog interface. Keep the existing composition root and shared engine.
+- **Handover:** use a Compose override because a profile alone cannot remove `ports` from
+  required services. `!reset []` removes API, PostgreSQL and Jaeger host bindings while
+  keeping service names, volumes and the loopback web entry point. Pin third-party Compose
+  and Dockerfile images (including the Dockerfile syntax frontend) to verified digests.
+  Digest pins freeze the content; they are not a vulnerability scan or a patching policy.
+- **Trace outcome:** amend ADR-024’s outcome filter. Jaeger `error=true` does not express a
+  final request result. Base outcomes on final HTTP status and terminal engine failures,
+  preserve `unknown` when evidence is insufficient, and surface child errors separately
+  on successful requests. All outcome filters are post-classified within the existing
+  200-candidate ceiling. Keep `ai_engine.execute` as the search operation. A pre-engine HTTP
+  error can be diagnosed by reference ID, but does not appear in execution searches.
+- **Alternatives:** per-IP throttling is unreliable behind loopback nginx; a new infrastructure
+  service, new audit schema and Jaeger exposure are unnecessary for the single-workstation MVP.
+- **Requirements:** FR-AUD-04/05, FR-TRC-02/07/08/09, NFR-SEC-08/09, NFR-MNT-01,
+  AC-AUD and AC-HND.
+
+---
+
 ## Dependency and licence register
 
 All versions were checked against the public registries on 8 December 2026 **[V]**. Copyleft or unknown licences are flagged. In P1 the full transitive dependency trees of `uv.lock` and `package-lock.json` must be scanned and any flagged licence added below before merge (NFR-SEC-06).
@@ -355,6 +393,9 @@ All versions were checked against the public registries on 8 December 2026 **[V]
 **P1 transitive scan (8 December 2026).** Python runtime: 51 distributions read from package metadata inside the `api` image. npm: 356 packages read from `package-lock.json`. Both were produced by `backend/scripts/licence_report.py`; the output is in `docs/evidence/phase1/`. No GPL, AGPL, LGPL, SSPL or unknown licences. Items flagged for review are listed under "Rejected or flagged".
 
 **Phase 4 (8 December 2026).** No dependency was added or upgraded. The Trace Explorer uses the existing `httpx`, Pydantic and React components. The licence scan was repeated in `docs/evidence/phase4/`.
+
+**Phase 5.** No Python or npm dependency version was added or changed. The import gate uses
+the Python standard library. The existing external images now have manifest pins.
 
 ### Backend runtime (Python 3.12)
 

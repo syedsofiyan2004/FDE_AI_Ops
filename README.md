@@ -9,16 +9,27 @@ It runs entirely on one machine (local-first) with React, FastAPI, PostgreSQL, O
 
 ## Status
 
-Phases 1 to 3 were accepted for progression, subject to outstanding governance approvals.
-**Phase 4 technical checks passed and await gate review.**
+Phases 1 to 4 were accepted for progression, subject to outstanding governance approvals.
+Phase 5 passed the technical checks and is awaiting gate review.
 The admin workspace includes prompt lifecycle, versioned runtime configuration, a draft
-playground, role-based user access and a Trace Explorer for genuine Jaeger traces. The audit
-history screen is planned for Phase 5. The latest evidence is in the
-[Phase 4 report](docs/evidence/phase4/REPORT.md); previous results are in the
+playground, role-based user access, a Trace Explorer for genuine Jaeger traces and read-only
+audit history. Start with the [customer runbook](docs/RUNBOOK.md) and try the
+[connected recovery demonstration](docs/DEMO.md) on a disposable local stack.
+The latest evidence is in the [Phase 5 delivery report](docs/evidence/phase5/REPORT.md);
+previous results are in the [Phase 4](docs/evidence/phase4/REPORT.md),
 [Phase 1](docs/evidence/phase1/REPORT.md), [Phase 2](docs/evidence/phase2/REPORT.md) and
 [Phase 3](docs/evidence/phase3/REPORT.md) reports.
 
-## Run it locally
+## Run it locally (development)
+
+For **customer handover** use both Compose files; only `127.0.0.1:8080` is exposed:
+
+```sh
+docker compose -f docker-compose.yml -f compose.handover.yml up -d --build --wait
+```
+
+Follow the [runbook](docs/RUNBOOK.md) for first-time setup, account provisioning, backup,
+recovery and upgrades. The development steps below expose additional loopback ports for tests.
 
 Prerequisites:
 
@@ -56,6 +67,10 @@ latency, source, prompt version and configuration version. A trace page explains
 was slow, shows the operation waterfall and safe metadata, and links to the prompt and
 configuration history that served it. Message content is never recorded or shown.
 
+Use **Audit history** with `audit:read` to filter administrative activity by actor and local
+dates, expand a change to compare recorded before/after values, and open the relevant version
+or request trace if you have read access to that destination.
+
 To fill the explorer with a synthetic demonstration workload (six employee support scenarios and
 two playground runs, each confirmed in the explorer), run this from `backend/` with an
 administrator account. It asks for the password with hidden input:
@@ -70,13 +85,14 @@ On the reference workstation, run local regression and acceptance from `backend/
 
 ```sh
 uv sync --frozen
-uv run --frozen python -m scripts.verify_phase2 --evidence-dir ../docs/evidence/phase4-run
+uv run --frozen python -m scripts.verify_phase2 --evidence-dir ../docs/evidence/phase5-new-run
 ```
 
 The verifier temporarily points Compose at the disposable `aiops_hub_test` database, rebuilds
 that test schema, creates fresh synthetic accounts, runs the demonstration workload, and briefly
-points the API at an unreachable trace store to check the "unavailable" state. Afterwards it
-restores the application stack.
+points the API at an unreachable trace store to check the "unavailable" state. It then verifies
+the handover ports and exercises the connected timeout-recovery and audit flow in Edge.
+Afterwards it restores the ordinary development stack.
 Run it only with the local project stack available for testing. Omit `--evidence-dir` to run
 without publishing repository evidence. The verifier never overwrites an existing capture.
 
@@ -90,3 +106,5 @@ without publishing repository evidence. The verifier never overwrites an existin
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Containers, modules, request flow, data model, telemetry design and security boundaries |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture decision records and the dependency and licence register |
 | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Phases to the Friday 11 December 2026 deadline, exit gates, cut line, risks and blockers |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | Customer installation, operation, backup, recovery and upgrades |
+| [docs/DEMO.md](docs/DEMO.md) | Connected timeout investigation, recovery and audit walkthrough |
