@@ -62,7 +62,9 @@ _HTTP_ERRORS: dict[int, tuple[str, str]] = {
 }
 
 
-def error_body(code: str, message: str, details: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+def error_body(
+    code: str, message: str, details: list[dict[str, Any]] | None = None
+) -> dict[str, Any]:
     error: dict[str, Any] = {"code": code, "message": message, "trace_id": current_trace_id()}
     if details is not None:
         error["details"] = details
@@ -73,7 +75,10 @@ def log_unexpected_error(exc: BaseException) -> None:
     """Log the exception type and stack frames only; exception messages may carry user data."""
     frames = "".join(traceback.format_tb(exc.__traceback__))
     logger.error(
-        "unhandled error type=%s trace_id=%s\n%s", type(exc).__qualname__, current_trace_id(), frames
+        "unhandled error type=%s trace_id=%s\n%s",
+        type(exc).__qualname__,
+        current_trace_id(),
+        frames,
     )
 
 
@@ -86,7 +91,9 @@ async def _handle_app_error(_: Request, exc: Exception) -> JSONResponse:
         log_unexpected_error(exc)
         return _internal_error_response()
     logger.warning("request failed code=%s trace_id=%s", exc.code, current_trace_id())
-    return JSONResponse(status_code=exc.status_code, content=error_body(exc.code, exc.public_message))
+    return JSONResponse(
+        status_code=exc.status_code, content=error_body(exc.code, exc.public_message)
+    )
 
 
 def _safe_validation_detail(err: dict[str, Any]) -> dict[str, Any]:

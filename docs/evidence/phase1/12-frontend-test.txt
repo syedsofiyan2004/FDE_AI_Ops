@@ -1,0 +1,19 @@
+$ npm run test
+# cwd: frontend
+# started (UTC): 2026-12-08T07:10:45Z
+
+
+> aiops-hub-web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 D:/Admin_Centre/frontend
+
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  12:40:47
+   Duration  4.80s (tests 40%, environment 35%, import 12%, setup 9%, transform 4%)
+
+
+# exit code: 0

@@ -1,0 +1,7 @@
+$ uv run mypy
+# cwd: backend
+# started (UTC): 2026-12-08T07:07:26Z
+
+Success: no issues found in 47 source files
+
+# exit code: 0

@@ -9,7 +9,22 @@ It runs entirely on one machine (local-first) with React, FastAPI, PostgreSQL, O
 
 ## Status
 
-**Phase 0: documentation, awaiting review. The application is not runnable yet.** Implementation starts once the documents below are approved. `backend/` holds an unreviewed spike that has never been run.
+**Phase 1 (foundations and vertical slice) is implemented and verified locally, and is awaiting the Phase 1 gate review. Phase 2 has not started.** An employee question goes from the assistant UI through the shared ExecutionEngine to the local Ollama model and back. The same request appears as a genuine trace in Jaeger. The admin portal is not built yet (Phases 2 to 4). The results, evidence and open blockers are in the [Phase 1 report](docs/evidence/phase1/REPORT.md).
+
+## Run it locally
+
+Prerequisites:
+
+- Docker Desktop.
+- [Ollama](https://ollama.com) running on the host with `qwen2.5:1.5b` pulled (`ollama pull qwen2.5:1.5b`).
+
+Steps:
+
+1. Copy `.env.example` to `.env` and replace `<SECRET>` with a locally generated password. `.env` is git-ignored.
+2. Run `docker compose up --build -d`.
+3. Open the assistant at <http://127.0.0.1:8080> and the Jaeger UI at <http://127.0.0.1:16686>. The API is at <http://127.0.0.1:8001>.
+
+Every published port binds to `127.0.0.1` only. The validation gates (lint, type checks, and unit, integration and end-to-end tests) are listed in [AGENTS.md](AGENTS.md#validation-gates-before-a-pull-request).
 
 ## Documents
 

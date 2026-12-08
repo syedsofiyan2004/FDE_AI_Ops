@@ -1,0 +1,118 @@
+import pytest
+from alembic import command
+from sqlalchemy import func, select, text
+from sqlalchemy.engine import URL
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
+
+from app.modules.prompts.models import Prompt, PromptVersion, PromptVersionStatus
+from app.modules.prompts.resolver import PromptResolver
+from app.seed import seed_prompts
+from tests.integration.harness import activate_new_version, run_alembic
+from tests.support import PROMPT_KEY
+
+pytestmark = pytest.mark.integration
+
+
+async def _public_tables(url: URL) -> set[str]:
+    engine = create_async_engine(url, poolclass=NullPool)
+    try:
+        async with engine.connect() as connection:
+            rows = await connection.execute(
+                text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
+            )
+            return {row[0] for row in rows}
+    finally:
+        await engine.dispose()
+
+
+async def test_migration_downgrades_to_base_and_upgrades_to_head_without_drift(
+    test_database_url: URL,
+) -> None:
+    await run_alembic(test_database_url, command.downgrade, "base")
+    assert await _public_tables(test_database_url) == {"alembic_version"}
+
+    await run_alembic(test_database_url, command.upgrade, "head")
+    assert await _public_tables(test_database_url) == {
+        "alembic_version",
+        "prompts",
+        "prompt_versions",
+    }
+
+    await run_alembic(test_database_url, command.check)
+
+
+async def test_seed_is_idempotent(seeded: async_sessionmaker[AsyncSession]) -> None:
+    assert await seed_prompts(seeded) is False
+
+    async with seeded() as session:
+        prompts = await session.scalar(select(func.count()).select_from(Prompt))
+        versions = (
+            await session.execute(select(PromptVersion.version, PromptVersion.status))
+        ).all()
+    assert prompts == 1
+    assert [tuple(row) for row in versions] == [(1, PromptVersionStatus.ACTIVE.value)]
+
+
+async def test_partial_unique_index_rejects_a_second_active_version(
+    seeded: async_sessionmaker[AsyncSession],
+) -> None:
+    async with seeded() as session:
+        prompt_id = await session.scalar(select(Prompt.id).where(Prompt.key == PROMPT_KEY))
+        session.add(
+            PromptVersion(
+                prompt_id=prompt_id,
+                version=2,
+                status=PromptVersionStatus.ACTIVE.value,
+                system_prompt="Second active version.",
+                created_by="system:integration-test",
+            )
+        )
+        with pytest.raises(IntegrityError, match="uq_prompt_versions_one_active_per_prompt"):
+            await session.commit()
+
+
+async def test_a_second_draft_version_is_allowed(seeded: async_sessionmaker[AsyncSession]) -> None:
+    async with seeded() as session, session.begin():
+        prompt_id = await session.scalar(select(Prompt.id).where(Prompt.key == PROMPT_KEY))
+        session.add(
+            PromptVersion(
+                prompt_id=prompt_id,
+                version=2,
+                status=PromptVersionStatus.DRAFT.value,
+                system_prompt="Draft version.",
+                created_by="system:integration-test",
+            )
+        )
+
+
+async def test_blank_system_prompt_is_rejected_by_the_database(
+    seeded: async_sessionmaker[AsyncSession],
+) -> None:
+    async with seeded() as session:
+        prompt_id = await session.scalar(select(Prompt.id).where(Prompt.key == PROMPT_KEY))
+        session.add(
+            PromptVersion(
+                prompt_id=prompt_id,
+                version=2,
+                system_prompt="   ",
+                created_by="system:integration-test",
+            )
+        )
+        with pytest.raises(IntegrityError, match="ck_prompt_versions_system_prompt_not_blank"):
+            await session.commit()
+
+
+async def test_resolver_returns_the_active_version_and_follows_a_switch_without_restart(
+    seeded: async_sessionmaker[AsyncSession],
+) -> None:
+    resolver = PromptResolver(seeded)
+
+    first = await resolver.resolve_active(PROMPT_KEY)
+    await activate_new_version(seeded, version=2, system_prompt="Synthetic version two.")
+    second = await resolver.resolve_active(PROMPT_KEY)
+
+    assert first.version == 1
+    assert (second.version, second.system_prompt) == (2, "Synthetic version two.")
+    assert second.version_id != first.version_id

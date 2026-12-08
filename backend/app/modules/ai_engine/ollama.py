@@ -72,6 +72,17 @@ def is_cloud_model_name(model: str) -> bool:
     return model.lower().endswith(CLOUD_MODEL_SUFFIXES)
 
 
+def verify_local_model(model: str, installed: Sequence[OllamaModelEntry]) -> None:
+    """Raise unless `model` has a local-style name and is installed without remote markers."""
+    if is_cloud_model_name(model):
+        raise ModelNotPermittedError("configured model has a cloud-style name")
+    entry = next((m for m in installed if model in (m.name, m.model)), None)
+    if entry is None:
+        raise LLMUnavailableError("configured model is not installed")
+    if entry.is_remote:
+        raise ModelNotPermittedError("configured model is remote")
+
+
 class OllamaChatBackend:
     """`ChatBackend` implementation backed by the Ollama REST API.
 
@@ -119,11 +130,7 @@ class OllamaChatBackend:
     async def ensure_local_model(self, model: str) -> None:
         if is_cloud_model_name(model):
             raise ModelNotPermittedError("configured model has a cloud-style name")
-        entry = next((m for m in await self.list_models() if model in (m.name, m.model)), None)
-        if entry is None:
-            raise LLMUnavailableError("configured model is not installed")
-        if entry.is_remote:
-            raise ModelNotPermittedError("configured model is remote")
+        verify_local_model(model, await self.list_models())
 
     async def chat(
         self,

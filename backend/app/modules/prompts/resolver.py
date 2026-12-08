@@ -61,7 +61,11 @@ class PromptResolver:
                 mark_span_error(span, PromptNotConfiguredError.code)
                 raise PromptNotConfiguredError("no active version for the requested prompt key")
             active = ActivePrompt(
-                prompt_id=row[0], key=row[1], version_id=row[2], version=row[3], system_prompt=row[4]
+                prompt_id=row[0],
+                key=row[1],
+                version_id=row[2],
+                version=row[3],
+                system_prompt=row[4],
             )
             span.set_attributes(
                 {

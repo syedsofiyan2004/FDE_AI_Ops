@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Phase 0 gate passed with amendments (8 December 2026); Phase 1 authorised |
+| Status | Phase 0 gate passed with amendments (8 December 2026). Phase 1 implemented and awaiting its gate review ([report](evidence/phase1/REPORT.md)). |
 | Date | Tuesday 8 December 2026 |
 | Submission deadline | Friday 11 December 2026 |
 | Related | [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [AGENTS.md](../AGENTS.md) |

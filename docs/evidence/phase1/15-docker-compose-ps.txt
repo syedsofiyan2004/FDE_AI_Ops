@@ -1,0 +1,11 @@
+$ docker compose ps --format "table {{.Service}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
+# cwd: .
+# started (UTC): 2026-12-08T07:11:45Z
+
+SERVICE    IMAGE                         STATUS                    PORTS
+api        aiops-hub-api:local           Up 7 minutes (healthy)    127.0.0.1:8001->8000/tcp
+jaeger     jaegertracing/jaeger:2.23.0   Up 29 minutes (healthy)   127.0.0.1:4318->4318/tcp, 127.0.0.1:16686->16686/tcp
+postgres   postgres:18.7-alpine          Up 14 minutes (healthy)   127.0.0.1:5432->5432/tcp
+web        aiops-hub-web:local           Up 7 minutes (healthy)    127.0.0.1:8080->8080/tcp
+
+# exit code: 0

@@ -1,0 +1,71 @@
+import { writeFile } from "node:fs/promises";
+
+import { expect, test, type APIRequestContext } from "@playwright/test";
+
+const JAEGER_URL = process.env.E2E_JAEGER_URL ?? "http://127.0.0.1:16686";
+const SCREENSHOT_DIR = process.env.E2E_SCREENSHOT_DIR ?? "test-results";
+
+interface JaegerTraceResponse {
+  result: { resourceSpans: { scopeSpans: { spans: { name: string }[] }[] }[] };
+}
+
+async function fetchTrace(
+  request: APIRequestContext,
+  traceId: string,
+): Promise<JaegerTraceResponse | null> {
+  const response = await request.get(`${JAEGER_URL}/api/v3/traces/${traceId}`);
+  return response.ok() ? ((await response.json()) as JaegerTraceResponse) : null;
+}
+
+async function exportedSpanNames(request: APIRequestContext, traceId: string): Promise<string[]> {
+  const trace = await fetchTrace(request, traceId);
+  return (trace?.result.resourceSpans ?? []).flatMap((resource) =>
+    resource.scopeSpans.flatMap((scope) => scope.spans.map((span) => span.name)),
+  );
+}
+
+test("AC-S1: an employee gets an answer with prompt, model, latency and reference ID", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByText("Answers are AI-generated and may be inaccurate")).toBeVisible();
+
+  await page.getByLabel("Your question").fill("How do I connect to the VPN from home?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("status")).toBeVisible();
+
+  const traceId = page.getByTestId("reply-trace-id");
+  await expect(traceId).toHaveText(/^[0-9a-f]{32}$/, { timeout: 180_000 });
+  await expect(page.getByTestId("reply-prompt")).toHaveText("employee-it-support v1");
+  await expect(page.getByTestId("reply-model")).toHaveText("qwen2.5:1.5b");
+  await expect(page.getByTestId("reply-latency")).toHaveText(/^\d+\.\d s$/);
+  await page.screenshot({ path: `${SCREENSHOT_DIR}/ac-s1-assistant-ui.png`, fullPage: true });
+
+  const id = (await traceId.textContent()) ?? "";
+  await expect
+    .poll(() => exportedSpanNames(page.request, id), { timeout: 30_000 })
+    .toEqual(
+      expect.arrayContaining([
+        "POST /api/v1/assistant/messages",
+        "ai_engine.execute",
+        "prompt.resolve_active",
+        "chat qwen2.5:1.5b",
+      ]),
+    );
+  const trace = await fetchTrace(page.request, id);
+  await writeFile(
+    `${SCREENSHOT_DIR}/ac-s12-jaeger-trace.json`,
+    `${JSON.stringify(trace, null, 2)}\n`,
+  );
+
+  await page.goto(`${JAEGER_URL}/trace/${id}`);
+  await expect(page.getByText("ai_engine.execute").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("chat qwen2.5:1.5b").first()).toBeVisible();
+  await page.screenshot({ path: `${SCREENSHOT_DIR}/ac-s12-jaeger-trace.png`, fullPage: true });
+});
+
+test("AC-S8 (UI): a blank question cannot be sent", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Your question").fill("     ");
+  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+});

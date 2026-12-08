@@ -6,13 +6,34 @@ from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExport
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter, SpanExportResult
-from opentelemetry.trace import Span, Status, StatusCode
+from opentelemetry.trace import Span, SpanKind, Status, StatusCode
+from opentelemetry.util.types import Attributes, AttributeValue
 
 from app.core import semconv
 from app.core.config import Settings
 
 ERROR_CODE_PATTERN = re.compile(r"[a-z][a-z0-9_]{0,63}")
 EXCEPTION_EVENT_NAME = "exception"
+
+# HTTP server span attributes whose values come straight from the client (query string, headers,
+# raw URL) and can therefore carry arbitrary user text. Both old and new HTTP semconv names.
+CLIENT_CONTROLLED_SERVER_ATTRIBUTES = frozenset(
+    {
+        "http.url",
+        "url.full",
+        "url.query",
+        "http.user_agent",
+        "user_agent.original",
+        "http.server_name",
+        "http.host",
+        "server.address",
+        "http.client_ip",
+    }
+)
+# Raw request paths are client-controlled too; they are replaced by the matched route template
+# and dropped when no route matched.
+SERVER_PATH_ATTRIBUTES = frozenset({"http.target", "url.path"})
+HTTP_ROUTE = "http.route"
 
 
 def build_resource(settings: Settings) -> Resource:
@@ -25,7 +46,9 @@ def build_resource(settings: Settings) -> Resource:
     )
 
 
-def build_tracer_provider(settings: Settings, exporter: SpanExporter | None = None) -> TracerProvider:
+def build_tracer_provider(
+    settings: Settings, exporter: SpanExporter | None = None
+) -> TracerProvider:
     provider = TracerProvider(resource=build_resource(settings))
     inner = exporter or OTLPSpanExporter(endpoint=settings.otlp_traces_endpoint, timeout=10)
     provider.add_span_processor(BatchSpanProcessor(SanitizingSpanExporter(inner)))
@@ -47,19 +70,50 @@ def mark_span_error(span: Span, code: str) -> None:
     span.set_status(Status(StatusCode.ERROR, code))
 
 
+def _sanitized_server_attributes(attributes: Attributes) -> dict[str, AttributeValue] | None:
+    """Return scrubbed attributes for an HTTP server span, or None if nothing needed removing."""
+    if not attributes:
+        return None
+    route = attributes.get(HTTP_ROUTE)
+    changed = False
+    result: dict[str, AttributeValue] = {}
+    for key, value in attributes.items():
+        if key in CLIENT_CONTROLLED_SERVER_ATTRIBUTES:
+            changed = True
+            continue
+        if key in SERVER_PATH_ATTRIBUTES:
+            if route is None:
+                changed = True
+                continue
+            if value != route:
+                changed = True
+                value = route
+        result[key] = value
+    return result if changed else None
+
+
 def sanitize_span(span: ReadableSpan) -> ReadableSpan:
-    """Drop exception events and any status description that is not a stable error code."""
+    """Remove content that may carry user input or raw error text before a span leaves the process.
+
+    Drops exception events, any status description that is not a stable error code, and
+    client-controlled attributes of HTTP server spans.
+    """
     description = span.status.description
-    description_is_safe = description is None or ERROR_CODE_PATTERN.fullmatch(description) is not None
+    description_is_safe = (
+        description is None or ERROR_CODE_PATTERN.fullmatch(description) is not None
+    )
     has_exception_events = any(event.name == EXCEPTION_EVENT_NAME for event in span.events)
-    if description_is_safe and not has_exception_events:
+    server_attributes = (
+        _sanitized_server_attributes(span.attributes) if span.kind is SpanKind.SERVER else None
+    )
+    if description_is_safe and not has_exception_events and server_attributes is None:
         return span
     return ReadableSpan(
         name=span.name,
         context=span.context,
         parent=span.parent,
         resource=span.resource,
-        attributes=span.attributes,
+        attributes=server_attributes if server_attributes is not None else span.attributes,
         events=tuple(event for event in span.events if event.name != EXCEPTION_EVENT_NAME),
         links=span.links,
         kind=span.kind,
@@ -74,8 +128,8 @@ class SanitizingSpanExporter(SpanExporter):
     """Applies `sanitize_span` before export.
 
     Library instrumentations can attach raw error text to spans (the SQLAlchemy instrumentation
-    copies the database error message into the status description), and database or upstream
-    error text can contain user-supplied values.
+    copies the database error message into the status description, the HTTPX instrumentation
+    records exception events) and copy client-supplied URL parts and headers into attributes.
     """
 
     def __init__(self, inner: SpanExporter) -> None:

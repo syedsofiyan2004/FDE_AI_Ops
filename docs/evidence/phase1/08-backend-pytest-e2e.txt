@@ -1,0 +1,21 @@
+$ uv run pytest tests/e2e -v -p no:cacheprovider --evidence-dir ../docs/evidence/phase1
+# cwd: backend
+# started (UTC): 2026-12-08T07:09:15Z
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- D:\Admin_Centre\backend\.venv\Scripts\python.exe
+rootdir: D:\Admin_Centre\backend
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collecting ... collected 5 items
+
+tests/e2e/test_stack.py::test_assistant_request_produces_a_complete_genuine_trace PASSED [ 20%]
+tests/e2e/test_stack.py::test_readiness_through_nginx_reports_every_check_ok PASSED [ 40%]
+tests/e2e/test_stack.py::test_markers_never_reach_responses_logs_or_stored_traces PASSED [ 60%]
+tests/e2e/test_stack.py::test_published_ports_bind_to_loopback_and_containers_run_as_non_root PASSED [ 80%]
+tests/e2e/test_stack.py::test_nginx_serves_the_ui_with_security_headers PASSED [100%]
+
+============================= 5 passed in 19.49s ==============================
+
+# exit code: 0
