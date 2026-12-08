@@ -173,4 +173,4 @@ If the schedule slips, cut in this order:
 | B7 | No admin authentication in Phase 1 | Accepted risk | None (no admin endpoints until P2) | Engineering | Delivered in P2 |
 | B8 | Jaeger API v3 search parameter names not yet verified | Risk | Phase 4 | Engineering | First step of 4.1 |
 | B9 | `kimi-k2.6:cloud` remains installed on the host | Risk, mitigated by ADR-008 | None | Workstation owner | Consider `ollama rm kimi-k2.6:cloud` |
-| B10 | No git remote; pushing and pull requests need a remote and explicit approval | Process | Pull-request review | Project owner | Decide on hosting when ready |
+| B10 | The repository is public on GitHub, so every commit is published | Process | None | Everyone committing | Keep secrets and real data out; run a secret scan before every push |

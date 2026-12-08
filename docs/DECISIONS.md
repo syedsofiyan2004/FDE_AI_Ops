@@ -18,6 +18,7 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | 8 Dec 2026 | Documentation first. Implementation waits for review of these documents. | Project owner |
 | 8 Dec 2026 | Keep the partial backend code already written as an unreviewed spike, to be checked against the approved ADRs before use. | Project owner |
 | 8 Dec 2026 | Five documents in `docs/`; `AGENTS.md` and `README.md` at the repository root. | Project owner |
+| 8 Dec 2026 | Publish the repository publicly at `github.com/syedsofiyan2004/FDE_AI_Ops`; data classification becomes Public (synthetic data only). | Project owner |
 
 ## ADR index
 

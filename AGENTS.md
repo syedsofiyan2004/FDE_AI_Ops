@@ -19,7 +19,7 @@
 | Approved data region(s) | Local developer workstation only. No cloud regions. |
 | AI use status | Permitted |
 | AI disclosure in PRs | `ai_disclosure: required` (assumption; confirm with the delivery lead) |
-| Data classification | Internal; synthetic data only |
+| Data classification | Public; synthetic data only. The repository is public on GitHub (project owner decision, 8 December 2026), so nothing confidential may ever be committed. |
 | Regulatory regimes | None, because only synthetic data is used. Introducing any real employee or customer data requires a privacy review (for example DPDPA or GDPR) first. |
 | Minfy delivery lead | **TODO (delivery lead)** |
 | Client security contact | Minfy IT Security (internal project) |
