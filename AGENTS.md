@@ -4,7 +4,7 @@
 
 ## Current status
 
-**Phase 0 gate passed with amendments (8 December 2026). Phases 1 and 2 were technically accepted for progression, subject to outstanding governance approvals. Phase 3 passed its technical checks and awaits gate review; see the [Phase 3 report](docs/evidence/phase3/REPORT.md).** Implementation is gated: do not start a phase in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) until the previous phase's exit gate has passed.
+**Phase 0 gate passed with amendments (8 December 2026). Phases 1 to 3 were technically accepted for progression, subject to outstanding governance approvals. Phase 4 passed its technical checks and awaits gate review; see the [Phase 4 report](docs/evidence/phase4/REPORT.md).** Implementation is gated: do not start a phase in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) until the previous phase's exit gate has passed.
 
 ## Engagement profile
 

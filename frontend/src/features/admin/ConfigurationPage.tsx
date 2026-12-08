@@ -159,7 +159,8 @@ function RestoreSettings({ version, active, close, saved }: {
 
 export function ConfigurationPage({ canWrite }: { canWrite: boolean }) {
   const { remote, retry, setRemote } = useRemote(adminApi.runtimeHistory);
-  const [selection, select] = useState<number | null>(null);
+  const [selection, select] = useState<number | null>(
+    () => Number(new URLSearchParams(window.location.search).get("version")) || null);
   const [editing, edit] = useState(false);
   const [restoring, restore] = useState<RuntimeVersion | null>(null);
   const [notice, setNotice] = useState("");

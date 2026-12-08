@@ -31,6 +31,9 @@ from app.modules.prompts.admin_service import PromptAdminService
 from app.modules.prompts.resolver import PromptResolver
 from app.modules.runtime_config.router import router as runtime_config_router
 from app.modules.runtime_config.service import RuntimeConfiguration
+from app.modules.trace_query.client import JaegerQueryClient
+from app.modules.trace_query.router import router as trace_router
+from app.modules.trace_query.service import TraceExplorer
 
 
 def _configure_logging() -> None:
@@ -59,6 +62,11 @@ def create_app(
             trust_env=False,
         )
         HTTPXClientInstrumentor.instrument_client(http, tracer_provider=tracer_provider)
+        jaeger_http = httpx.AsyncClient(
+            base_url=settings.jaeger_query_url_str,
+            trust_env=False,
+            timeout=settings.jaeger_query_timeout_seconds,
+        )
         session_factory = create_session_factory(db_engine)
         ollama = OllamaChatBackend(http)
         prompts = PromptResolver(session_factory, tracer_provider=tracer_provider)
@@ -78,10 +86,12 @@ def create_app(
             identity=IdentityService(session_factory),
             prompt_admin=PromptAdminService(session_factory),
             runtime_config=configuration,
+            traces=TraceExplorer(JaegerQueryClient(jaeger_http), settings.otel_service_name),
         )
         try:
             yield
         finally:
+            await jaeger_http.aclose()
             await http.aclose()
             db_instrumentor.uninstrument()
             await db_engine.dispose()
@@ -105,6 +115,7 @@ def create_app(
     app.include_router(audit_router, prefix="/api/v1/admin/audit-events")
     app.include_router(runtime_config_router, prefix="/api/v1/admin")
     app.include_router(playground_router, prefix="/api/v1/admin")
+    app.include_router(trace_router, prefix="/api/v1/admin")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,

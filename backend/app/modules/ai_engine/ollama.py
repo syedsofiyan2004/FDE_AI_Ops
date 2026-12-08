@@ -12,6 +12,7 @@ import httpx
 from opentelemetry.util.types import AttributeValue
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.core import semconv
 from app.core.errors import (
     LLMContractError,
     LLMTimeoutError,
@@ -229,9 +230,9 @@ class OllamaChatBackend:
 
 def _timing_attributes(body: OllamaChatResponse) -> dict[str, AttributeValue]:
     durations = {
-        "ollama.total_duration_ms": body.total_duration,
-        "ollama.load_duration_ms": body.load_duration,
-        "ollama.prompt_eval_duration_ms": body.prompt_eval_duration,
-        "ollama.eval_duration_ms": body.eval_duration,
+        semconv.OLLAMA_TOTAL_DURATION_MS: body.total_duration,
+        semconv.OLLAMA_LOAD_DURATION_MS: body.load_duration,
+        semconv.OLLAMA_PROMPT_EVAL_DURATION_MS: body.prompt_eval_duration,
+        semconv.OLLAMA_EVAL_DURATION_MS: body.eval_duration,
     }
     return {name: round(ns / NS_PER_MS, 3) for name, ns in durations.items() if ns is not None}

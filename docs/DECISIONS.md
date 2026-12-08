@@ -22,6 +22,7 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | 8 Dec 2026 | Review: the local-first modular monolith is accepted for this training MVP; keep the stack; no AWS or other cloud infrastructure. | Project owner |
 | 8 Dec 2026 | Review amendments: content capture disabled for the whole MVP; stronger local-model guard with no stale cached verification; Ollama connectivity validated from inside the API container first; errors and exception telemetry must not expose input or raw upstream content; minimal playground stays in scope; granular backend permissions with simple role bundles; cut line reconciled with mandatory security and acceptance criteria; unconfirmed requirements and governance fields treated as assumptions or outstanding approvals. | Project owner |
 | 8 Dec 2026 | Phase 1 technical implementation accepted for progression on merged `main`. Tasks 2.1–2.6 authorised with the documented role bundles. Governance approvals remain outstanding; stop at the Phase 2 gate. | Project owner |
+| 8 Dec 2026 | Phase 3 technical implementation accepted for progression, subject to the documented governance approvals. Tasks 4.1–4.3 authorised as a customer-facing Trace Explorer on genuine Jaeger API v3 data, with filters for time range, status, latency, execution source, prompt version and configuration version; links to prompt and configuration history; a synthetic demonstration workload; no AWS, RAG or unrelated ITSM features. Stop at the Phase 4 gate; no push without approval. | Project owner |
 
 ## ADR index
 
@@ -44,12 +45,13 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | [ADR-015](#adr-015-migrations-run-in-a-one-shot-compose-service) | Migrations run in a one-shot Compose service | Proposed (implementation authorised) |
 | [ADR-016](#adr-016-localhost-only-ports-api-on-8001) | Localhost-only ports; API on 8001 | Proposed (implementation authorised) |
 | [ADR-017](#adr-017-postgresql-187) | PostgreSQL 18.7 | Proposed (implementation authorised) |
-| [ADR-018](#adr-018-trace-investigation-through-the-backend-not-an-embedded-jaeger-ui) | Trace investigation through the backend, not an embedded Jaeger UI | Proposed |
+| [ADR-018](#adr-018-trace-investigation-through-the-backend-not-an-embedded-jaeger-ui) | Trace investigation through the backend, not an embedded Jaeger UI | Proposed; read auditing superseded by ADR-024 |
 | [ADR-019](#adr-019-one-deployment-per-customer) | One deployment per customer | Proposed, assumption |
 | [ADR-020](#adr-020-local-admin-accounts-with-argon2id-and-server-side-sessions) | Local admin accounts with Argon2id and server-side sessions | Proposed, assumption |
 | [ADR-021](#adr-021-safe-errors-and-exception-telemetry) | Safe errors and exception telemetry | Accepted (directed in review) |
 | [ADR-022](#adr-022-granular-permissions-assigned-through-role-bundles) | Granular permissions assigned through role bundles | Accepted; bundle contents confirmed for Phase 2 |
 | [ADR-023](#adr-023-phase-2-local-admin-security) | Phase 2 local admin security | Implemented for the local training MVP |
+| [ADR-024](#adr-024-bounded-metadata-only-trace-explorer) | Bounded, metadata-only Trace Explorer | Implemented for the local training MVP (Phase 4) |
 
 ---
 
@@ -108,6 +110,8 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
   - **Ollama errors:** an unknown model returns HTTP 404 with body `{"error": "model '<name>' not found"}`.
   - **Ollama `GET /api/tags`** returns `models[]`, each with `name`, `model` and `details`; cloud models also carry `remote_model` and `remote_host`.
   - **Jaeger 2.23.0 API v3** routes `GET /api/v3/traces/{trace_id}`, `GET /api/v3/traces`, `GET /api/v3/services` and `GET /api/v3/operations`, confirmed in `http_gateway.go`. Trace responses are wrapped as `{"result": {"resourceSpans": [...]}}`, confirmed in the `GetTrace.json` snapshot.
+  - **Jaeger 2.23.0 search parameters** (verified in Phase 4 against `query_parser.go` and the running container): `query.serviceName` is required (missing: HTTP 501); `query.startTimeMin` and `query.startTimeMax` are required RFC 3339 times (missing: 400); optional `query.operationName`, `query.durationMin` and `query.durationMax` (Go durations such as `1500000us`), `query.searchDepth` (1 to 10,000; 10,001 returns 400) and `query.attributes` (a JSON object of string values). An empty result is HTTP 404 `{"error": {"httpCode": 404, "message": "No traces found"}}`, and so is an unknown trace ID. Integer attributes match their decimal string, `error=true` matches traces with an error span, and array attributes come back as JSON strings (for example `gen_ai.response.finish_reasons` is `'["stop"]'`). The duration filter is satisfied by any span in the trace, so it is a superset filter. Details are in [ARCHITECTURE.md section 7.7](ARCHITECTURE.md#77-jaeger-api-v3-contract-used-by-trace-investigation-p4).
+- **Phase 4 implementation:** Jaeger responses that break the contract become `trace_store_invalid_response` (HTTP 502) rather than reusing the model error code; connection failures, timeouts and Jaeger 5xx responses become `trace_store_unavailable` (HTTP 503). Neither carries Jaeger's response body. Live contract tests cover every parameter rule listed above.
 - **Consequences:** Upstream changes surface as clear errors and failing contract tests.
 - **Requirements:** FR-ENG-07, FR-TRC-04.
 
@@ -117,6 +121,7 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 - **Context:** Traces must be genuine and useful for investigation **[C]**, but employee messages may contain personal data (risk R4). The project owner decided that content capture stays disabled for the whole MVP **[C]**. In `opentelemetry-semantic-conventions` 0.67b1, `gen_ai.provider.name` replaces the deprecated `gen_ai.system`, and `ollama` is not one of the well-known provider values **[V]**.
 - **Decision:** The engine creates a CLIENT span named `chat {model}` with `gen_ai.*` attributes (operation, provider `ollama`, request and response model, temperature, max tokens, finish reasons, token usage) plus `server.*`, `aiops.*` and measured `ollama.*` durations. The content attributes `gen_ai.system_instructions`, `gen_ai.input.messages` and `gen_ai.output.messages` are **not implemented** in the MVP: no code path sets them and no setting enables them. All attribute names live in one module.
 - **Alternatives:** An opt-in content-capture switch (the original proposal) was removed in review. Third-party LLM auto-instrumentation libraries were rejected: an extra dependency, less control over attributes, and some capture content by default.
+- **Phase 4 implementation:** The four measured `ollama.*` duration attribute names moved into the central semantic-conventions module so that the Trace Explorer reads exactly the names the engine writes.
 - **Consequences:** Analysts see metadata, timings and token counts, never text. Reintroducing content capture after the MVP needs a new ADR with a privacy review. The GenAI conventions are still incubating, so attribute names may change on upgrade; keeping them in one module limits the impact.
 - **Requirements:** FR-ENG-04, NFR-OBS-02, NFR-OBS-03.
 
@@ -219,6 +224,7 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 - **Decision:** In P4 the `trace_query` module calls Jaeger API v3, validates responses (ADR-006) and returns trimmed models. The admin UI renders search results and the span tree with shadcn/ui components. Every call goes through the API's authentication, permission checks and audit.
 - **Alternatives:** Embedding the Jaeger UI in an iframe was rejected: no roles or audit, an inconsistent experience, and the Jaeger port would have to be exposed to admins. Reading Badger files directly was rejected as unsupported.
 - **Consequences:** More UI work in P4. Only genuine Jaeger data appears; when Jaeger is down the UI says so (FR-TRC-04).
+- **Superseded in part:** ADR-024 replaces "and audit" for read-only trace queries, and cuts the optional "open in Jaeger" link.
 - **Requirements:** FR-TRC-01 to FR-TRC-06.
 
 ## ADR-019: One deployment per customer
@@ -289,6 +295,57 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 - **Consequences:** Operators supply an independent runtime database password and create the
   first local administrator through the CLI. This remains a loopback-only single-machine system.
 
+## ADR-024: Bounded, metadata-only Trace Explorer
+
+- **Status:** Implemented for the local training MVP (Phase 4). Supersedes ADR-018 in part.
+- **Context:** Phase 4 asks for a customer-facing Trace Explorer built on genuine Jaeger API v3
+  data, with backend authorization, bounded queries and metadata-only output **[C]**. Jaeger has
+  no authentication, and its UI shows every attribute that any instrumentation library records.
+  ADR-018 said every trace call would be audited, but FR-AUD-01 covers changes and sign-ins only.
+- **Decision:**
+  1. **Authorization:** both endpoints require `traces:read` (Support analyst, Prompt manager and
+     Administrator). The UI links to prompt or configuration history only when the user also holds
+     `prompts:read` or `config:read`.
+  2. **Reads are not audited.** Trace queries change nothing, so they do not write
+     `audit_events`. Each query still produces the API's own server span (route template only,
+     without the query string). This supersedes "and audit" in ADR-018 for read-only calls.
+  3. **Bounded queries:** the time window is at most 7 days (the Badger retention) and defaults
+     to the last hour; at most 50 results are returned. Jaeger examines `limit` traces, or at most
+     200 when the backend must filter further (successful outcome or a latency bound). A trace
+     detail shows at most 1,000 spans. A Jaeger response is capped at 32 MiB. The query client uses
+     its own timeout, ignores proxy variables, is not instrumented, and accepts only a
+     `JAEGER_QUERY_URL` on an allow-listed local host.
+  4. **Search semantics:** searches use operation `ai_engine.execute`, so only executions match.
+     Source, prompt key, prompt version, configuration version and failed outcome are passed to
+     Jaeger as attribute filters. Every filter is checked again on the analysed trace, because
+     Jaeger's duration filter matches any span and it has no "not error" filter. Latency is the
+     engine span's duration.
+  5. **Metadata only:** the API returns analysed models, never Jaeger's raw format. Attributes pass
+     through an allowlist (`aiops.*` execution metadata, `gen_ai.*` request, response and usage
+     fields, measured `ollama.*` timings, `server.*`, `error.type`, HTTP method, route and status,
+     and `db.system`). Outgoing URLs are reduced to their path. Span names and values must match
+     safe patterns. Message content, prompt text, SQL statements, full URLs and query strings are
+     never returned, even if a library records them.
+  6. **Explanations:** the API derives findings from genuine spans: the deepest failed operation,
+     the largest self time, measured generation statistics, cold model loads, and partial or
+     recently arrived traces. Any value Jaeger lacks is shown as "not reported", never estimated.
+  7. **States:** an unknown or expired trace returns 404 `trace_not_found`, with a message saying it
+     may still be arriving or be older than the 7-day retention. A trace with missing parents or
+     truncated spans is marked partial, and one less than two minutes old is marked "still
+     arriving". When Jaeger is unreachable the API returns 503 `trace_store_unavailable`, and the
+     UI shows that state with no data.
+  8. **No "open in Jaeger" link (FR-TRC-06, Could, cut):** the Jaeger UI has no authentication
+     and shows unfiltered attributes, so a link would bypass both the permission check and the
+     allowlist. This follows cut-line item 2 in the implementation plan.
+- **Alternatives:** Proxying Jaeger's JSON straight to the browser was rejected because it would
+  expose unfiltered attributes and Jaeger's internal format. Auditing every read was rejected for
+  now as noise in an append-only table; it can be added if a customer requires access logging.
+- **Consequences:** Analysts get plain-language explanations without needing Jaeger knowledge.
+  Searches that need backend filtering can miss matches beyond the 200 traces examined, and the
+  UI says so when this may have happened. New attributes stay hidden until they are added to
+  the allowlist.
+- **Requirements:** FR-TRC-01 to FR-TRC-05 and FR-TRC-07 to FR-TRC-10; AC-TRC.
+
 ---
 
 ## Dependency and licence register
@@ -296,6 +353,8 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 All versions were checked against the public registries on 8 December 2026 **[V]**. Copyleft or unknown licences are flagged. In P1 the full transitive dependency trees of `uv.lock` and `package-lock.json` must be scanned and any flagged licence added below before merge (NFR-SEC-06).
 
 **P1 transitive scan (8 December 2026).** Python runtime: 51 distributions read from package metadata inside the `api` image. npm: 356 packages read from `package-lock.json`. Both were produced by `backend/scripts/licence_report.py`; the output is in `docs/evidence/phase1/`. No GPL, AGPL, LGPL, SSPL or unknown licences. Items flagged for review are listed under "Rejected or flagged".
+
+**Phase 4 (8 December 2026).** No dependency was added or upgraded. The Trace Explorer uses the existing `httpx`, Pydantic and React components. The licence scan was repeated in `docs/evidence/phase4/`.
 
 ### Backend runtime (Python 3.12)
 

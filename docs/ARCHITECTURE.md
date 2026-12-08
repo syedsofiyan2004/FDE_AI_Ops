@@ -10,7 +10,7 @@
 
 AI Operations Hub is a **modular monolith** (ADR-001): one FastAPI service, one React single-page app, one PostgreSQL database, Jaeger v2 for traces, and Ollama for local inference. Everything runs on one machine with Docker Compose, except Ollama, which runs natively on the host (ADR-002).
 
-Both user experiences, the employee assistant and the admin portal, call the same **ExecutionEngine** inside the API (FR-ENG-01). The admin portal never talks to the model or to Jaeger directly from the browser; it goes through the API so that authentication, roles and audit apply (ADR-018).
+Both user experiences, the employee assistant and the admin portal, call the same **ExecutionEngine** inside the API (FR-ENG-01). The admin portal never talks to the model or to Jaeger directly from the browser; it goes through the API so that authentication and permission checks apply, and every change is audited (ADR-018, ADR-024).
 
 ## 2. System context
 
@@ -276,8 +276,8 @@ The `ollama.*` durations come from Ollama's own response fields (`total_duration
 
 The trace ID is the native OpenTelemetry trace identifier shared by all spans in one execution.
 Assistant and playground responses, including API errors, expose the 32-character ID as the
-**reference ID**. In P4 the analyst pastes it into the trace investigation page, which fetches it
-from Jaeger (FR-TRC-01).
+**reference ID**. An analyst pastes it into the Trace Explorer (`/admin/traces`), which fetches the
+trace from Jaeger through the API (FR-TRC-01). Playground results link straight to their trace.
 
 ### 7.6 Jaeger configuration
 
@@ -289,15 +289,41 @@ Based on the upstream `cmd/jaeger/config-badger.yaml` for v2.23.0:
 
 ### 7.7 Jaeger API v3 contract used by trace investigation (P4)
 
-Verified against the v2.23.0 source and its response snapshot:
+Verified against the v2.23.0 source (`http_gateway.go`, `query_parser.go`), its response snapshot
+and the running container. Live contract tests pin these rules
+(`backend/tests/integration/test_traces_live.py`).
 
 | Route | Use |
 |---|---|
-| `GET /api/v3/traces/{trace_id}` | Trace detail. The response is OTLP JSON wrapped as `{"result": {"resourceSpans": [...]}}`; trace and span IDs are hex strings. |
-| `GET /api/v3/traces` | Search by service, operation, attributes, time range and duration. |
-| `GET /api/v3/services`, `GET /api/v3/operations` | Populate search filters. |
+| `GET /api/v3/traces/{trace_id}` | Trace detail. The response is OTLP JSON wrapped as `{"result": {"resourceSpans": [...]}}`; trace and span IDs are hex strings. An unknown ID returns 404. |
+| `GET /api/v3/traces` | Search. Every matching trace is returned complete, with all its spans. |
 
-The API's `trace_query` module validates these responses with Pydantic models (ADR-006) before anything reaches the UI.
+| Search parameter | Rule |
+|---|---|
+| `query.serviceName` | Required; missing returns 501 |
+| `query.startTimeMin`, `query.startTimeMax` | Required RFC 3339 times; missing returns 400 |
+| `query.operationName` | Optional; the explorer always sends `ai_engine.execute` |
+| `query.searchDepth` | Maximum number of traces, 1 to 10,000; 10,001 returns 400 |
+| `query.durationMin`, `query.durationMax` | Go durations such as `1500000us`; matched by any span in the trace |
+| `query.attributes` | JSON object of string values; integers match their decimal string; `error=true` matches traces with an error span |
+
+An empty search returns 404 `{"error": {"httpCode": 404, "message": "No traces found"}}`; the client
+treats that as no results. Array attributes come back as JSON strings, for example
+`gen_ai.response.finish_reasons` is `'["stop"]'`.
+
+**How the Trace Explorer uses it (ADR-024).**
+
+- `client.py` is the only code that calls Jaeger. It validates responses with Pydantic (ADR-006),
+  caps a response at 32 MiB, and turns failures into `trace_store_unavailable` (503) or
+  `trace_store_invalid_response` (502), without Jaeger's response body.
+- `analysis.py` groups spans by trace and builds the tree. It truncates at 1,000 spans and treats
+  orphans and cycles as partial. It derives a summary (source, outcome, error code, prompt and
+  configuration versions, model, engine latency) and the findings: the failure root cause, the
+  largest self time, generation statistics and cold starts. Only allow-listed attributes leave
+  this module.
+- `service.py` applies the bounds (7-day window, 1-hour default, 50 results, 200 traces examined)
+  and pushes the filters Jaeger supports. It re-checks every filter on the summary, because the
+  duration filter is a superset filter and Jaeger has no "not error" filter.
 
 ## 8. Security architecture
 
@@ -332,7 +358,7 @@ flowchart LR
 | B1 browser to API | Employee questions, admin actions | Ports bound to `127.0.0.1`; strict input validation; size limits; safe error envelope; security headers; sessions, roles and CSRF protection from P2 |
 | B2 API to PostgreSQL | Prompts, config, audit, sessions | API gets only the `aiops_runtime` credential; bound parameters and explicit grants; `audit_events` allows `SELECT` and `INSERT` only (ADR-023) |
 | B3 API to Ollama | System prompt, conversation, replies | Local-model guard on every request (ADR-008): allow-listed local host, no cloud-style names, `/api/tags` check without caching, reply model must match; bounded timeout; response contract validation; no tools or actions given to the model |
-| B4 API to Jaeger | Span metadata; trace queries | No message content and no exception messages on spans (ADR-007, ADR-021); Jaeger ports bound to `127.0.0.1`; the admin trace view goes through the API with permission checks (P4) |
+| B4 API to Jaeger | Span metadata; trace queries | No message content and no exception messages on spans (ADR-007, ADR-021); Jaeger ports bound to `127.0.0.1`. Trace queries go only through the API, with `traces:read`, a query URL restricted to allow-listed local hosts, bounded windows and result counts, a response size cap, contract validation, and an attribute allowlist on everything returned (ADR-024) |
 
 ### 8.2 Threats (STRIDE summary)
 
@@ -341,7 +367,8 @@ flowchart LR
 | Spoofing | Someone uses the admin portal as another person | No admin endpoints exist in P1. From P2: authentication, Argon2id hashes, server-side sessions, sign-in rate limiting | P2 |
 | Tampering | Unauthorised prompt or configuration change | Role checks on every write; immutable versions; database constraints; audit events | P2, P3 |
 | Repudiation | An admin denies making a change | Append-only audit events with actor and trace ID | P2 |
-| Information disclosure | Personal data in traces, logs or errors; employee prompts sent to a cloud model; Jaeger readable on the network | Content never captured; errors, logs and spans carry codes only (ADR-021); local-model guard on every request; localhost-only ports | P1 |
+| Information disclosure | Personal data in traces, logs or errors; employee prompts sent to a cloud model; Jaeger readable on the network; the Trace Explorer revealing raw library attributes | Content never captured; errors, logs and spans carry codes only (ADR-021); local-model guard on every request; localhost-only ports; the Trace Explorer returns allow-listed metadata only and offers no link to the unauthenticated Jaeger UI (ADR-024) | P1, P4 |
+| Denial of service (trace queries) | Very wide or deep searches overload Jaeger or the API | 7-day window, 50 results, 200 traces examined, 1,000 spans, 32 MiB response cap and a query timeout | P4 |
 | Denial of service | Very long inputs or many requests exhaust the CPU | Input length caps; output-token cap; Ollama timeout; request rate limiting in P5 | P1, P5 |
 | Elevation of privilege | Prompt injection tries to make the assistant act on systems; container escape | The model receives no tools, application credentials or privileged APIs; non-root containers; plain-text replies. The code-owned guidance is not an authorization boundary. | P1, P3 |
 
@@ -355,7 +382,7 @@ flowchart LR
 
 | Layer | Where it lives | Who changes it | Examples | Takes effect |
 |---|---|---|---|---|
-| Bootstrap | Environment variables, from the git-ignored `.env` | Platform operator | `POSTGRES_*`, `OLLAMA_BASE_URL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `CORS_ALLOWED_ORIGINS`, `ASSISTANT_PROMPT_KEY` | Restart |
+| Bootstrap | Environment variables, from the git-ignored `.env` | Platform operator | `POSTGRES_*`, `OLLAMA_BASE_URL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `CORS_ALLOWED_ORIGINS`, `ASSISTANT_PROMPT_KEY`, `JAEGER_QUERY_URL`, `JAEGER_ALLOWED_HOSTS`, `JAEGER_QUERY_TIMEOUT_SECONDS` | Restart |
 | Runtime | P1: environment variables. P3: the `runtime_config_versions` table | P1: operator. P3: IT admin with `config:write` | Model, temperature, output-token limit, timeout, keep-alive | P1: restart. P3: next request |
 
 In P3 the environment values become the seed for runtime configuration version 1; after that the database is the source of truth (ADR-010). Bootstrap settings never move into the database because the API needs them before it can reach the database.
@@ -438,11 +465,22 @@ Validation errors add `details`, a list of `{loc, type, msg}` entries without th
 Configuration mutations require `expected_version` and `change_note`; a stale version gets 409.
 Request bodies reject unknown fields, including any bootstrap settings or content capture.
 
-### 10.4 Planned (summary)
+### 10.4 Trace Explorer (Phase 4)
+
+| Method and path (under `/api/v1`) | Purpose | Security |
+|---|---|---|
+| `GET /admin/traces` | Search executions, newest first. Query: `start`, `end` (RFC 3339; default the last hour; at most 7 days), `outcome` (`failed` or `succeeded`), `source` (`employee_assistant` or `admin_playground`), `min_duration_ms`, `max_duration_ms`, `prompt_key`, `prompt_version`, `config_version`, `limit` (1 to 50, default 20). Returns the items, the window, the number of traces examined and whether more may match. | `traces:read` |
+| `GET /admin/traces/{trace_id}` | Analysed trace: summary, execution metadata (prompt and configuration versions and settings, timings, usage), findings, completeness, and ordered spans with depth, timing, self time, category, status, error code and allow-listed attributes | `traces:read`; 32 hexadecimal characters |
+
+Unknown query fields and invalid values are rejected with 422 before Jaeger is called. Errors:
+`trace_not_found` (404; unknown, still arriving or older than retention), `invalid_trace_search`
+(422), `trace_store_unavailable` (503) and `trace_store_invalid_response` (502). Reads are not
+written to the audit log (ADR-024).
+
+### 10.5 Planned (summary)
 
 | Phase | Endpoints |
 |---|---|
-| P4 | `GET /api/v1/admin/traces`, `GET /api/v1/admin/traces/{trace_id}` |
 | P5 | Add filters and the audit history UI for `GET /api/v1/admin/audit-events` |
 
 ## 11. Repository layout (target)
@@ -463,7 +501,7 @@ Request bodies reject unknown fields, including any bootstrap settings or conten
 │   ├── app/
 │   │   ├── core/              config, telemetry, errors
 │   │   ├── db/                declarative base, sessions
-│   │   └── modules/           ai_engine, prompts, assistant, health (P1); iam, audit, runtime_config, trace_query (later)
+│   │   └── modules/           ai_engine, prompts, assistant, health (P1); iam, audit (P2); runtime_config (P3); trace_query (P4)
 │   └── tests/                 unit/, integration/, e2e/
 └── frontend/
     ├── package.json  package-lock.json  vite.config.ts  Dockerfile  nginx.conf

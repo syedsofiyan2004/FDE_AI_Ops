@@ -10,6 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.core.config import Settings
 from app.db.session import create_db_engine, create_session_factory
+from app.modules.iam.models import SignInWindow, User, UserRoleBundle, UserSession
+from app.modules.iam.service import IdentityService
 from app.modules.prompts.models import Prompt, PromptVersion
 from app.modules.runtime_config.models import RuntimeConfigVersion
 from app.modules.runtime_config.service import seed_runtime_config
@@ -55,6 +57,15 @@ async def session_factory(
         yield create_session_factory(engine)
     finally:
         await engine.dispose()
+
+
+@pytest.fixture
+async def identities(session_factory: async_sessionmaker[AsyncSession]) -> IdentityService:
+    """Start each test with no accounts, sessions or sign-in throttling windows."""
+    async with session_factory.begin() as session:
+        for table in (SignInWindow, UserSession, UserRoleBundle, User):
+            await session.execute(delete(table))
+    return IdentityService(session_factory)
 
 
 @pytest.fixture

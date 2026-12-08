@@ -81,11 +81,15 @@ Where a capability is confirmed but its details are not, the row says so, for ex
 | ID | Requirement | Source | Phase | Priority |
 |---|---|---|---|---|
 | FR-TRC-01 | Analysts can look up a trace by the reference ID an employee provides. | [D] from FR-AST-05 | P4 | M |
-| FR-TRC-02 | Analysts can search the API service's traces by time range, outcome (error or OK), minimum duration, prompt key and prompt version. | [C] capability; [A] filters | P4 | M |
-| FR-TRC-03 | Trace detail shows the span tree with timings, status, errors and the `gen_ai.*` and `aiops.*` attributes. | [C] capability; [D] contents | P4 | M |
+| FR-TRC-02 | Analysts can search executions by time range, outcome (failed or succeeded), minimum and maximum latency, execution source (employee assistant or admin playground), prompt key, prompt version and configuration version. Results show the source of every execution. | [C] capability and filters (Phase 4 brief) | P4 | M |
+| FR-TRC-03 | Trace detail shows the span tree and a timing waterfall with status, errors and the safe `gen_ai.*` and `aiops.*` attributes, including the exact prompt and configuration versions used. | [C] capability; [D] contents | P4 | M |
 | FR-TRC-04 | Trace data comes only from Jaeger through its API v3. If Jaeger is unavailable, the UI says so and shows no data. | [C] (no fake telemetry) | P4 | M |
-| FR-TRC-05 | A trace links to the prompt version that served it. | [A] | P4 | S |
-| FR-TRC-06 | A trace can be opened in the Jaeger UI for deeper analysis. | [A] | P4 | C |
+| FR-TRC-05 | A trace links to the history of the prompt version and the configuration version that served it. | [C] (Phase 4 brief) | P4 | M |
+| FR-TRC-06 | A trace can be opened in the Jaeger UI for deeper analysis. **Cut in P4** (ADR-024): the Jaeger UI has no authentication and shows unfiltered attributes. | [A] | P4 | C |
+| FR-TRC-07 | Trace detail explains in plain language what happened: the failed operation and its error, the latency bottleneck, model errors, and measured generation statistics, without needing knowledge of Jaeger's data format. | [C] (Phase 4 brief) | P4 | M |
+| FR-TRC-08 | Partial traces, traces still arriving, unknown or expired traces, empty results and an unavailable Jaeger are each reported distinctly. | [C] (Phase 4 brief) | P4 | M |
+| FR-TRC-09 | Searches are bounded: at most a 7-day window, 50 results and 200 traces examined; trace detail shows at most 1,000 spans. Invalid filters are rejected before Jaeger is called. | [C] bounded queries (Phase 4 brief) | P4 | M |
+| FR-TRC-10 | Trace responses contain only allow-listed metadata. Message content, prompt text, credentials, SQL statements and full URLs are never returned. | [C] metadata-only telemetry (Phase 4 brief) | P4 | M |
 
 ### 1.6 Audit history (FR-AUD)
 
@@ -179,7 +183,7 @@ The slice is accepted only when every criterion below passes against the running
 |---|---|---|
 | AC-CFG | A config admin changes the temperature and output limit; the next request's chat span shows the new values. Selecting a remote or missing model is rejected. A restore returns the previous values. Each change is audited with before and after values. | FR-CFG-01 to FR-CFG-07 |
 | AC-PLY | A prompt manager runs a draft version in the playground; the reply shows that version, and its trace carries `aiops.channel = admin_playground` and the draft's version number. A user without `playground:run` gets 403. Nothing is stored. | FR-ENG-09 |
-| AC-TRC | An analyst enters an employee's reference ID and sees the matching genuine trace tree. A search for errors in the last hour returns only failed traces. With Jaeger stopped, the page shows an "unavailable" state and no data. | FR-TRC-01 to FR-TRC-06 |
+| AC-TRC | An analyst (Support analyst bundle) enters the reference ID of a genuine employee failure and sees the matching trace: the failed operation and its explanation, the timing waterfall, safe metadata, and the exact prompt and configuration versions with working links to their history. A successful trace shows its latency bottleneck. A search for failures returns only failed executions; a source filter returns only playground executions; filters for prompt version, configuration version and latency return exact sets on live Jaeger. An auditor without `traces:read` gets 403. No trace response contains the test's marker text. When the API cannot reach Jaeger, the page shows an "unavailable" state and no data. Unknown, partial and empty results are each reported distinctly. | FR-TRC-01 to FR-TRC-05, FR-TRC-07 to FR-TRC-10 |
 | AC-AUD | An auditor (read-only) filters audit events by actor and date. Any attempt to change audit rows through the application's database role fails. | FR-AUD-01 to FR-AUD-04 |
 
 Every requirement with priority **M** and every acceptance criterion above is mandatory for the submission. Only items with priority S or C that no acceptance criterion depends on can be cut (see [IMPLEMENTATION_PLAN.md section 5](IMPLEMENTATION_PLAN.md#5-cut-line)).

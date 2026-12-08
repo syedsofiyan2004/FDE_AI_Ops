@@ -9,6 +9,7 @@ from app.modules.ai_engine.ollama import OllamaChatBackend
 from app.modules.iam.service import IdentityService
 from app.modules.prompts.admin_service import PromptAdminService
 from app.modules.runtime_config.service import RuntimeConfiguration
+from app.modules.trace_query.service import TraceExplorer
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,6 +24,7 @@ class AppServices:
     identity: IdentityService
     prompt_admin: PromptAdminService
     runtime_config: RuntimeConfiguration
+    traces: TraceExplorer
 
 
 def get_services(request: Request) -> AppServices:

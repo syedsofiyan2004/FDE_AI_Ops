@@ -1,4 +1,4 @@
-import { FlaskConical, Play } from "lucide-react";
+import { Activity, FlaskConical, Play } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -7,10 +7,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { adminApi, type PlaygroundResult, type Version } from "@/features/admin/api";
 import { RuntimeSettingsSummary } from "@/features/admin/RuntimeSettingsSummary";
+import { tracePath } from "@/features/admin/trace-format";
 import { Loading, PageHeader, Problem, selectClass } from "@/features/admin/ui";
 import { useRemote } from "@/features/admin/use-remote";
 
-function RunResult({ result }: { result: PlaygroundResult }) {
+function RunResult({ result, canInspectTraces }: { result: PlaygroundResult; canInspectTraces: boolean }) {
   const { prompt, configuration, usage } = result;
   return (
     <Card>
@@ -28,12 +29,19 @@ function RunResult({ result }: { result: PlaygroundResult }) {
           <div className="flex flex-wrap gap-x-2"><dt className="text-muted-foreground">Execution source</dt><dd>Admin playground</dd></div>
           <div><dt className="text-muted-foreground">Reference ID</dt><dd><code className="text-xs break-all">{result.trace_id}</code></dd></div>
         </dl>
+        {canInspectTraces && (
+          <Button variant="outline" size="sm" asChild>
+            <a href={tracePath(result.trace_id)}><Activity aria-hidden="true" /> Open trace</a>
+          </Button>
+        )}
       </CardContent>
     </Card>
   );
 }
 
-function Runner({ promptKey, versions }: { promptKey: string; versions: Version[] }) {
+function Runner({ promptKey, versions, canInspectTraces }: {
+  promptKey: string; versions: Version[]; canInspectTraces: boolean;
+}) {
   const [version, select] = useState(versions.find((entry) => entry.status === "active")?.version ?? versions[0]?.version);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,20 +86,20 @@ function Runner({ promptKey, versions }: { promptKey: string; versions: Version[
       </form>
       {busy && <Loading label="Waiting for the local model…" />}
       {error !== null && <Problem error={error} />}
-      {result && <div aria-live="polite"><RunResult result={result} /></div>}
+      {result && <div aria-live="polite"><RunResult result={result} canInspectTraces={canInspectTraces} /></div>}
     </>
   );
 }
 
-function PromptVersions({ promptKey }: { promptKey: string }) {
+function PromptVersions({ promptKey, canInspectTraces }: { promptKey: string; canInspectTraces: boolean }) {
   const load = useCallback(() => adminApi.versions(promptKey), [promptKey]);
   const { remote, retry } = useRemote(load);
   if (remote.state === "loading") return <Loading label="Loading prompt versions…" />;
   if (remote.state === "error") return <Problem error={remote.error} retry={retry} />;
-  return <Runner promptKey={promptKey} versions={remote.data} />;
+  return <Runner promptKey={promptKey} versions={remote.data} canInspectTraces={canInspectTraces} />;
 }
 
-export function PlaygroundPage() {
+export function PlaygroundPage({ canInspectTraces = false }: { canInspectTraces?: boolean }) {
   const { remote, retry } = useRemote(adminApi.prompts);
   const [prompt, selectPrompt] = useState("");
   return (
@@ -112,7 +120,7 @@ export function PlaygroundPage() {
                 {remote.data.map((item) => <option key={item.id} value={item.key}>{item.name}</option>)}
               </select>
             </div>
-            {prompt && <PromptVersions key={prompt} promptKey={prompt} />}
+            {prompt && <PromptVersions key={prompt} promptKey={prompt} canInspectTraces={canInspectTraces} />}
           </CardContent>
         </Card>
       )}

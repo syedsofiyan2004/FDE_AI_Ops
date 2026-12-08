@@ -6,14 +6,14 @@ from uuid import uuid4
 import httpx
 import pytest
 from pydantic import SecretStr
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.db.session import create_db_engine
 from app.modules.iam.http import CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE
-from app.modules.iam.models import SignInWindow, User, UserRoleBundle, UserSession
+from app.modules.iam.models import User, UserSession
 from app.modules.iam.schemas import CreateLocalUser
 from app.modules.iam.service import ACCOUNT_FAILURE_LIMIT, IdentityService
 from app.modules.prompts.models import PromptVersion
@@ -35,14 +35,6 @@ ORIGIN = "http://testserver"
 @pytest.fixture
 def admin_settings(settings: Settings) -> Settings:
     return settings.model_copy(update={"auth_allowed_origins": [ORIGIN]})
-
-
-@pytest.fixture
-async def identities(session_factory: async_sessionmaker[AsyncSession]) -> IdentityService:
-    async with session_factory.begin() as session:
-        for table in (SignInWindow, UserSession, UserRoleBundle, User):
-            await session.execute(delete(table))
-    return IdentityService(session_factory)
 
 
 def _account(role_name: str) -> CreateLocalUser:
@@ -85,6 +77,8 @@ async def test_every_admin_endpoint_requires_authentication(admin_settings: Sett
             ("POST", f"{ADMIN}/runtime-config", {}),
             ("POST", f"{ADMIN}/runtime-config/versions/1/restore", {}),
             ("POST", f"{ADMIN}/playground", {}),
+            ("GET", f"{ADMIN}/traces", None),
+            ("GET", f"{ADMIN}/traces/{'0' * 32}", None),
             ("GET", f"{AUTH}/me", None),
             ("POST", f"{AUTH}/logout", None),
         ):

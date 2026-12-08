@@ -30,6 +30,11 @@ AIOPS_CONFIG_VERSION = "aiops.config.version"
 AIOPS_CONFIG_TIMEOUT_SECONDS = "aiops.config.timeout_seconds"
 AIOPS_CONFIG_KEEP_ALIVE = "aiops.config.keep_alive"
 
+OLLAMA_TOTAL_DURATION_MS = "ollama.total_duration_ms"
+OLLAMA_LOAD_DURATION_MS = "ollama.load_duration_ms"
+OLLAMA_PROMPT_EVAL_DURATION_MS = "ollama.prompt_eval_duration_ms"
+OLLAMA_EVAL_DURATION_MS = "ollama.eval_duration_ms"
+
 OPERATION_CHAT = "chat"
 EXECUTE_SPAN = "ai_engine.execute"
 RESOLVE_ACTIVE_PROMPT_SPAN = "prompt.resolve_active"

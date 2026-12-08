@@ -1,0 +1,15 @@
+{
+  "reply": "To connect to the office Wi-Fi, follow these steps:\n\n1. Ensure your device is connected to the internet.\n2. Open the \"Settings\" app on your device.\n3. Navigate to \"Wi-Fi\" or \"Network\".\n4. Tap on \"Wi-Fi\" or \"Connect to Wi-Fi\".\n5. Select \"Halcyon Freight Ltd\" from the list of available networks.\n6. If prompted, enter your Wi-Fi password.\n7. Confirm your connection by tapping \"Connect\".\n\nIf you encounter any issues, check your device's Wi-Fi settings or contact the IT service desk for assistance.",
+  "prompt": {
+    "key": "employee-it-support",
+    "version": 1
+  },
+  "model": "qwen2.5:1.5b",
+  "finish_reason": "stop",
+  "usage": {
+    "input_tokens": 471,
+    "output_tokens": 123
+  },
+  "latency_ms": 7544,
+  "trace_id": "b33473250449be9b62825f044f2199e7"
+}

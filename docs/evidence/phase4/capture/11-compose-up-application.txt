@@ -1,0 +1,209 @@
+$ docker compose up -d --wait --wait-timeout 180 --build
+# cwd: .
+# started (UTC): 2026-12-08T17:14:43+00:00
+
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.35kB done
+#1 DONE 0.0s
+
+#2 [web internal] load build definition from Dockerfile
+#2 transferring dockerfile: 430B 0.0s done
+#2 DONE 0.1s
+
+#3 [migrate internal] load build definition from Dockerfile
+#3 transferring dockerfile: 889B 0.0s done
+#3 DONE 0.1s
+
+#4 [migrate] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#4 DONE 1.3s
+
+#5 [migrate] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#5 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#5 CACHED
+
+#6 [api internal] load metadata for docker.io/library/python:3.12.16-slim-trixie
+#6 ...
+
+#7 [migrate internal] load metadata for ghcr.io/astral-sh/uv:0.11.8
+#7 DONE 0.8s
+
+#8 [web internal] load metadata for docker.io/library/nginx:1.30.8-alpine
+#8 ...
+
+#9 [web internal] load metadata for docker.io/library/node:26.14.0-alpine
+#9 DONE 1.2s
+
+#6 [migrate internal] load metadata for docker.io/library/python:3.12.16-slim-trixie
+#6 DONE 1.2s
+
+#10 [api internal] load .dockerignore
+#10 transferring context: 167B done
+#10 DONE 0.0s
+
+#8 [web internal] load metadata for docker.io/library/nginx:1.30.8-alpine
+#8 ...
+
+#11 [migrate internal] load build context
+#11 transferring context: 3.33kB 0.0s done
+#11 DONE 0.1s
+
+#12 [migrate uv 1/1] FROM ghcr.io/astral-sh/uv:0.11.8@sha256:3b7b60a81d3c57ef471703e5c83fd4aaa33abcd403596fb22ab07db85ae91347
+#12 resolve ghcr.io/astral-sh/uv:0.11.8@sha256:3b7b60a81d3c57ef471703e5c83fd4aaa33abcd403596fb22ab07db85ae91347 0.1s done
+#12 DONE 0.1s
+
+#13 [migrate build 1/5] FROM docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#13 resolve docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#13 DONE 0.1s
+
+#14 [api build 3/5] WORKDIR /src
+#14 CACHED
+
+#15 [api build 4/5] COPY pyproject.toml uv.lock ./
+#15 CACHED
+
+#16 [api runtime 2/5] RUN groupadd --system --gid 10001 app     && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+#16 CACHED
+
+#17 [api build 2/5] COPY --from=uv /uv /usr/local/bin/uv
+#17 CACHED
+
+#18 [api build 5/5] RUN uv sync --frozen --no-dev --no-install-project
+#18 CACHED
+
+#19 [api runtime 4/5] COPY --from=build /opt/venv /opt/venv
+#19 CACHED
+
+#20 [api runtime 3/5] WORKDIR /app
+#20 CACHED
+
+#21 [api runtime 5/5] COPY . .
+#21 CACHED
+
+#22 [api] exporting to image
+#22 exporting layers done
+#22 exporting manifest sha256:8b5edf24a5931ef5e89e8c7d0395f6c2f682facd10d55ef3af2e9248ada91e1c done
+#22 exporting config sha256:011b8b7aa56cecf8a25a812375a80dfd00b53098381623f85f956c6bf6b36dc5 0.0s done
+#22 exporting attestation manifest sha256:1176908642a2019410f36269d15fa840ce85133fa19eaf14ec83cdc00ddb901d
+#22 exporting attestation manifest sha256:1176908642a2019410f36269d15fa840ce85133fa19eaf14ec83cdc00ddb901d 0.2s done
+#22 exporting manifest list sha256:c1bb732be5abba31a09b36587dfc3cca4c5a290029522f9527668a68a03dd08f
+#22 exporting manifest list sha256:c1bb732be5abba31a09b36587dfc3cca4c5a290029522f9527668a68a03dd08f 0.1s done
+#22 naming to docker.io/library/aiops-hub-api:local
+#22 naming to docker.io/library/aiops-hub-api:local 0.0s done
+#22 unpacking to docker.io/library/aiops-hub-api:local 0.0s done
+#22 DONE 0.4s
+
+#8 [web internal] load metadata for docker.io/library/nginx:1.30.8-alpine
+#8 DONE 1.8s
+
+#23 [web internal] load .dockerignore
+#23 transferring context: 125B 0.0s done
+#23 DONE 0.0s
+
+#24 [migrate] exporting to image
+#24 exporting layers done
+#24 exporting manifest sha256:6557762f9c66aafd4ab80629236d7ac0e09486d0c527f51e89fff66dbb653125 0.0s done
+#24 exporting config sha256:7efe533d89a0e5e5c4de54b275db222ca651feb3738e3f7d75de678d5a876be0 0.0s done
+#24 exporting attestation manifest sha256:487f14d9773c918efddfbe4cacf772819f2e761f244283055823ef776b66937a 0.2s done
+#24 exporting manifest list sha256:6132338affb7b6242ed6ea2fe9af850e396c031d78de04d4b82692c5502b0ce1 0.1s done
+#24 naming to docker.io/library/aiops-hub-api:local 0.0s done
+#24 unpacking to docker.io/library/aiops-hub-api:local 0.0s done
+#24 DONE 0.5s
+
+#25 [web internal] load build context
+#25 DONE 0.0s
+
+#26 [web build 1/6] FROM docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+#26 resolve docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+#26 ...
+
+#27 [web runtime 1/4] FROM docker.io/library/nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+#27 resolve docker.io/library/nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3 0.2s done
+#27 DONE 0.2s
+
+#26 [web build 1/6] FROM docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+#26 resolve docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb 0.2s done
+#26 DONE 0.2s
+
+#25 [web internal] load build context
+#25 transferring context: 2.10kB 0.0s done
+#25 DONE 0.0s
+
+#28 [web runtime 2/4] RUN rm /etc/nginx/conf.d/default.conf
+#28 CACHED
+
+#29 [web runtime 3/4] COPY nginx.conf /etc/nginx/nginx.conf
+#29 CACHED
+
+#30 [web build 3/6] COPY package.json package-lock.json ./
+#30 CACHED
+
+#31 [web build 6/6] RUN npm run build
+#31 CACHED
+
+#32 [web build 2/6] WORKDIR /app
+#32 CACHED
+
+#33 [web build 4/6] RUN npm ci --ignore-scripts --no-audit --no-fund
+#33 CACHED
+
+#34 [web build 5/6] COPY . .
+#34 CACHED
+
+#35 [web runtime 4/4] COPY --from=build /app/dist /usr/share/nginx/html
+#35 CACHED
+
+#36 [web] exporting to image
+#36 exporting layers done
+#36 exporting manifest sha256:26c97c702a9860bd4a6324291f0c85f2588b143f48979635ba08ebf77c83d8ff 0.0s done
+#36 exporting config sha256:7dc63d94b4d67a7f34dfdc43b749acfa7dea22702a59a5e81bf7ec0cb11556ef done
+#36 exporting attestation manifest sha256:fa45bb89723e0c013a17beca9268005474e7ee62e6bc683dd7b18b35efb40ab5 0.1s done
+#36 exporting manifest list sha256:fc4b51e1bf338a84a3d3afcaa2a7c5c60a2c0ac486a5301e76a55949e3b31178 0.1s done
+#36 naming to docker.io/library/aiops-hub-web:local 0.0s done
+#36 unpacking to docker.io/library/aiops-hub-web:local 0.0s done
+#36 DONE 0.3s
+
+#37 [api] resolving provenance for metadata file
+#37 DONE 0.0s
+
+#38 [migrate] resolving provenance for metadata file
+#38 DONE 0.0s
+
+#39 [web] resolving provenance for metadata file
+#39 DONE 0.0s
+ aiops-hub-api:local  Built
+ aiops-hub-api:local  Built
+ aiops-hub-web:local  Built
+ Container aiops-hub-jaeger-1  Running
+ Container aiops-hub-postgres-1  Running
+ Container aiops-hub-migrate-1  Recreate
+ Container aiops-hub-migrate-1  Recreated
+ Container aiops-hub-api-1  Recreate
+ Container aiops-hub-api-1  Recreated
+ Container aiops-hub-web-1  Recreate
+ Container aiops-hub-web-1  Recreated
+ Container aiops-hub-postgres-1  Waiting
+ Container aiops-hub-postgres-1  Healthy
+ Container aiops-hub-migrate-1  Starting
+ Container aiops-hub-migrate-1  Started
+ Container aiops-hub-jaeger-1  Waiting
+ Container aiops-hub-migrate-1  Waiting
+ Container aiops-hub-jaeger-1  Healthy
+ Container aiops-hub-migrate-1  Exited
+ Container aiops-hub-api-1  Starting
+ Container aiops-hub-api-1  Started
+ Container aiops-hub-api-1  Waiting
+ Container aiops-hub-api-1  Healthy
+ Container aiops-hub-web-1  Starting
+ Container aiops-hub-web-1  Started
+ Container aiops-hub-postgres-1  Waiting
+ Container aiops-hub-jaeger-1  Waiting
+ Container aiops-hub-migrate-1  Waiting
+ Container aiops-hub-api-1  Waiting
+ Container aiops-hub-web-1  Waiting
+ Container aiops-hub-migrate-1  Exited
+ Container aiops-hub-api-1  Healthy
+ Container aiops-hub-jaeger-1  Healthy
+ Container aiops-hub-postgres-1  Healthy
+ Container aiops-hub-web-1  Healthy
+
+# exit code: 0

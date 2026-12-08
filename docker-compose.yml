@@ -16,6 +16,7 @@ x-api-environment: &api-environment
   LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-120}
   OTEL_SERVICE_NAME: aiops-hub-api
   OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  JAEGER_QUERY_URL: ${JAEGER_QUERY_URL_CONTAINER:-http://jaeger:16686}
 
 x-hardening: &hardening
   read_only: true
