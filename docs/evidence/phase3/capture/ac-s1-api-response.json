@@ -1,0 +1,15 @@
+{
+  "reply": "To connect to the office Wi-Fi, follow these steps:\n\n1. Ensure you have the \"Halcyon Connect\" app installed on your device.\n2. Sign in with your work email address.\n3. Approve the multi-factor authentication prompt.\n4. Once approved, your device will automatically connect to the office Wi-Fi network.\n\nIf you encounter any issues, please check if the app is up to date and try restarting your device. If the problem persists, contact the IT service desk on extension 4357.",
+  "prompt": {
+    "key": "employee-it-support",
+    "version": 1
+  },
+  "model": "qwen2.5:1.5b",
+  "finish_reason": "stop",
+  "usage": {
+    "input_tokens": 471,
+    "output_tokens": 107
+  },
+  "latency_ms": 14230,
+  "trace_id": "84d63764ed865dbe425a39231fa09ba1"
+}

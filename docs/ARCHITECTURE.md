@@ -79,6 +79,7 @@ flowchart TB
 flowchart TB
   subgraph http [HTTP layer, FastAPI routers]
     assistantRouter["assistant"]
+    playgroundRouter["admin playground, P3"]
     healthRouter["health"]
     adminPromptsRouter["admin prompts, P2"]
     adminConfigRouter["admin runtime config, P3"]
@@ -100,10 +101,10 @@ flowchart TB
   end
 
   assistantRouter --> aiEngine
+  playgroundRouter --> aiEngine
   healthRouter --> db
   healthRouter --> aiEngine
   adminPromptsRouter --> prompts
-  adminPromptsRouter --> aiEngine
   adminConfigRouter --> runtimeConfig
   tracesRouter --> traceQuery
   auditRouter --> audit
@@ -125,7 +126,7 @@ flowchart TB
 
 1. Routers contain HTTP concerns only: validation schemas, dependency wiring, status codes. Business rules live in domain modules.
 2. A module uses another module only through that module's public service functions and data classes, never through its ORM models or tables.
-3. `ai_engine` has no FastAPI imports. It depends on two protocols, an active-prompt source and a chat backend, so it can be tested without a database or Ollama.
+3. `ai_engine` has no FastAPI imports. It uses a prompt source, a model-settings source, and a chat backend, so it can be tested without a database or Ollama.
 4. Only `ai_engine` calls a model backend (FR-ENG-01). Only `trace_query` calls Jaeger's query API.
 5. Every state-changing domain operation writes its audit event in the same database transaction as the change (P2 onward).
 6. `core` and `db` depend on no domain module.
@@ -140,6 +141,7 @@ sequenceDiagram
   participant A as FastAPI router
   participant E as ExecutionEngine
   participant R as PromptResolver
+  participant C as RuntimeConfiguration
   participant P as PostgreSQL
   participant O as Ollama
   participant J as Jaeger
@@ -151,7 +153,10 @@ sequenceDiagram
   E->>R: resolve_active(prompt_key)
   R->>P: SELECT active prompt version
   P-->>R: key, version, system prompt
-  R-->>E: ActivePrompt
+  R-->>E: ResolvedPrompt
+  E->>C: resolve_model_settings()
+  C->>P: SELECT active configuration version
+  C-->>E: ModelSettings snapshot
   E->>O: GET /api/tags (every request, never cached)
   O-->>E: model is installed and local
   E->>O: POST /api/chat (system, history, user)
@@ -163,6 +168,9 @@ sequenceDiagram
 ```
 
 Spans are exported asynchronously by a batch processor, so Jaeger availability never blocks or fails a user request.
+The playground calls this same engine with a selected prompt version and one message, so its
+lookup is `resolve_version` instead of `resolve_active`. It reads the same active configuration
+and does not write either registry or store messages and replies.
 
 ## 6. Data model
 
@@ -214,7 +222,7 @@ Primary keys use `gen_random_uuid()`, built into PostgreSQL 13 and later. All ti
 | `sessions` | P2 | Server-side sessions: hashed token, user, created, last seen, expiry. |
 | `sign_in_windows` | P2 | Persistent per-username and installation-wide failure counters and window start times. |
 | `audit_events` | P2 | Append-only: time, actor, action, target type and ID, before and after (JSONB), change note, trace ID. The application role is granted `INSERT` and `SELECT` only. |
-| `runtime_config_versions` | P3 | Versioned runtime settings (JSONB validated by a Pydantic schema), one active row, change note, author. |
+| `runtime_config_versions` | P3 | Versioned runtime settings (JSONB validated by Pydantic), unique version number, partial unique index for the active row, change note, author and optional restore lineage. The application role has `SELECT`, `INSERT` and `UPDATE` on `is_active` only; no delete or history edits. |
 
 Conversations are not stored (ADR-011, FR-AST-08).
 
@@ -235,6 +243,7 @@ POST /api/v1/assistant/messages        SERVER    FastAPI instrumentation
 └── ai_engine.execute                  INTERNAL  manual
     ├── prompt.resolve_active          INTERNAL  manual
     │   └── SELECT <database>          CLIENT    SQLAlchemy instrumentation
+    ├── SELECT <database>              CLIENT    active configuration lookup
     └── chat qwen2.5:1.5b              CLIENT    manual, GenAI conventions
         ├── GET                        CLIENT    HTTPX instrumentation (/api/tags, local-model check on every request)
         └── POST                       CLIENT    HTTPX instrumentation (/api/chat)
@@ -244,9 +253,9 @@ POST /api/v1/assistant/messages        SERVER    FastAPI instrumentation
 
 | Span | Attributes |
 |---|---|
-| `ai_engine.execute` | `aiops.channel` (`employee_assistant` or `admin_playground`), `aiops.prompt.key`, `aiops.prompt.version`, `aiops.prompt.version_id`, `aiops.request.history_messages`, `gen_ai.request.model`, and `error.type` on failure |
-| `prompt.resolve_active` | `aiops.prompt.key`, `aiops.prompt.version`, `aiops.prompt.version_id`, and `error.type` when no version is active |
-| `chat {model}` | `gen_ai.operation.name = chat`, `gen_ai.provider.name = ollama`, `gen_ai.request.model`, `gen_ai.request.temperature`, `gen_ai.request.max_tokens`, `gen_ai.response.model`, `gen_ai.response.finish_reasons`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `server.address`, `server.port`, `aiops.prompt.key`, `aiops.prompt.version`, `ollama.total_duration_ms`, `ollama.load_duration_ms`, `ollama.prompt_eval_duration_ms`, `ollama.eval_duration_ms`, and `error.type` on failure |
+| `ai_engine.execute` | On resolution: `aiops.channel` (`employee_assistant` or `admin_playground`), `aiops.prompt.key`, `aiops.prompt.version`, `aiops.prompt.version_id`, `aiops.config.version`, `aiops.config.timeout_seconds`, `aiops.config.keep_alive`, `gen_ai.request.model`, `gen_ai.request.temperature`, `gen_ai.request.max_tokens`. Also records history count and `error.type` on failure. |
+| `prompt.resolve_active`, `prompt.resolve_version` | `aiops.prompt.key`, `aiops.prompt.version`, `aiops.prompt.version_id`, and `error.type` on failure. |
+| `chat {model}` | Same resolved execution attributes, plus GenAI operation/provider, response model, finish reason, token usage, server address/port, Ollama duration attributes, and `error.type` on failure. |
 The content attributes `gen_ai.system_instructions`, `gen_ai.input.messages` and `gen_ai.output.messages` are **not implemented** in the MVP and there is no setting to enable them (NFR-OBS-03, ADR-007).
 
 The `ollama.*` durations come from Ollama's own response fields (`total_duration` and the others, reported in nanoseconds and converted to milliseconds). Every number on a span is measured, never estimated.
@@ -265,7 +274,10 @@ The `ollama.*` durations come from Ollama's own response fields (`total_duration
 
 ### 7.5 Reference IDs
 
-The engine returns the trace ID (32 lowercase hex characters) in every response, including error responses. The assistant UI shows it as the **reference ID**. In P4 the analyst pastes it into the trace investigation page, which fetches the trace from Jaeger (FR-TRC-01).
+The trace ID is the native OpenTelemetry trace identifier shared by all spans in one execution.
+Assistant and playground responses, including API errors, expose the 32-character ID as the
+**reference ID**. In P4 the analyst pastes it into the trace investigation page, which fetches it
+from Jaeger (FR-TRC-01).
 
 ### 7.6 Jaeger configuration
 
@@ -331,7 +343,7 @@ flowchart LR
 | Repudiation | An admin denies making a change | Append-only audit events with actor and trace ID | P2 |
 | Information disclosure | Personal data in traces, logs or errors; employee prompts sent to a cloud model; Jaeger readable on the network | Content never captured; errors, logs and spans carry codes only (ADR-021); local-model guard on every request; localhost-only ports | P1 |
 | Denial of service | Very long inputs or many requests exhaust the CPU | Input length caps; output-token cap; Ollama timeout; request rate limiting in P5 | P1, P5 |
-| Elevation of privilege | Prompt injection makes the assistant act on systems; container escape | The model has no tools; the system prompt stays in the system role; non-root containers; replies rendered as plain text, never as HTML | P1 |
+| Elevation of privilege | Prompt injection tries to make the assistant act on systems; container escape | The model receives no tools, application credentials or privileged APIs; non-root containers; plain-text replies. The code-owned guidance is not an authorization boundary. | P1, P3 |
 
 ### 8.3 Known local deployment limits
 
@@ -347,6 +359,14 @@ flowchart LR
 | Runtime | P1: environment variables. P3: the `runtime_config_versions` table | P1: operator. P3: IT admin with `config:write` | Model, temperature, output-token limit, timeout, keep-alive | P1: restart. P3: next request |
 
 In P3 the environment values become the seed for runtime configuration version 1; after that the database is the source of truth (ADR-010). Bootstrap settings never move into the database because the API needs them before it can reach the database.
+Saving or restoring requires the expected active version and a change note. Writers serialize
+with a transaction-level lock; the active row switch, new revision and audit event commit together.
+Restore copies the older settings into a new revision. The selected model is verified at mutation
+time and verified again on every execution.
+
+The prompt registry holds editable business instructions. The engine adds code-owned guidance
+separately. Real controls (session permission checks, local-only validation, no tool calls,
+plain-text rendering and content-free telemetry) do not depend on the model following that guidance.
 
 ## 10. API surface
 
@@ -405,11 +425,23 @@ Validation errors add `details`, a list of `{loc, type, msg}` entries without th
 | `GET /admin/users`, `PUT /admin/users/{id}/bundles` | List users and replace bundle assignments | `users:manage`; CSRF for replacement |
 | `GET /admin/audit-events` | Read the most recent 100 audit events; filters and UI are Phase 5 | `audit:read` |
 
-### 10.3 Planned (summary)
+### 10.3 Runtime configuration and playground (Phase 3)
+
+| Method and path (under `/api/v1`) | Purpose | Security |
+|---|---|---|
+| `GET /admin/runtime-config`, `GET /admin/runtime-config/versions` | Read current settings or newest-first history | `config:read` |
+| `GET /admin/models` | List installed local models, filtered on each call | `config:read` |
+| `POST /admin/runtime-config` | Validate settings and save a new active version (201) | `config:write`; CSRF |
+| `POST /admin/runtime-config/versions/{n}/restore` | Create a new active version using earlier settings (201) | `config:write`; CSRF |
+| `POST /admin/playground` | Run `{prompt_key, prompt_version, message}` and return reply, actual revisions and reference ID (200) | `playground:run`; CSRF |
+
+Configuration mutations require `expected_version` and `change_note`; a stale version gets 409.
+Request bodies reject unknown fields, including any bootstrap settings or content capture.
+
+### 10.4 Planned (summary)
 
 | Phase | Endpoints |
 |---|---|
-| P3 | `GET /api/v1/admin/runtime-config`, `GET /api/v1/admin/runtime-config/versions`, `POST /api/v1/admin/runtime-config`, `GET /api/v1/admin/models`, `POST /api/v1/admin/playground` |
 | P4 | `GET /api/v1/admin/traces`, `GET /api/v1/admin/traces/{trace_id}` |
 | P5 | Add filters and the audit history UI for `GET /api/v1/admin/audit-events` |
 

@@ -8,14 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { adminApi, type CurrentUser, type PromptSummary, type Version } from "@/features/admin/api";
-import { Loading, PageHeader, Problem } from "@/features/admin/ui";
+import { Loading, PageHeader, Problem, selectClass } from "@/features/admin/ui";
 import { useRemote } from "@/features/admin/use-remote";
 import { cn } from "@/lib/utils";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const formatDate = (date: string) => dateFormat.format(new Date(date));
 const promptPath = (key: string) => `/admin/prompts/${encodeURIComponent(key)}`;
-const selectClass = "h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring";
 
 function Status({ status }: { status: Version["status"] }) {
   const styles = {
@@ -155,10 +154,10 @@ function VersionEditor({ promptKey, source, close, saved }: {
         <form className="space-y-4" onSubmit={(event) => { void submit(event); }}>
           {error !== null && <Problem error={error} />}
           <div className="space-y-2">
-            <Label htmlFor="system-prompt">System prompt</Label>
+            <Label htmlFor="system-prompt">Business instructions</Label>
             <Textarea id="system-prompt" className="min-h-48 font-mono leading-6" value={text}
               onChange={(event) => setText(event.target.value)} maxLength={12000} required />
-            <p className="text-xs text-muted-foreground">Use synthetic content only. Do not enter credentials or personal data.</p>
+            <p className="text-xs text-muted-foreground">Describe business behavior here. Application permissions, tools, and data handling are not controlled by this text. Use synthetic content only.</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="draft-note">Draft note <span className="text-muted-foreground">(optional)</span></Label>
@@ -347,7 +346,7 @@ function PromptDetails({ prompt, initialVersions, user }: {
                   </div>
                 </div>
                 {selected.change_note && <p className="mt-4 text-sm break-words text-muted-foreground">Draft note: {selected.change_note}</p>}
-                <h3 className="mt-5 mb-2 text-sm font-semibold">System prompt</h3>
+                <h3 className="mt-5 mb-2 text-sm font-semibold">Business instructions</h3>
                 <pre className="rounded-md border bg-muted p-4 text-sm leading-6 whitespace-pre-wrap break-words">{selected.system_prompt}</pre>
               </>
             ) : (

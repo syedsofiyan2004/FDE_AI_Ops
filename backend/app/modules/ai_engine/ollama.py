@@ -1,6 +1,8 @@
 """Ollama adapter. The response models encode the `/api/chat` and `/api/tags` contracts that were
 validated against a live Ollama 0.40.19 server (see docs/DECISIONS.md, ADR-006)."""
 
+import asyncio
+import re
 from collections.abc import Sequence
 from datetime import datetime
 from typing import Literal
@@ -16,10 +18,16 @@ from app.core.errors import (
     LLMUnavailableError,
     ModelNotPermittedError,
 )
-from app.modules.ai_engine.types import ChatCompletion, ChatMessage
+from app.modules.ai_engine.types import ChatCompletion, ChatMessage, ModelSettings
 
 NS_PER_MS = 1_000_000
 CLOUD_MODEL_SUFFIXES = (":cloud", "-cloud")
+MODEL_NAME_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9./_:-]{0,199}$"
+CONNECT_TIMEOUT_SECONDS = 5.0
+
+
+class ModelNotInstalledError(LLMUnavailableError):
+    """Keep the execution error code; allow configuration writes to report a field error."""
 
 
 class OllamaChatMessage(BaseModel):
@@ -27,6 +35,24 @@ class OllamaChatMessage(BaseModel):
 
     role: Literal["assistant"]
     content: str
+
+
+class OllamaRequestMessage(BaseModel):
+    role: Literal["system", "user", "assistant"]
+    content: str
+
+
+class OllamaOptions(BaseModel):
+    temperature: float
+    num_predict: int
+
+
+class OllamaChatRequest(BaseModel):
+    model: str
+    messages: list[OllamaRequestMessage]
+    stream: Literal[False] = False
+    keep_alive: str | int
+    options: OllamaOptions
 
 
 class OllamaChatResponse(BaseModel):
@@ -76,10 +102,12 @@ def verify_local_model(model: str, installed: Sequence[OllamaModelEntry]) -> Non
     """Raise unless `model` has a local-style name and is installed without remote markers."""
     if is_cloud_model_name(model):
         raise ModelNotPermittedError("configured model has a cloud-style name")
-    entry = next((m for m in installed if model in (m.name, m.model)), None)
-    if entry is None:
-        raise LLMUnavailableError("configured model is not installed")
-    if entry.is_remote:
+    matches = [m for m in installed if model in (m.name, m.model)]
+    if not matches:
+        raise ModelNotInstalledError("configured model is not installed")
+    if any(
+        m.is_remote or is_cloud_model_name(m.name) or is_cloud_model_name(m.model) for m in matches
+    ):
         raise ModelNotPermittedError("configured model is remote")
 
 
@@ -94,9 +122,8 @@ class OllamaChatBackend:
     Upstream error bodies are never copied into exception messages (ADR-021).
     """
 
-    def __init__(self, http: httpx.AsyncClient, *, keep_alive: str) -> None:
+    def __init__(self, http: httpx.AsyncClient) -> None:
         self._http = http
-        self._keep_alive = keep_alive
         parts = urlsplit(str(http.base_url))
         self._server_address = parts.hostname or ""
         self._server_port = parts.port or (443 if parts.scheme == "https" else 80)
@@ -132,25 +159,51 @@ class OllamaChatBackend:
             raise ModelNotPermittedError("configured model has a cloud-style name")
         verify_local_model(model, await self.list_models())
 
+    async def local_model_names(self) -> list[str]:
+        installed = await self.list_models()
+        names: set[str] = set()
+        for entry in installed:
+            if not re.fullmatch(MODEL_NAME_PATTERN, entry.model):
+                continue
+            try:
+                verify_local_model(entry.model, installed)
+            except ModelNotPermittedError:
+                continue
+            names.add(entry.model)
+        return sorted(names)
+
     async def chat(
         self,
         *,
-        model: str,
+        settings: ModelSettings,
         messages: Sequence[ChatMessage],
-        temperature: float,
-        max_output_tokens: int,
     ) -> ChatCompletion:
+        model = settings.model
         await self.ensure_local_model(model)
-        payload = {
-            "model": model,
-            "messages": [{"role": m.role, "content": m.content} for m in messages],
-            "stream": False,
-            "keep_alive": self._keep_alive,
-            "options": {"temperature": temperature, "num_predict": max_output_tokens},
-        }
+        keep_alive = settings.keep_alive
+        # Ollama accepts numeric seconds or a duration string with units; negative means indefinite.
+        provider_keep_alive: str | int = keep_alive
+        if keep_alive[-1].isdigit():
+            provider_keep_alive = max(-1, int(keep_alive))
+        elif keep_alive.startswith("-") and int(keep_alive[:-1]) < 0:
+            provider_keep_alive = -1
+        payload = OllamaChatRequest(
+            model=model,
+            messages=[OllamaRequestMessage(role=m.role, content=m.content) for m in messages],
+            keep_alive=provider_keep_alive,
+            options=OllamaOptions(
+                temperature=settings.temperature, num_predict=settings.max_output_tokens
+            ),
+        )
+        timeout = httpx.Timeout(
+            settings.timeout_seconds, connect=min(CONNECT_TIMEOUT_SECONDS, settings.timeout_seconds)
+        )
         try:
-            response = await self._http.post("/api/chat", json=payload)
-        except httpx.TimeoutException as exc:
+            async with asyncio.timeout(settings.timeout_seconds):
+                response = await self._http.post(
+                    "/api/chat", json=payload.model_dump(), timeout=timeout
+                )
+        except (TimeoutError, httpx.TimeoutException) as exc:
             raise LLMTimeoutError("ollama /api/chat timed out") from exc
         except httpx.TransportError as exc:
             raise LLMUnavailableError(f"ollama unreachable: {type(exc).__name__}") from exc

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "1e732259-39ab-42d0-8f54-6c655e00c538",
+    "occurred_at": "2026-12-08T15:43:04.242795Z",
+    "actor_id": "8f5de325-4932-4718-b815-3e3fc2085a97",
+    "action": "prompt.version_created",
+    "target_type": "prompt_version",
+    "target_id": "35edb03c-8182-4b54-a85d-4e903a466289",
+    "before": null,
+    "after": {
+      "status": "draft",
+      "version": 2,
+      "source_version": 1
+    },
+    "change_note": "Synthetic browser draft.",
+    "trace_id": "8029fe1fb85207412161c5d4ac8929fd"
+  },
+  {
+    "id": "c11235a1-1043-4ece-83b3-d18ad3db3646",
+    "occurred_at": "2026-12-08T15:43:04.606265Z",
+    "actor_id": "8f5de325-4932-4718-b815-3e3fc2085a97",
+    "action": "prompt.published",
+    "target_type": "prompt_version",
+    "target_id": "35edb03c-8182-4b54-a85d-4e903a466289",
+    "before": {
+      "active_version": 1
+    },
+    "after": {
+      "active_version": 2
+    },
+    "change_note": "Synthetic browser publication.",
+    "trace_id": "68cb39958328a3461c7d6b5532edd997"
+  },
+  {
+    "id": "2e075d89-bba1-4a46-8146-a732ed2da895",
+    "occurred_at": "2026-12-08T15:43:12.295349Z",
+    "actor_id": "8f5de325-4932-4718-b815-3e3fc2085a97",
+    "action": "prompt.rolled_back",
+    "target_type": "prompt_version",
+    "target_id": "f1c737df-d669-46e5-bdc2-be62885e2416",
+    "before": {
+      "active_version": 2
+    },
+    "after": {
+      "active_version": 1
+    },
+    "change_note": "Synthetic browser rollback.",
+    "trace_id": "4128b28e07ef3e0bfdb76a3b382b1e68"
+  }
+]

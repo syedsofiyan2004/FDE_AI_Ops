@@ -10,12 +10,12 @@ from app.modules.ai_engine.types import (
     ChatMessage,
     ExecutionRequest,
     ExecutionResult,
-    ModelSettings,
 )
 from tests.support import (
     CONTENT_ATTRIBUTES,
     MODEL,
     PROMPT_KEY,
+    FakeConfiguration,
     FakeOllama,
     FakePromptSource,
     active_prompt,
@@ -48,8 +48,8 @@ async def _execute(
     async with fake.client() as http:
         engine = ExecutionEngine(
             prompts=prompts,
-            backend=OllamaChatBackend(http, keep_alive="10m"),
-            model_settings=ModelSettings(model=MODEL, temperature=0.2, max_output_tokens=512),
+            backend=OllamaChatBackend(http),
+            configuration=FakeConfiguration(),
             tracer_provider=provider,
         )
         try:
@@ -81,6 +81,11 @@ async def test_successful_execution_produces_the_span_tree_and_result() -> None:
         "gen_ai.request.model": MODEL,
         "aiops.prompt.version": 3,
         "aiops.prompt.version_id": str(prompt.version_id),
+        "aiops.config.version": 1,
+        "aiops.config.timeout_seconds": 120,
+        "aiops.config.keep_alive": "10m",
+        "gen_ai.request.temperature": 0.2,
+        "gen_ai.request.max_tokens": 512,
     }
     chat_attributes = dict(chat_span.attributes or {})
     assert chat_attributes["gen_ai.operation.name"] == "chat"
@@ -156,8 +161,8 @@ async def test_cloud_model_is_refused_with_no_request_to_ollama(model: str) -> N
     async with fake.client() as http:
         engine = ExecutionEngine(
             prompts=FakePromptSource(),
-            backend=OllamaChatBackend(http, keep_alive="10m"),
-            model_settings=ModelSettings(model=model, temperature=0.2, max_output_tokens=512),
+            backend=OllamaChatBackend(http),
+            configuration=FakeConfiguration(model),
             tracer_provider=provider,
         )
         with pytest.raises(Exception, match="cloud-style"):

@@ -312,7 +312,7 @@ class IdentityService:
                 .order_by(User.username, UserRoleBundle.bundle)
             )
             grouped: dict[User, list[Bundle]] = {}
-            for user, bundle in rows.tuples():
+            for user, bundle in rows:
                 bundles = grouped.setdefault(user, [])
                 if bundle is not None:
                     bundles.append(Bundle(bundle))

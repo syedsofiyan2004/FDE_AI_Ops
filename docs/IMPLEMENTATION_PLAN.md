@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Phase 0 gate passed with amendments (8 December 2026). Phase 1 technically accepted subject to governance approvals ([report](evidence/phase1/REPORT.md)). Phase 2 technical checks passed and await gate review ([report](evidence/phase2/REPORT.md)); Phase 3 has not started. |
+| Status | Phase 0 gate passed with amendments (8 December 2026). Phase 1 ([report](evidence/phase1/REPORT.md)) and Phase 2 ([report](evidence/phase2/REPORT.md)) were technically accepted for progression, subject to outstanding governance approvals. Phase 3 passed both technical exit criteria and awaits gate review ([report](evidence/phase3/REPORT.md)). Phase 4 has not started. |
 | Date | Tuesday 8 December 2026 |
 | Submission deadline | Friday 11 December 2026 |
 | Related | [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [AGENTS.md](../AGENTS.md) |
@@ -108,6 +108,7 @@ P3 and P4 both depend on P2 (authentication and audit) but not on each other, so
 
 - **Exit criteria:** AC-CFG and AC-PLY.
 - **Tests:** validation unit tests; an integration test that a configuration change appears in the next chat span's attributes; rejection of a remote model; a Playwright configuration flow.
+- **Evidence:** full regression plus browser save/restore and draft-testing flows against the isolated local stack; capture the Jaeger traces for updated, draft and restored executions and the corresponding configuration audit rows. Show that a playground run leaves the active prompt and configuration unchanged.
 
 ### Phase 4: Trace investigation
 

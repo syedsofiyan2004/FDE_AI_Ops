@@ -6,8 +6,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from app.core.config import Settings
 from app.modules.prompts.models import Prompt, PromptVersion, PromptVersionStatus
 from app.modules.prompts.resolver import PromptResolver
+from app.modules.runtime_config.models import RuntimeConfigVersion
+from app.modules.runtime_config.service import initial_runtime_values, seed_runtime_config
 from app.seed import seed_prompts
 from tests.integration.harness import activate_new_version, run_alembic
 from tests.support import PROMPT_KEY
@@ -43,6 +46,7 @@ async def test_migration_downgrades_to_base_and_upgrades_to_head_without_drift(
         "sessions",
         "sign_in_windows",
         "audit_events",
+        "runtime_config_versions",
     }
 
     await run_alembic(test_database_url, command.check)
@@ -58,6 +62,30 @@ async def test_seed_is_idempotent(seeded: async_sessionmaker[AsyncSession]) -> N
         ).all()
     assert prompts == 1
     assert [tuple(row) for row in versions] == [(1, PromptVersionStatus.ACTIVE.value)]
+
+
+async def test_runtime_seed_is_idempotent_and_database_enforces_one_active_row(
+    settings: Settings, seeded: async_sessionmaker[AsyncSession]
+) -> None:
+    assert not await seed_runtime_config(
+        seeded, settings.model_copy(update={"llm_temperature": 1.75})
+    )
+    async with seeded() as session:
+        rows = list(await session.scalars(select(RuntimeConfigVersion)))
+        assert len(rows) == 1
+        assert rows[0].version == 1
+        assert rows[0].is_active
+        assert rows[0].settings == initial_runtime_values(settings).model_dump()
+        session.add(
+            RuntimeConfigVersion(
+                version=2,
+                is_active=True,
+                settings=rows[0].settings,
+                change_note="Synthetic duplicate.",
+            )
+        )
+        with pytest.raises(IntegrityError, match="uq_runtime_config_versions_one_active"):
+            await session.commit()
 
 
 async def test_partial_unique_index_rejects_a_second_active_version(

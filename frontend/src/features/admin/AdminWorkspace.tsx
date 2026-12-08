@@ -1,4 +1,4 @@
-import { ArrowUpRight, FilePenLine, Layers3, LogOut, ShieldCheck, UsersRound } from "lucide-react";
+import { ArrowUpRight, FilePenLine, FlaskConical, Layers3, LogOut, ShieldCheck, SlidersHorizontal, UsersRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AdminApiError, adminApi, type CurrentUser, type Permission } from "@/features/admin/api";
 import { AccountsPage } from "@/features/admin/AccountsPage";
+import { ConfigurationPage } from "@/features/admin/ConfigurationPage";
+import { PlaygroundPage } from "@/features/admin/PlaygroundPage";
 import { PromptDetailPage, PromptListPage } from "@/features/admin/PromptsPage";
 import { Loading, PageHeader, Problem } from "@/features/admin/ui";
 import { useRemote } from "@/features/admin/use-remote";
@@ -14,6 +16,8 @@ import { cn } from "@/lib/utils";
 
 const navigation = [
   { slug: "prompts", name: "Prompts", permission: "prompts:read", icon: FilePenLine },
+  { slug: "configuration", name: "Configuration", permission: "config:read", icon: SlidersHorizontal },
+  { slug: "playground", name: "Playground", permission: "playground:run", icon: FlaskConical },
   { slug: "users", name: "User access", permission: "users:manage", icon: UsersRound },
 ] as const satisfies readonly { slug: string; name: string; permission: Permission; icon: typeof FilePenLine }[];
 
@@ -133,6 +137,17 @@ export function AdminWorkspace() {
   const user = remote.data;
   const visible = navigation.filter(({ permission }) => user.permissions.includes(permission));
   const selected = section || visible[0]?.slug;
+  const allowed = visible.some(({ slug }) => slug === selected);
+  let page = <PageHeader section="Workspace" title="No section available"
+    description="Choose an available section or ask an administrator to review your access." />;
+  if (allowed) {
+    switch (selected) {
+      case "prompts": page = key ? <PromptDetailPage promptKey={key} user={user} /> : <PromptListPage user={user} />; break;
+      case "configuration": page = <ConfigurationPage canWrite={user.permissions.includes("config:write")} />; break;
+      case "playground": page = <PlaygroundPage />; break;
+      case "users": page = <AccountsPage user={user} />; break;
+    }
+  }
 
   return (
     <div className="admin-surface min-h-dvh bg-background text-foreground">
@@ -171,12 +186,7 @@ export function AdminWorkspace() {
           </header>
           <main id="workspace" className="mx-auto w-full max-w-7xl space-y-6 p-5 sm:p-8 lg:p-10">
             {logoutError !== null && <Problem error={logoutError} />}
-            {selected === "prompts" && user.permissions.includes("prompts:read")
-              ? key ? <PromptDetailPage promptKey={key} user={user} /> : <PromptListPage user={user} />
-              : selected === "users" && user.permissions.includes("users:manage")
-                ? <AccountsPage user={user} />
-                : <PageHeader section="Workspace" title="No section available"
-                    description="Choose an available section or ask an administrator to review your access." />}
+            {page}
           </main>
         </div>
       </div>

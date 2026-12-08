@@ -12,8 +12,8 @@ APPLICATION_DB_ROLE = "aiops_runtime"
 class Settings(BaseSettings):
     """Bootstrap configuration read from environment variables (or the repository `.env`).
 
-    Values here are needed before the database is reachable. Settings that customer IT admins
-    change at runtime will live in the database (implementation phase 3), not here.
+    Runtime model defaults here are used to seed version 1 only. Once seeded, the active
+    version in PostgreSQL supplies model settings for every execution.
     """
 
     model_config = SettingsConfigDict(

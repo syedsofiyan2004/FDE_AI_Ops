@@ -1,0 +1,10 @@
+$ npm run lint
+# cwd: frontend
+# started (UTC): 2026-12-08T15:37:13+00:00
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aiops-hub-web@0.1.0 lint
+> eslint . --max-warnings 0
+
+# exit code: 0

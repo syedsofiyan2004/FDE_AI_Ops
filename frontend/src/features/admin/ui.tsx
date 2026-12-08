@@ -5,6 +5,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { AdminApiError } from "@/features/admin/api";
 
+export const selectClass = "h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring";
+
 export function Problem({ error, retry }: { error: unknown; retry?: () => void }) {
   const info = error instanceof AdminApiError ? error : null;
   return (

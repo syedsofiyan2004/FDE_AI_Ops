@@ -93,7 +93,7 @@ class PromptAdminService:
                 .outerjoin(versions, versions.c.prompt_id == Prompt.id)
                 .order_by(Prompt.name, Prompt.key)
             )
-            return [_summary(prompt, active, latest) for prompt, active, latest in rows.tuples()]
+            return [_summary(prompt, active, latest) for prompt, active, latest in rows]
 
     async def create_prompt(self, data: CreatePrompt, actor: UUID) -> PromptSummary:
         async with self.sessions.begin() as session:

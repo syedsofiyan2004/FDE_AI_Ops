@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 
 import httpx
 import pytest
@@ -18,6 +19,7 @@ from app.modules.ai_engine.ollama import (
 from app.modules.ai_engine.types import ChatCompletion, ChatMessage
 from tests.support import (
     MODEL,
+    FakeConfiguration,
     FakeOllama,
     chat_response_body,
     local_model_entry,
@@ -33,9 +35,12 @@ MESSAGES = [
 
 async def _chat(fake: FakeOllama, model: str = MODEL) -> ChatCompletion:
     async with fake.client() as http:
-        backend = OllamaChatBackend(http, keep_alive="10m")
+        backend = OllamaChatBackend(http)
         return await backend.chat(
-            model=model, messages=MESSAGES, temperature=0.2, max_output_tokens=512
+            settings=replace(
+                FakeConfiguration(model).settings, timeout_seconds=13, keep_alive="3m"
+            ),
+            messages=MESSAGES,
         )
 
 
@@ -80,6 +85,8 @@ async def test_chat_checks_the_model_then_sends_a_non_streaming_request() -> Non
     assert payload["stream"] is False
     assert payload["model"] == MODEL
     assert payload["options"] == {"temperature": 0.2, "num_predict": 512}
+    assert payload["keep_alive"] == "3m"
+    assert fake.requests[1].extensions["timeout"]["read"] == 13
     assert completion.text == "Restart the VPN client."
     assert completion.response_model == MODEL
     assert completion.finish_reason == "stop"
@@ -180,3 +187,19 @@ def test_verify_local_model_matches_on_name_or_model_field() -> None:
     verify_local_model(MODEL, entries)
     with pytest.raises(LLMUnavailableError):
         verify_local_model("qwen2.5:7b", entries)
+
+
+async def test_local_picker_filters_remote_aliases_and_cloud_names() -> None:
+    fake = FakeOllama(
+        models=[
+            local_model_entry(),
+            local_model_entry("ambiguous:7b"),
+            remote_model_entry("ambiguous:7b"),
+            remote_model_entry("shared-model:7b"),
+            local_model_entry("looks-local:cloud"),
+            {**local_model_entry("aliased:7b"), "name": "alias-cloud"},
+        ]
+    )
+    async with fake.client() as http:
+        assert await OllamaChatBackend(http).local_model_names() == [MODEL]
+    assert fake.paths == ["/api/tags"]

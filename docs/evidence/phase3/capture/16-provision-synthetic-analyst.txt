@@ -1,0 +1,7 @@
+$ docker compose exec -T api python -m app.admin create-user phase2-analyst-72b67a3b --display-name Synthetic analyst --password-stdin
+# cwd: .
+# started (UTC): 2026-12-08T15:42:18+00:00
+
+Local account created.
+
+# exit code: 0

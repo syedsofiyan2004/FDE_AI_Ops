@@ -12,7 +12,8 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from pydantic import SecretStr
 
 from app.core.config import Settings
-from app.modules.prompts.resolver import ActivePrompt
+from app.modules.ai_engine.types import ModelSettings
+from app.modules.prompts.resolver import ResolvedPrompt
 
 MODEL = "qwen2.5:1.5b"
 PROMPT_KEY = "employee-it-support"
@@ -63,8 +64,8 @@ def span_text(spans: Iterable[ReadableSpan]) -> str:
     return "\n".join(parts)
 
 
-def active_prompt(version: int = 1) -> ActivePrompt:
-    return ActivePrompt(
+def active_prompt(version: int = 1) -> ResolvedPrompt:
+    return ResolvedPrompt(
         prompt_id=uuid.uuid4(),
         key=PROMPT_KEY,
         version_id=uuid.uuid4(),
@@ -74,16 +75,36 @@ def active_prompt(version: int = 1) -> ActivePrompt:
 
 
 class FakePromptSource:
-    def __init__(self, prompt: ActivePrompt | None = None, error: Exception | None = None) -> None:
+    def __init__(
+        self, prompt: ResolvedPrompt | None = None, error: Exception | None = None
+    ) -> None:
         self.prompt = prompt or active_prompt()
         self.error = error
         self.calls: list[str] = []
 
-    async def resolve_active(self, key: str) -> ActivePrompt:
+    async def resolve_active(self, key: str) -> ResolvedPrompt:
         self.calls.append(key)
         if self.error is not None:
             raise self.error
         return self.prompt
+
+    async def resolve_version(self, key: str, version: int) -> ResolvedPrompt:
+        return active_prompt(version)
+
+
+class FakeConfiguration:
+    def __init__(self, model: str = MODEL) -> None:
+        self.settings = ModelSettings(
+            model=model,
+            temperature=0.2,
+            max_output_tokens=512,
+            timeout_seconds=120,
+            keep_alive="10m",
+            version=1,
+        )
+
+    async def resolve_model_settings(self) -> ModelSettings:
+        return self.settings
 
 
 def local_model_entry(name: str = MODEL) -> dict[str, Any]:
