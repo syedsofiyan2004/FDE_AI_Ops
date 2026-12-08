@@ -87,7 +87,7 @@ test("AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, a
   if (!original) throw new Error("The employee prompt must have an active version.");
   await expect(page.getByText(`Active: v${original.version}`)).toBeVisible();
   await page.getByRole("button", { name: "Copy to draft" }).click();
-  const editor = page.getByLabel("System prompt");
+  const editor = page.getByLabel("Business instructions");
   await expect(editor).not.toHaveValue("");
   await editor.fill("You are a synthetic IT support assistant. Keep the answer concise.");
   await page.getByLabel("Draft note").fill("Synthetic browser draft.");

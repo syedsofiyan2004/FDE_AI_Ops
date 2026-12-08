@@ -4,10 +4,11 @@ from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
-from app.modules.ai_engine.engine import ActivePromptSource, ExecutionEngine
+from app.modules.ai_engine.engine import ExecutionEngine, PromptSource
 from app.modules.ai_engine.ollama import OllamaChatBackend
 from app.modules.iam.service import IdentityService
 from app.modules.prompts.admin_service import PromptAdminService
+from app.modules.runtime_config.service import RuntimeConfiguration
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,10 +18,11 @@ class AppServices:
     settings: Settings
     session_factory: async_sessionmaker[AsyncSession]
     ollama: OllamaChatBackend
-    prompts: ActivePromptSource
+    prompts: PromptSource
     engine: ExecutionEngine
     identity: IdentityService
     prompt_admin: PromptAdminService
+    runtime_config: RuntimeConfiguration
 
 
 def get_services(request: Request) -> AppServices:

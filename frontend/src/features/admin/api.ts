@@ -1,3 +1,7 @@
+import type { PlaygroundResult, RuntimeSettings, RuntimeVersion, Version } from "@/features/admin/contracts";
+
+export type { PlaygroundResult, RuntimeSettings, RuntimeVersion, Version } from "@/features/admin/contracts";
+
 export type Bundle = "support_analyst" | "prompt_manager" | "auditor" | "administrator";
 export type Permission =
   | "prompts:read" | "prompts:write" | "prompts:publish"
@@ -32,22 +36,13 @@ export interface PromptSummary {
   updated_at: string;
 }
 
-export interface Version {
-  id: string;
-  version: number;
-  status: "draft" | "active" | "archived";
-  system_prompt: string;
-  change_note: string;
-  created_by: string;
-  created_at: string;
-  activated_at: string | null;
-}
-
 export class AdminApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
     readonly traceId: string | null,
+    readonly code: string | null = null,
+    readonly invalidFields: readonly string[] = [],
   ) {
     super(message);
   }
@@ -80,7 +75,16 @@ async function request<T>(path: string, method = "GET", data?: object): Promise<
     const traceId = typeof error === "object" && error !== null && "trace_id" in error
       && typeof error.trace_id === "string" && /^[a-f0-9]{32}$/.test(error.trace_id)
       ? error.trace_id : null;
-    throw new AdminApiError(message, response.status, traceId);
+    const code = typeof error === "object" && error !== null && "code" in error
+      && typeof error.code === "string" ? error.code : null;
+    const details: unknown = typeof error === "object" && error !== null && "details" in error
+      ? error.details : null;
+    const invalidFields = Array.isArray(details) ? (details as unknown[]).flatMap((detail) => {
+      if (typeof detail !== "object" || detail === null || !("loc" in detail) || !Array.isArray(detail.loc)) return [];
+      const field: unknown = detail.loc.at(-1);
+      return typeof field === "string" ? [field] : [];
+    }) : [];
+    throw new AdminApiError(message, response.status, traceId, code, invalidFields);
   }
   if (payload === null) throw new AdminApiError("The workspace returned an invalid response.", 0, null);
   return payload as T;
@@ -104,4 +108,12 @@ export const adminApi = {
   accounts: () => request<Accounts>("/admin/users"),
   assignBundles: (id: string, bundles: Bundle[]) =>
     request<Account>(`/admin/users/${encodeURIComponent(id)}/bundles`, "PUT", { bundles }),
+  runtimeHistory: () => request<RuntimeVersion[]>("/admin/runtime-config/versions"),
+  localModels: () => request<{ models: string[] }>("/admin/models"),
+  saveRuntime: (settings: RuntimeSettings, change_note: string, expected_version: number) =>
+    request<RuntimeVersion>("/admin/runtime-config", "POST", { settings, change_note, expected_version }),
+  restoreRuntime: (version: number, change_note: string, expected_version: number) =>
+    request<RuntimeVersion>(`/admin/runtime-config/versions/${version}/restore`, "POST", { change_note, expected_version }),
+  runPlayground: (prompt_key: string, prompt_version: number, message: string) =>
+    request<PlaygroundResult>("/admin/playground", "POST", { prompt_key, prompt_version, message }),
 };

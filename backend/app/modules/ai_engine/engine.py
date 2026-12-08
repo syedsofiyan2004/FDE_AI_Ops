@@ -5,10 +5,12 @@ from typing import Protocol
 
 from opentelemetry import trace
 from opentelemetry.trace import Span, SpanKind, TracerProvider
+from opentelemetry.util.types import AttributeValue
 
 from app.core import semconv
 from app.core.errors import AppError
 from app.core.telemetry import format_trace_id, mark_span_error
+from app.modules.ai_engine.policy import SYSTEM_GUIDANCE
 from app.modules.ai_engine.types import (
     ChatBackend,
     ChatCompletion,
@@ -17,11 +19,17 @@ from app.modules.ai_engine.types import (
     ExecutionResult,
     ModelSettings,
 )
-from app.modules.prompts.resolver import ActivePrompt
+from app.modules.prompts.resolver import ResolvedPrompt
 
 
-class ActivePromptSource(Protocol):
-    async def resolve_active(self, key: str) -> ActivePrompt: ...
+class PromptSource(Protocol):
+    async def resolve_active(self, key: str) -> ResolvedPrompt: ...
+
+    async def resolve_version(self, key: str, version: int) -> ResolvedPrompt: ...
+
+
+class ModelSettingsSource(Protocol):
+    async def resolve_model_settings(self) -> ModelSettings: ...
 
 
 @contextmanager
@@ -47,25 +55,24 @@ class ExecutionEngine:
     def __init__(
         self,
         *,
-        prompts: ActivePromptSource,
+        prompts: PromptSource,
         backend: ChatBackend,
-        model_settings: ModelSettings,
+        configuration: ModelSettingsSource,
         tracer_provider: TracerProvider | None = None,
     ) -> None:
         self._prompts = prompts
         self._backend = backend
-        self._model_settings = model_settings
+        self._configuration = configuration
         self._tracer = trace.get_tracer("aiops_hub.ai_engine", tracer_provider=tracer_provider)
 
     async def execute(self, request: ExecutionRequest) -> ExecutionResult:
         with (
             self._tracer.start_as_current_span(
-                "ai_engine.execute",
+                semconv.EXECUTE_SPAN,
                 attributes={
                     semconv.AIOPS_CHANNEL: request.channel,
                     semconv.AIOPS_PROMPT_KEY: request.prompt_key,
                     semconv.AIOPS_HISTORY_MESSAGES: len(request.history),
-                    semconv.GEN_AI_REQUEST_MODEL: self._model_settings.model,
                 },
                 record_exception=False,
                 set_status_on_exception=False,
@@ -73,19 +80,32 @@ class ExecutionEngine:
             _span_errors(span),
         ):
             started = time.perf_counter()
-            prompt = await self._prompts.resolve_active(request.prompt_key)
-            span.set_attributes(
-                {
-                    semconv.AIOPS_PROMPT_VERSION: prompt.version,
-                    semconv.AIOPS_PROMPT_VERSION_ID: str(prompt.version_id),
-                }
+            prompt = (
+                await self._prompts.resolve_active(request.prompt_key)
+                if request.prompt_version is None
+                else await self._prompts.resolve_version(request.prompt_key, request.prompt_version)
             )
-            completion = await self._invoke_model(prompt, request)
+            settings = await self._configuration.resolve_model_settings()
+            execution_attributes: dict[str, AttributeValue] = {
+                semconv.AIOPS_CHANNEL: request.channel,
+                semconv.AIOPS_PROMPT_KEY: prompt.key,
+                semconv.AIOPS_PROMPT_VERSION: prompt.version,
+                semconv.AIOPS_PROMPT_VERSION_ID: str(prompt.version_id),
+                semconv.AIOPS_CONFIG_VERSION: settings.version,
+                semconv.AIOPS_CONFIG_TIMEOUT_SECONDS: settings.timeout_seconds,
+                semconv.AIOPS_CONFIG_KEEP_ALIVE: settings.keep_alive,
+                semconv.GEN_AI_REQUEST_MODEL: settings.model,
+                semconv.GEN_AI_REQUEST_TEMPERATURE: settings.temperature,
+                semconv.GEN_AI_REQUEST_MAX_TOKENS: settings.max_output_tokens,
+            }
+            span.set_attributes(execution_attributes)
+            completion = await self._invoke_model(prompt, request, settings, execution_attributes)
             latency_ms = round((time.perf_counter() - started) * 1000)
             return ExecutionResult(
                 output_text=completion.text,
                 prompt_key=prompt.key,
                 prompt_version=prompt.version,
+                configuration=settings,
                 model=completion.response_model,
                 finish_reason=completion.finish_reason,
                 input_tokens=completion.input_tokens,
@@ -95,11 +115,20 @@ class ExecutionEngine:
             )
 
     async def _invoke_model(
-        self, prompt: ActivePrompt, request: ExecutionRequest
+        self,
+        prompt: ResolvedPrompt,
+        request: ExecutionRequest,
+        settings: ModelSettings,
+        execution_attributes: dict[str, AttributeValue],
     ) -> ChatCompletion:
-        settings = self._model_settings
         conversation = [*request.history, ChatMessage(role="user", content=request.user_message)]
-        messages = [ChatMessage(role="system", content=prompt.system_prompt), *conversation]
+        messages = [
+            ChatMessage(
+                role="system",
+                content=f"{SYSTEM_GUIDANCE}\n\nBusiness instructions:\n{prompt.system_prompt}",
+            ),
+            *conversation,
+        ]
 
         with (
             self._tracer.start_as_current_span(
@@ -108,25 +137,16 @@ class ExecutionEngine:
                 attributes={
                     semconv.GEN_AI_OPERATION_NAME: semconv.OPERATION_CHAT,
                     semconv.GEN_AI_PROVIDER_NAME: self._backend.provider_name,
-                    semconv.GEN_AI_REQUEST_MODEL: settings.model,
-                    semconv.GEN_AI_REQUEST_TEMPERATURE: settings.temperature,
-                    semconv.GEN_AI_REQUEST_MAX_TOKENS: settings.max_output_tokens,
                     semconv.SERVER_ADDRESS: self._backend.server_address,
                     semconv.SERVER_PORT: self._backend.server_port,
-                    semconv.AIOPS_PROMPT_KEY: prompt.key,
-                    semconv.AIOPS_PROMPT_VERSION: prompt.version,
+                    **execution_attributes,
                 },
                 record_exception=False,
                 set_status_on_exception=False,
             ) as span,
             _span_errors(span),
         ):
-            completion = await self._backend.chat(
-                model=settings.model,
-                messages=messages,
-                temperature=settings.temperature,
-                max_output_tokens=settings.max_output_tokens,
-            )
+            completion = await self._backend.chat(settings=settings, messages=messages)
             span.set_attribute(semconv.GEN_AI_RESPONSE_MODEL, completion.response_model)
             if completion.finish_reason is not None:
                 span.set_attribute(

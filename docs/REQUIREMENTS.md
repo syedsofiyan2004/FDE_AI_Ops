@@ -27,15 +27,15 @@ Where a capability is confirmed but its details are not, the row says so, for ex
 | ID | Requirement | Source | Phase | Priority |
 |---|---|---|---|---|
 | FR-ENG-01 | One execution engine serves both the employee assistant and the admin portal. No other code path calls the model. | [C] | P1 | M |
-| FR-ENG-02 | On every execution, the engine reads the currently active version of the requested prompt from PostgreSQL. | [C] | P1 | M |
+| FR-ENG-02 | On every employee execution, the engine reads the active prompt version from PostgreSQL. Playground runs read the explicitly selected version (FR-ENG-09). | [C] | P1, P3 | M |
 | FR-ENG-03 | The engine runs inference on a local model through Ollama. | [C] | P1 | M |
 | FR-ENG-04 | Each execution produces genuine OpenTelemetry spans exported to Jaeger v2: the HTTP request, the engine execution, the prompt lookup (with its database query) and the model call (with its HTTP call to Ollama), all in one trace. | [C] | P1 | M |
 | FR-ENG-05 | Each result includes the reply text, prompt key and version, model, finish reason, input and output token counts, latency and trace ID. | [D] from FR-ENG-04 and the trace investigation objective | P1 | M |
 | FR-ENG-06 | Local-model guard. On **every** execution, before any chat request: the Ollama base URL must be an allow-listed local host; the model name must not be a cloud-style name (`:cloud` or `-cloud` suffix); and the model must be listed by `/api/tags` without `remote_host` or `remote_model`. Verification results are never cached. A reply that reports a different model from the one requested is rejected. | [D] from local-first; [C] no stale verification (owner review) | P1 | M |
 | FR-ENG-07 | Failures map to stable error codes: `prompt_not_configured`, `ai_backend_unavailable`, `ai_backend_timeout`, `ai_backend_invalid_response`, `ai_model_not_permitted`. Each error response carries the trace ID. | [D] from FR-ENG-04 | P1 | M |
 | FR-ENG-10 | Error responses, logs, span status descriptions and span events never contain user input or raw upstream error content (Ollama or Jaeger response bodies and error strings, database parameters). Spans record a stable `error.type` code instead of exception messages. | [C] (owner review) | P1 | M |
-| FR-ENG-08 | The engine reads model parameters (model, temperature, output-token limit, timeout) from runtime configuration at execution time. In P1 these come from environment variables. | [D] from configuration management | P1 (env), P3 (database) | M |
-| FR-ENG-09 | Minimal playground: a user with the `playground:run` permission picks a prompt version (including a draft), enters one message and sees the reply, metadata and reference ID. It runs through the same engine with channel `admin_playground` and saves nothing. | [C] in scope (owner review); [A] details | P3 | M |
+| FR-ENG-08 | Each execution reads a snapshot of the active model, temperature, output-token limit, timeout and keep-alive. The engine and chat spans carry the actual configuration revision and parameters, prompt version and execution channel in the same trace. | [D] from configuration management | P1 (env), P3 (database) | M |
+| FR-ENG-09 | A user with `playground:run` can pick a prompt version (including a draft), enter one message and see the reply, actual revisions and reference ID. The same engine runs with channel `admin_playground` and the active runtime configuration; it stores no conversation and changes neither active version. | [C] in scope (owner review); [A] details | P3 | M |
 
 ### 1.2 Employee assistant (FR-AST)
 
@@ -71,7 +71,7 @@ Where a capability is confirmed but its details are not, the row says so, for ex
 | FR-CFG-01 | Admins can view the current runtime configuration and its version history. | [C] capability; [A] history | P3 | M |
 | FR-CFG-02 | Editable settings: model (chosen from locally installed, non-remote Ollama models), temperature (0 to 2), maximum output tokens (1 to 4,096), request timeout (1 to 600 seconds) and model keep-alive. Message content capture is **not** a setting in the MVP (NFR-OBS-03). | [A] list; [C] no content capture (owner review) | P3 | M |
 | FR-CFG-03 | The server validates every change and rejects invalid values with field-level errors. The model must be installed locally and must not be remote. | [D] | P3 | M |
-| FR-CFG-04 | Every change creates a new configuration version with a change note. Admins can restore an earlier version. | [A] | P3 | M |
+| FR-CFG-04 | Every save or restore creates a new configuration version with a change note. Restore preserves the old revision and copies its values. Stale writes are rejected. | [A] | P3 | M |
 | FR-CFG-05 | Changes take effect on the next engine execution without a restart. | [D] from "without support tickets" | P3 | M |
 | FR-CFG-06 | Every change writes an audit event with before and after values. | [D] | P3 | M |
 | FR-CFG-07 | Bootstrap settings (database credentials, OTLP endpoint, Ollama base URL) are not editable in the portal. | [A] (ADR-010) | P3 | M |

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
@@ -39,10 +41,8 @@ class ChatBackend(Protocol):
     async def chat(
         self,
         *,
-        model: str,
+        settings: ModelSettings,
         messages: Sequence[ChatMessage],
-        temperature: float,
-        max_output_tokens: int,
     ) -> ChatCompletion: ...
 
 
@@ -51,6 +51,9 @@ class ModelSettings:
     model: str
     temperature: float
     max_output_tokens: int
+    timeout_seconds: float
+    keep_alive: str
+    version: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +62,7 @@ class ExecutionRequest:
     user_message: str
     channel: Channel
     history: Sequence[ChatMessage] = ()
+    prompt_version: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +70,7 @@ class ExecutionResult:
     output_text: str
     prompt_key: str
     prompt_version: int
+    configuration: ModelSettings
     model: str
     finish_reason: str | None
     input_tokens: int | None

@@ -51,14 +51,16 @@ async def ready(services: Annotated[AppServices, Depends(get_services)]) -> JSON
         logger.warning("readiness check failed check=ollama code=%s", exc.code)
         checks["ollama"] = "failed"
 
-    if installed is None:
+    if installed is None or checks["database"] != "ok":
         checks["model"] = "skipped"
     else:
         try:
-            verify_local_model(services.settings.ollama_model, installed)
+            settings = await services.runtime_config.resolve_model_settings()
+            verify_local_model(settings.model, installed)
             checks["model"] = "ok"
-        except AppError as exc:
-            logger.warning("readiness check failed check=model code=%s", exc.code)
+        except Exception as exc:
+            code = exc.code if isinstance(exc, AppError) else type(exc).__qualname__
+            logger.warning("readiness check failed check=model code=%s", code)
             checks["model"] = "failed"
 
     if checks["database"] != "ok":

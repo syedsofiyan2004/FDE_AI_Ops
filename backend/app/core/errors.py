@@ -24,6 +24,7 @@ class AppError(Exception):
     status_code: int = 500
     code: str = "internal_error"
     public_message: str = "An unexpected error occurred."
+    field_path: tuple[str, ...] | None = None
 
 
 class PromptNotConfiguredError(AppError):
@@ -91,8 +92,13 @@ async def _handle_app_error(_: Request, exc: Exception) -> JSONResponse:
         log_unexpected_error(exc)
         return _internal_error_response()
     logger.warning("request failed code=%s trace_id=%s", exc.code, current_trace_id())
+    details = (
+        [{"loc": list(exc.field_path), "type": exc.code, "msg": exc.public_message}]
+        if exc.field_path is not None
+        else None
+    )
     return JSONResponse(
-        status_code=exc.status_code, content=error_body(exc.code, exc.public_message)
+        status_code=exc.status_code, content=error_body(exc.code, exc.public_message, details)
     )
 
 

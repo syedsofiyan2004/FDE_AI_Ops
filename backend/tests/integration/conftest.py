@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.core.config import Settings
 from app.db.session import create_db_engine, create_session_factory
 from app.modules.prompts.models import Prompt, PromptVersion
+from app.modules.runtime_config.models import RuntimeConfigVersion
+from app.modules.runtime_config.service import seed_runtime_config
 from app.seed import seed_prompts
 from tests.integration.harness import run_alembic
 
@@ -58,10 +60,13 @@ async def session_factory(
 @pytest.fixture
 async def seeded(
     session_factory: async_sessionmaker[AsyncSession],
+    settings: Settings,
 ) -> async_sessionmaker[AsyncSession]:
-    """Reset the test database's prompt registry to the synthetic seed."""
+    """Reset the dedicated test database's prompt and runtime configuration registries."""
     async with session_factory() as session, session.begin():
         await session.execute(delete(PromptVersion))
         await session.execute(delete(Prompt))
+        await session.execute(delete(RuntimeConfigVersion))
     assert await seed_prompts(session_factory) is True
+    assert await seed_runtime_config(session_factory, settings) is True
     return session_factory

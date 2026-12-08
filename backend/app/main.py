@@ -19,7 +19,7 @@ from app.db.session import create_db_engine, create_session_factory
 from app.dependencies import AppServices
 from app.modules.ai_engine.engine import ExecutionEngine
 from app.modules.ai_engine.ollama import OllamaChatBackend
-from app.modules.ai_engine.types import ModelSettings
+from app.modules.assistant.playground import router as playground_router
 from app.modules.assistant.router import router as assistant_router
 from app.modules.audit.router import router as audit_router
 from app.modules.health.router import router as health_router
@@ -29,8 +29,8 @@ from app.modules.iam.service import IdentityService
 from app.modules.prompts.admin_router import router as prompt_admin_router
 from app.modules.prompts.admin_service import PromptAdminService
 from app.modules.prompts.resolver import PromptResolver
-
-OLLAMA_CONNECT_TIMEOUT_SECONDS = 5.0
+from app.modules.runtime_config.router import router as runtime_config_router
+from app.modules.runtime_config.service import RuntimeConfiguration
 
 
 def _configure_logging() -> None:
@@ -56,22 +56,17 @@ def create_app(
         db_instrumentor.instrument(engine=db_engine.sync_engine, tracer_provider=tracer_provider)
         http = httpx.AsyncClient(
             base_url=settings.ollama_base_url_str,
-            timeout=httpx.Timeout(
-                settings.llm_timeout_seconds, connect=OLLAMA_CONNECT_TIMEOUT_SECONDS
-            ),
+            trust_env=False,
         )
         HTTPXClientInstrumentor.instrument_client(http, tracer_provider=tracer_provider)
         session_factory = create_session_factory(db_engine)
-        ollama = OllamaChatBackend(http, keep_alive=settings.ollama_keep_alive)
+        ollama = OllamaChatBackend(http)
         prompts = PromptResolver(session_factory, tracer_provider=tracer_provider)
+        configuration = RuntimeConfiguration(session_factory, ollama)
         engine = ExecutionEngine(
             prompts=prompts,
             backend=ollama,
-            model_settings=ModelSettings(
-                model=settings.ollama_model,
-                temperature=settings.llm_temperature,
-                max_output_tokens=settings.llm_max_output_tokens,
-            ),
+            configuration=configuration,
             tracer_provider=tracer_provider,
         )
         app.state.services = AppServices(
@@ -82,6 +77,7 @@ def create_app(
             engine=engine,
             identity=IdentityService(session_factory),
             prompt_admin=PromptAdminService(session_factory),
+            runtime_config=configuration,
         )
         try:
             yield
@@ -107,6 +103,8 @@ def create_app(
     app.include_router(prompt_admin_router, prefix="/api/v1/admin/prompts")
     app.include_router(users_router, prefix="/api/v1/admin/users")
     app.include_router(audit_router, prefix="/api/v1/admin/audit-events")
+    app.include_router(runtime_config_router, prefix="/api/v1/admin")
+    app.include_router(playground_router, prefix="/api/v1/admin")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,

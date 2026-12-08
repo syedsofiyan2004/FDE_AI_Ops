@@ -9,13 +9,13 @@ It runs entirely on one machine (local-first) with React, FastAPI, PostgreSQL, O
 
 ## Status
 
-**Phase 2 technical checks passed. Gate review is pending.** Phase 1 was accepted for
-progression, subject to outstanding governance approvals. Phase 2 adds local admin sign-in,
-permission bundles, audit events and prompt lifecycle management. The assistant still uses the
-same execution pipeline with genuine traces in Jaeger. Runtime configuration, playground and
-trace investigation are not yet available in the admin workspace. See the
-[Phase 1 report](docs/evidence/phase1/REPORT.md) and [Phase 2 report](docs/evidence/phase2/REPORT.md)
-for verification and outstanding governance items.
+Phases 1 and 2 were accepted for progression, subject to outstanding governance approvals.
+**Phase 3 technical checks passed and await gate review.**
+The admin workspace includes prompt lifecycle, versioned runtime configuration, a draft
+playground, and role-based user access. Trace investigation and audit history screens are planned
+for later phases. The latest evidence is in the [Phase 3 report](docs/evidence/phase3/REPORT.md);
+previous results are in the [Phase 1](docs/evidence/phase1/REPORT.md) and
+[Phase 2](docs/evidence/phase2/REPORT.md) reports.
 
 ## Run it locally
 
@@ -44,13 +44,18 @@ They start with no bundles; an administrator grants access from **User access**.
 uses a custom port or TLS origin, set `AUTH_ALLOWED_ORIGINS` to the exact origin(s) and set
 `AUTH_SECURE_COOKIES=true` when terminating TLS in a reverse proxy.
 
+On upgrade, Compose seeds configuration v1 from `OLLAMA_MODEL`, `OLLAMA_KEEP_ALIVE` and
+the `LLM_*` model defaults. Once seeded, these variables no longer change the active settings.
+Use **Configuration** to save or restore a revision; the next execution uses it without a restart.
+Use **Playground** to try a saved version, including a draft, without publishing it.
+
 Every published port binds to `127.0.0.1` only. The validation gates (lint, type checks, and unit, integration and end-to-end tests) are listed in [AGENTS.md](AGENTS.md#validation-gates-before-a-pull-request).
 
-On the reference workstation, run the full Phase 2 verification from `backend/`:
+On the reference workstation, run local regression and acceptance from `backend/`:
 
 ```sh
 uv sync --frozen
-uv run --frozen python -m scripts.verify_phase2 --evidence-dir ../docs/evidence/phase2-run
+uv run --frozen python -m scripts.verify_phase2 --evidence-dir ../docs/evidence/phase3-run
 ```
 
 The verifier temporarily points Compose at the disposable `aiops_hub_test` database, rebuilds

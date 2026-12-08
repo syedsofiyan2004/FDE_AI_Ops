@@ -18,7 +18,7 @@ from app.modules.iam.schemas import CreateLocalUser
 from app.modules.iam.service import ACCOUNT_FAILURE_LIMIT, IdentityService
 from app.modules.prompts.models import PromptVersion
 from tests.integration.harness import MESSAGES_URL, running_api
-from tests.support import PROMPT_KEY, span_text
+from tests.support import CONTENT_ATTRIBUTES, PROMPT_KEY, span_named, span_text
 
 pytestmark = pytest.mark.integration
 AUTH = "/api/v1/auth"
@@ -27,6 +27,8 @@ PROMPTS = f"{ADMIN}/prompts"
 VERSIONS = f"{PROMPTS}/{PROMPT_KEY}/versions"
 USERS = f"{ADMIN}/users"
 AUDIT = f"{ADMIN}/audit-events"
+CONFIG = f"{ADMIN}/runtime-config"
+PLAYGROUND = f"{ADMIN}/playground"
 ORIGIN = "http://testserver"
 
 
@@ -77,6 +79,12 @@ async def test_every_admin_endpoint_requires_authentication(admin_settings: Sett
             ("GET", USERS, None),
             ("PUT", f"{USERS}/{uuid4()}/bundles", {"bundles": []}),
             ("GET", AUDIT, None),
+            ("GET", f"{ADMIN}/runtime-config", None),
+            ("GET", f"{ADMIN}/runtime-config/versions", None),
+            ("GET", f"{ADMIN}/models", None),
+            ("POST", f"{ADMIN}/runtime-config", {}),
+            ("POST", f"{ADMIN}/runtime-config/versions/1/restore", {}),
+            ("POST", f"{ADMIN}/playground", {}),
             ("GET", f"{AUTH}/me", None),
             ("POST", f"{AUTH}/logout", None),
         ):
@@ -288,6 +296,8 @@ async def test_concurrent_publishes_preserve_single_active_version_and_audit(
         "DELETE FROM audit_events",
         "TRUNCATE audit_events",
         "UPDATE prompt_versions SET system_prompt = 'synthetic'",
+        "UPDATE runtime_config_versions SET settings = '{}'::jsonb",
+        "DELETE FROM runtime_config_versions",
     ],
 )
 async def test_runtime_role_cannot_modify_audit_or_version_content(
@@ -350,4 +360,242 @@ async def test_failed_audit_insert_rolls_back_publication(
             async with seeded.begin() as session:
                 await session.execute(
                     text("ALTER TABLE audit_events DROP CONSTRAINT test_reject_publish_audit")
+                )
+
+
+async def test_runtime_changes_are_live_validated_restorable_and_audited(
+    admin_settings: Settings,
+    identities: IdentityService,
+    seeded: async_sessionmaker[AsyncSession],
+) -> None:
+    admin = _account("configuration-admin")
+    actor = await identities.create_local_user(admin, bootstrap_admin=True)
+    async with running_api(admin_settings) as api:
+        client = api.client
+        assert (await _login(client, admin)).status_code == 200
+        csrf = _csrf(client)
+        original = (await client.get(CONFIG)).json()
+        assert original["version"] == 1
+        models = (await client.get(f"{ADMIN}/models")).json()["models"]
+        assert admin_settings.ollama_model in models
+        assert all(not model.endswith((":cloud", "-cloud")) for model in models)
+        values = {
+            **original["settings"],
+            "temperature": 0.65,
+            "max_output_tokens": 40,
+            "timeout_seconds": 90,
+            "keep_alive": "5m",
+        }
+        note = "Synthetic runtime update."
+        body = {"settings": values, "expected_version": 1, "change_note": note}
+        assert (await client.post(CONFIG, json=body)).status_code == 403
+        for model, error in (
+            ("synthetic-not-installed:1b", "configuration_model_not_installed"),
+            ("synthetic:cloud", "configuration_model_not_permitted"),
+        ):
+            rejected = await client.post(
+                CONFIG, headers=csrf, json={**body, "settings": {**values, "model": model}}
+            )
+            assert rejected.status_code == 422
+            assert rejected.json()["error"]["code"] == error
+            assert rejected.json()["error"]["details"][0]["loc"] == ["body", "settings", "model"]
+        assert (await client.get(f"{CONFIG}/versions")).json() == [original]
+
+        updated_response = await client.post(CONFIG, headers=csrf, json=body)
+        assert updated_response.status_code == 201
+        updated = updated_response.json()
+        assert updated["version"] == 2
+        assert updated["settings"] == values
+        assistant = await client.post(MESSAGES_URL, json={"message": "Where can I get IT help?"})
+        assert assistant.status_code == 200
+        reply = assistant.json()
+        spans = api.spans(reply["trace_id"])
+        for name in ("ai_engine.execute", f"chat {values['model']}"):
+            attrs = span_named(spans, name).attributes or {}
+            assert attrs["aiops.channel"] == "employee_assistant"
+            assert attrs["aiops.prompt.version"] == reply["prompt"]["version"]
+            assert attrs["aiops.config.version"] == 2
+            assert attrs["gen_ai.request.temperature"] == 0.65
+            assert attrs["gen_ai.request.max_tokens"] == 40
+            assert attrs["aiops.config.timeout_seconds"] == 90
+            assert attrs["aiops.config.keep_alive"] == "5m"
+        assert reply["usage"]["output_tokens"] <= 40
+        assert note not in span_text(api.spans())
+        assert (await client.post(CONFIG, headers=csrf, json=body)).status_code == 409
+
+        restoration = await client.post(
+            f"{CONFIG}/versions/1/restore",
+            headers=csrf,
+            json={"expected_version": 2, "change_note": "Synthetic restore."},
+        )
+        assert restoration.status_code == 201
+        restored = restoration.json()
+        assert restored["version"] == 3
+        assert restored["restored_from_version"] == 1
+        assert restored["settings"] == original["settings"]
+        assert restored == (await client.get(CONFIG)).json()
+        history = (await client.get(f"{CONFIG}/versions")).json()
+        assert [(row["version"], row["is_active"]) for row in history] == [
+            (3, True),
+            (2, False),
+            (1, False),
+        ]
+        events = (await client.get(AUDIT)).json()
+        matching = {
+            row["action"]: row
+            for row in events
+            if row["actor_id"] == str(actor) and row["target_type"] == "runtime_config_version"
+        }
+        assert set(matching) == {"config.updated", "config.restored"}
+        for action, before, after in (
+            ("config.updated", original, updated),
+            ("config.restored", updated, restored),
+        ):
+            event = matching[action]
+            assert event["target_id"] == after["id"]
+            assert event["trace_id"]
+            assert event["before"]["settings"] == before["settings"]
+            assert event["after"]["settings"] == after["settings"]
+            assert event["change_note"] == after["change_note"]
+
+
+async def test_playground_draft_execution_has_no_persisted_effect(
+    admin_settings: Settings,
+    identities: IdentityService,
+    seeded: async_sessionmaker[AsyncSession],
+) -> None:
+    admin, manager, analyst = (_account(role) for role in ("admin", "manager", "analyst"))
+    await identities.create_local_user(admin, bootstrap_admin=True)
+    manager_id = await identities.create_local_user(manager)
+    analyst_id = await identities.create_local_user(analyst)
+    marker = "playground-content-marker-9d6a"
+    payload = {"prompt_key": PROMPT_KEY, "prompt_version": 2, "message": f"Say OK. {marker}"}
+    async with running_api(admin_settings) as api:
+        client = api.client
+        assert (await _login(client, admin)).status_code == 200
+        for actor, bundle in ((manager_id, "prompt_manager"), (analyst_id, "support_analyst")):
+            assert (
+                await client.put(
+                    f"{USERS}/{actor}/bundles", headers=_csrf(client), json={"bundles": [bundle]}
+                )
+            ).status_code == 200
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=api.app), base_url=ORIGIN
+        ) as limited:
+            assert (await _login(limited, analyst)).status_code == 200
+            assert (await limited.get(CONFIG)).status_code == 200
+            current = (await limited.get(CONFIG)).json()
+            assert (
+                await limited.post(
+                    CONFIG,
+                    headers=_csrf(limited),
+                    json={
+                        "settings": current["settings"],
+                        "expected_version": 1,
+                        "change_note": "Synthetic.",
+                    },
+                )
+            ).status_code == 403
+            assert (
+                await limited.post(PLAYGROUND, headers=_csrf(limited), json=payload)
+            ).status_code == 403
+
+        assert (await _login(client, manager)).status_code == 200
+        draft_text = "Synthetic draft instructions. Answer with a single word."
+        draft = await client.post(
+            VERSIONS, headers=_csrf(client), json={"system_prompt": draft_text}
+        )
+        assert draft.status_code == 201
+        assert draft.json()["version"] == 2
+        prompts_before = (await client.get(VERSIONS)).json()
+        configs_before = (await client.get(f"{CONFIG}/versions")).json()
+        assert (await client.post(PLAYGROUND, json=payload)).status_code == 403
+        missing = await client.post(
+            PLAYGROUND, headers=_csrf(client), json={**payload, "prompt_version": 100}
+        )
+        assert missing.status_code == 404
+        assert missing.json()["error"]["code"] == "prompt_version_not_found"
+        assert not any(
+            span.name.startswith("chat ") for span in api.spans(missing.json()["error"]["trace_id"])
+        )
+        response = await client.post(PLAYGROUND, headers=_csrf(client), json=payload)
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-store"
+        result = response.json()
+        assert result["prompt"] == {"key": PROMPT_KEY, "version": 2}
+        assert result["channel"] == "admin_playground"
+        assert result["configuration"] == {
+            "version": 1,
+            "settings": configs_before[0]["settings"],
+        }
+        spans = api.spans(result["trace_id"])
+        assert (span_named(spans, "prompt.resolve_version").attributes or {})[
+            "aiops.prompt.version_id"
+        ] == draft.json()["id"]
+        for name in ("ai_engine.execute", f"chat {result['model']}"):
+            attrs = span_named(spans, name).attributes or {}
+            assert attrs["aiops.channel"] == "admin_playground"
+            assert attrs["aiops.prompt.version"] == 2
+            assert attrs["aiops.config.version"] == 1
+        assert all(not set(CONTENT_ATTRIBUTES) & set(span.attributes or {}) for span in spans)
+        assert all(value not in span_text(spans) for value in (marker, draft_text, result["reply"]))
+        assert (await client.get(VERSIONS)).json() == prompts_before
+        assert (await client.get(f"{CONFIG}/versions")).json() == configs_before
+        assistant = await client.post(MESSAGES_URL, json={"message": "Where can I get IT help?"})
+        assert assistant.status_code == 200
+        assert assistant.json()["prompt"]["version"] == 1
+        assert (await _login(client, admin)).status_code == 200
+        assert all(
+            event["trace_id"] != result["trace_id"] for event in (await client.get(AUDIT)).json()
+        )
+
+
+async def test_config_concurrent_edits_and_audit_failure_leave_one_active_version(
+    admin_settings: Settings,
+    identities: IdentityService,
+    seeded: async_sessionmaker[AsyncSession],
+) -> None:
+    admin = _account("configuration-admin")
+    await identities.create_local_user(admin, bootstrap_admin=True)
+    async with running_api(admin_settings) as api:
+        client = api.client
+        assert (await _login(client, admin)).status_code == 200
+        current = (await client.get(CONFIG)).json()
+        results = await asyncio.gather(
+            *(
+                client.post(
+                    CONFIG,
+                    headers=_csrf(client),
+                    json={
+                        "settings": {**current["settings"], "temperature": temperature},
+                        "expected_version": 1,
+                        "change_note": "Synthetic concurrent update.",
+                    },
+                )
+                for temperature in (0.25, 0.5)
+            )
+        )
+        assert sorted(response.status_code for response in results) == [201, 409]
+        history = (await client.get(f"{CONFIG}/versions")).json()
+        assert [(row["version"], row["is_active"]) for row in history] == [(2, True), (1, False)]
+        async with seeded.begin() as session:
+            await session.execute(
+                text("""
+                ALTER TABLE audit_events ADD CONSTRAINT test_reject_config_audit
+                CHECK (action <> 'config.restored') NOT VALID
+            """)
+            )
+        try:
+            failed = await client.post(
+                f"{CONFIG}/versions/1/restore",
+                headers=_csrf(client),
+                json={"expected_version": 2, "change_note": "Synthetic failed restore."},
+            )
+            assert failed.status_code == 500
+            assert "test_reject_config_audit" not in failed.text
+            assert (await client.get(f"{CONFIG}/versions")).json() == history
+        finally:
+            async with seeded.begin() as session:
+                await session.execute(
+                    text("ALTER TABLE audit_events DROP CONSTRAINT test_reject_config_audit")
                 )

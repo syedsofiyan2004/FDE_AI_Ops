@@ -6,10 +6,13 @@ import pytest
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.trace import SpanKind, StatusCode
 from pydantic import AnyHttpUrl
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.modules.prompts import seed_data
+from app.modules.runtime_config.models import RuntimeConfigVersion
+from app.modules.runtime_config.service import initial_runtime_values
 from tests.integration.harness import (
     MESSAGES_URL,
     activate_new_version,
@@ -24,6 +27,21 @@ MARKER = "integration-marker-6e0d93"
 UNREACHABLE_OLLAMA = AnyHttpUrl("http://127.0.0.1:9")
 MISSING_MODEL = "aiops-missing-model:0.5b"
 CLOUD_MODEL = "kimi-k2.6:cloud"
+
+
+async def _override_active_model(
+    seeded: async_sessionmaker[AsyncSession], settings: Settings, model: object
+) -> None:
+    if not isinstance(model, str):
+        return
+    values = initial_runtime_values(settings).model_dump()
+    values["model"] = model
+    async with seeded.begin() as session:
+        await session.execute(
+            update(RuntimeConfigVersion)
+            .where(RuntimeConfigVersion.is_active.is_(True))
+            .values(settings=values)
+        )
 
 
 def _http_client_spans(spans: list[ReadableSpan]) -> list[ReadableSpan]:
@@ -126,6 +144,7 @@ async def test_unavailable_backend_returns_503_and_marks_the_chat_span(
     seeded: async_sessionmaker[AsyncSession],
     override: dict[str, object],
 ) -> None:
+    await _override_active_model(seeded, settings, override.get("ollama_model"))
     async with running_api(settings.model_copy(update=override)) as api:
         response = await api.client.post(MESSAGES_URL, json={"message": f"Help {MARKER}"})
         error = response.json()["error"]
@@ -145,7 +164,8 @@ async def test_unavailable_backend_returns_503_and_marks_the_chat_span(
 async def test_cloud_model_is_refused_without_any_request_to_ollama(
     settings: Settings, seeded: async_sessionmaker[AsyncSession]
 ) -> None:
-    async with running_api(settings.model_copy(update={"ollama_model": CLOUD_MODEL})) as api:
+    await _override_active_model(seeded, settings, CLOUD_MODEL)
+    async with running_api(settings) as api:
         response = await api.client.post(MESSAGES_URL, json={"message": "Help"})
         error = response.json()["error"]
         spans = api.spans(error["trace_id"])
@@ -176,7 +196,7 @@ async def test_readiness_is_200_when_every_dependency_is_healthy(
         (
             {"postgres_port": 1},
             False,
-            {"database": "failed", "ollama": "ok", "model": "ok", "active_prompt": "skipped"},
+            {"database": "failed", "ollama": "ok", "model": "skipped", "active_prompt": "skipped"},
         ),
         (
             {"ollama_base_url": UNREACHABLE_OLLAMA},
@@ -210,6 +230,7 @@ async def test_readiness_is_503_and_names_the_failed_check(
 ) -> None:
     if archive:
         await archive_active_version(seeded)
+    await _override_active_model(seeded, settings, override.get("ollama_model"))
     async with running_api(settings.model_copy(update=override)) as api:
         response = await api.client.get("/api/v1/health/ready")
 

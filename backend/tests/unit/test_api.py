@@ -18,10 +18,10 @@ from app.dependencies import AppServices
 from app.main import create_app
 from app.modules.ai_engine.engine import ExecutionEngine
 from app.modules.ai_engine.ollama import OllamaChatBackend
-from app.modules.ai_engine.types import ModelSettings
 from tests.support import (
     CONTENT_ATTRIBUTES,
     MODEL,
+    FakeConfiguration,
     FakeOllama,
     FakePromptSource,
     make_settings,
@@ -57,7 +57,7 @@ async def running_api(
     fake = ollama or FakeOllama()
     prompt_source = prompts or FakePromptSource()
     async with app.router.lifespan_context(app), fake.client() as ollama_http:
-        backend = OllamaChatBackend(ollama_http, keep_alive=settings.ollama_keep_alive)
+        backend = OllamaChatBackend(ollama_http)
         services: AppServices = app.state.services
         app.state.services = replace(
             services,
@@ -66,7 +66,7 @@ async def running_api(
             engine=ExecutionEngine(
                 prompts=prompt_source,
                 backend=backend,
-                model_settings=ModelSettings(model=MODEL, temperature=0.2, max_output_tokens=512),
+                configuration=FakeConfiguration(),
                 tracer_provider=app.state.tracer_provider,
             ),
         )
@@ -106,6 +106,9 @@ async def test_assistant_message_returns_the_reply_and_metadata() -> None:
 
     sent = json.loads(api.ollama.requests[-1].content)
     assert [m["role"] for m in sent["messages"]] == ["system", "user", "assistant", "user"]
+    assert sent["messages"][0]["content"].startswith("You provide advice only.")
+    assert "Business instructions:\nYou are the synthetic" in sent["messages"][0]["content"]
+    assert "tools" not in sent
     assert sent["messages"][-1]["content"] == f"How do I reset my password? {MARKER}"
 
     server = span_named(spans, SERVER_SPAN)

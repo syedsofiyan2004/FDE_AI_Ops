@@ -1,4 +1,4 @@
-"""Idempotently seeds the synthetic prompt registry: `python -m app.seed`."""
+"""Idempotently seeds the prompt and runtime configuration registries: `python -m app.seed`."""
 
 import asyncio
 import logging
@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.db.session import create_db_engine, create_session_factory
 from app.modules.prompts import seed_data
 from app.modules.prompts.models import Prompt, PromptVersion, PromptVersionStatus
+from app.modules.runtime_config.service import seed_runtime_config
 
 logger = logging.getLogger("aiops_hub.seed")
 
@@ -48,12 +49,17 @@ async def seed_prompts(session_factory: async_sessionmaker[AsyncSession]) -> boo
 
 
 async def _main() -> None:
-    engine = create_db_engine(get_settings().database_url)
+    settings = get_settings()
+    engine = create_db_engine(settings.database_url)
     try:
-        inserted = await seed_prompts(create_session_factory(engine))
+        sessions = create_session_factory(engine)
+        prompts_inserted = await seed_prompts(sessions)
+        config_inserted = await seed_runtime_config(sessions, settings)
     finally:
         await engine.dispose()
-    logger.info("seed complete: %s", "inserted" if inserted else "already present")
+    logger.info(
+        "seed complete: prompts_inserted=%s config_inserted=%s", prompts_inserted, config_inserted
+    )
 
 
 if __name__ == "__main__":
