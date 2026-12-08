@@ -593,9 +593,12 @@ def test_free_text_status_descriptions_are_never_shown() -> None:
 
     assert view(detail, GENERATE).error_code is None
     assert detail.findings[0].model_dump(exclude_none=True) == {
-        "kind": "failure",
+        "kind": "recovered",
         "span_id": GENERATE,
+        "count": 1,
     }
+    assert detail.summary.outcome == "succeeded"
+    assert detail.summary.error_code is None
     assert MARKER not in detail.model_dump_json()
 
 
@@ -606,6 +609,7 @@ def test_partial_trace_is_reported_as_incomplete() -> None:
     old = detail_of(*without_server, now=NOW + timedelta(hours=2))
 
     assert recent.summary.complete is False
+    assert recent.summary.outcome == "unknown"
     assert view(recent, ENGINE).orphan is True
     assert view(recent, ENGINE).depth == 0
     incomplete = [finding for finding in recent.findings if finding.kind == "incomplete"]
@@ -618,11 +622,52 @@ def test_partial_trace_is_reported_as_incomplete() -> None:
 
 
 def test_trace_without_an_execution_is_identified() -> None:
-    detail = detail_of(execution_spans()[0])
+    request = otlp_span(
+        SERVER,
+        "POST /api/v1/admin/runtime-config",
+        0,
+        10,
+        kind=2,
+        attributes={"http.response.status_code": 201},
+    )
+    detail = detail_of(request)
 
     assert detail.execution is None
     assert detail.summary.source is None
+    assert detail.summary.outcome == "succeeded"
     assert [finding.kind for finding in detail.findings] == ["not_an_execution"]
+
+
+@pytest.mark.parametrize("http_status", [422, 429, 503])
+def test_http_failure_without_engine_or_otel_error(http_status: int) -> None:
+    request = otlp_span(
+        SERVER,
+        "POST /api/v1/assistant/messages",
+        0,
+        10,
+        kind=2,
+        attributes={"http.response.status_code": http_status},
+    )
+    detail = detail_of(request)
+    assert detail.summary.outcome == "failed"
+    assert detail.summary.http_status == http_status
+    assert detail.summary.complete
+    assert view(detail, SERVER).status == "error"
+    assert detail.findings[0].span_id == SERVER
+
+
+def test_successful_http_response_without_its_expected_engine_is_partial() -> None:
+    detail = detail_of(execution_spans()[0])
+    assert detail.summary.outcome == "unknown"
+    assert not detail.summary.complete
+    assert "incomplete" in {finding.kind for finding in detail.findings}
+
+
+def test_terminal_engine_failure_is_known_even_if_the_server_span_is_missing() -> None:
+    detail = detail_of(*failed_spans()[1:])
+    assert detail.summary.outcome == "failed"
+    assert not detail.summary.complete
+    assert detail.summary.error_code == "ai_backend_timeout"
 
 
 def test_cold_start_is_flagged() -> None:
@@ -688,11 +733,10 @@ async def test_search_defaults_to_the_last_hour_and_pushes_filters_to_jaeger() -
     search = client.searches[0]
     assert (search.service, search.operation) == ("aiops-hub-api", "ai_engine.execute")
     assert (search.start, search.end) == (NOW - timedelta(hours=1), NOW)
-    assert search.depth == 20
+    assert search.depth == SCAN_DEPTH
     assert dict(search.attributes) == {
         "aiops.channel": "employee_assistant",
         "aiops.prompt.version": "2",
-        "error": "true",
     }
     assert [item.trace_id for item in result.items] == [TRACE_ID]
     assert (result.examined, result.limited) == (1, False)
@@ -858,7 +902,8 @@ async def test_search_endpoint_returns_summaries() -> None:
     assert response.status_code == 200
     assert [item["trace_id"] for item in response.json()["items"]] == [TRACE_ID]
     sent = api.jaeger[0].url.params
-    assert sent["query.attributes"] == '{"error":"true"}'
+    assert "query.attributes" not in sent
+    assert sent["query.searchDepth"] == str(SCAN_DEPTH)
     assert sent["query.startTimeMin"] == "2026-12-08T05:00:00Z"
 
 

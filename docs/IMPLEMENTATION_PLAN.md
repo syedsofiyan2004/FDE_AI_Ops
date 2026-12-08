@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Phase 0 gate passed with amendments (8 December 2026). Phase 1 ([report](evidence/phase1/REPORT.md)) and Phase 2 ([report](evidence/phase2/REPORT.md)) were technically accepted for progression, subject to outstanding governance approvals. Phase 3 ([report](evidence/phase3/REPORT.md)) was technically accepted for progression, subject to the same approvals. Phase 4 passed its technical exit criterion (AC-TRC) and awaits gate review ([report](evidence/phase4/REPORT.md)). Phase 5 has not started. |
+| Status | Phase 0 gate passed with amendments (8 December 2026). Phases [1](evidence/phase1/REPORT.md), [2](evidence/phase2/REPORT.md), [3](evidence/phase3/REPORT.md) and [4](evidence/phase4/REPORT.md) were technically accepted for progression, subject to outstanding governance approvals. Phase 5 passed AC-AUD and AC-HND and awaits gate review ([technical delivery report](evidence/phase5/REPORT.md)). |
 | Date | Tuesday 8 December 2026 |
 | Submission deadline | Friday 11 December 2026 |
 | Related | [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [AGENTS.md](../AGENTS.md) |
@@ -133,12 +133,12 @@ P3 and P4 both depend on P2 (authentication and audit) but not on each other, so
 
 | # | Task |
 |---|---|
-| 5.1 | Audit history UI with filters for the `auditor` role (FR-AUD-04). |
-| 5.2 | Hardening: request rate limiting on the assistant, an import-linter check for module boundaries, image digest pinning, a Compose profile for handover that does not publish the Jaeger UI, and a review of the complete change set against the security boundaries in [ARCHITECTURE.md](ARCHITECTURE.md#8-security-architecture). |
-| 5.3 | Could have, if time allows: streaming responses (ADR-012). |
-| 5.4 | Runbook in README (start, stop, back up, upgrade), a demo script, the final implementation report and the submission package. |
+| 5.1 | Audit history with actor, date, action and target filters, before/after details and permission-gated links. |
+| 5.2 | Assistant admission limits, AST import-boundary gate, digest-pinned images, a customer Compose override that publishes only the loopback web port, and review of the [security boundaries](ARCHITECTURE.md#8-security-architecture) and trace outcome classification. |
+| 5.3 | Streaming explicitly out of scope (Phase 5 brief). |
+| 5.4 | [Customer runbook](RUNBOOK.md), [connected recovery demonstration](DEMO.md) and technical delivery report with genuine evidence. |
 
-- **Exit criteria:** AC-AUD; all gates green; every ADR status current; the final report lists known limitations honestly.
+- **Exit criteria:** AC-AUD and AC-HND; all regressions pass; the technical report lists the remaining governance approvals and deployment limitations. No remote push or response-quality evaluation at this gate.
 
 ## 4. The existing spike in `backend/`
 

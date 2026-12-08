@@ -139,6 +139,17 @@ class IdentityService:
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self.sessions = sessions
 
+    async def find_account_id(self, username: str) -> UUID | None:
+        async with self.sessions() as session:
+            return await session.scalar(select(User.id).where(User.username == username.lower()))
+
+    async def account_usernames(self, ids: set[UUID]) -> dict[UUID, str]:
+        if not ids:
+            return {}
+        async with self.sessions() as session:
+            rows = await session.execute(select(User.id, User.username).where(User.id.in_(ids)))
+            return {account_id: username for account_id, username in rows}
+
     async def create_local_user(
         self, data: CreateLocalUser, *, bootstrap_admin: bool = False
     ) -> UUID:

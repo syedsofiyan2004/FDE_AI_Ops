@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     assistant_prompt_key: str = Field(
         default="employee-it-support", pattern=r"^[a-z0-9][a-z0-9-]*[a-z0-9]$", max_length=100
     )
+    assistant_starts_per_minute: int = Field(default=20, ge=1, le=120)
+    assistant_concurrent_requests: int = Field(default=2, ge=1, le=8)
 
     otel_service_name: str = "aiops-hub-api"
     otel_exporter_otlp_endpoint: AnyHttpUrl = AnyHttpUrl("http://localhost:4318")

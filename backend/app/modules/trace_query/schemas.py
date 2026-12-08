@@ -12,7 +12,7 @@ MAX_RESULTS = 50
 PROMPT_KEY_PATTERN = r"^[a-z0-9][a-z0-9-]*[a-z0-9]$"
 
 Source = Literal["employee_assistant", "admin_playground"]
-Outcome = Literal["succeeded", "failed"]
+Outcome = Literal["succeeded", "failed", "unknown"]
 SpanStatus = Literal["unset", "ok", "error"]
 SpanKind = Literal["unspecified", "internal", "server", "client", "producer", "consumer"]
 SpanCategory = Literal[
@@ -148,7 +148,9 @@ class ExecutionDetail(BaseModel):
 
 
 class Finding(BaseModel):
-    kind: Literal["failure", "bottleneck", "cold_start", "incomplete", "not_an_execution"]
+    kind: Literal[
+        "failure", "recovered", "bottleneck", "cold_start", "incomplete", "not_an_execution"
+    ]
     span_id: str | None = None
     error_code: str | None = None
     duration_ms: float | None = None

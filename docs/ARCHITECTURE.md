@@ -47,7 +47,7 @@ flowchart TB
       api["api: FastAPI on Python 3.12, 127.0.0.1:8001"]
       migrate["migrate: one-shot Alembic upgrade and seed"]
       postgres[("postgres: PostgreSQL 18.7, 127.0.0.1:5432, volume pgdata")]
-      jaeger["jaeger: Jaeger 2.23.0 with Badger, UI 127.0.0.1:16686, OTLP 4317 and 4318, volume jaeger_badger"]
+      jaeger["jaeger: Jaeger 2.23.0 with Badger, internal UI and OTLP, volume jaeger_badger"]
     end
   end
 
@@ -59,19 +59,24 @@ flowchart TB
   api -->|"OTLP/HTTP :4318"| jaeger
 ```
 
-| Service | Image (pinned) | Published port | Notes |
+| Service | Image (pinned) | Development host ports | Notes |
 |---|---|---|---|
 | `web` | `nginx:1.30.8-alpine` (build stage `node:26.14.0-alpine`) | `127.0.0.1:8080` | Serves the SPA and proxies `/api/` to `api:8000`, so the browser sees one origin (ADR-014). Adds security headers (NFR-SEC-07). |
 | `api` | `python:3.12.16-slim-trixie` | `127.0.0.1:8001` | Port 8000 on the host is taken by an unrelated process, so 8001 is used (ADR-016). Runs as a non-root user. |
 | `migrate` | same image as `api` | none | Uses the database owner to upgrade, configure the separate runtime role and seed; `api` starts only after it succeeds (ADR-015, ADR-023). |
 | `postgres` | `postgres:18.7-alpine` | `127.0.0.1:5432` | Named volume `pgdata` (ADR-017). |
-| `jaeger` | `jaegertracing/jaeger:2.23.0` | `127.0.0.1:16686`, `127.0.0.1:4317`, `127.0.0.1:4318` | Badger storage on the named volume `jaeger_badger`, 7-day span TTL (ADR-005). OTLP ports are published so the API can also run natively during development. |
+| `jaeger` | `jaegertracing/jaeger:2.23.0` | `127.0.0.1:16686`, `127.0.0.1:4318` | Badger storage on the named volume `jaeger_badger`, 7-day span TTL (ADR-005). The OTLP HTTP port is published for a native development API; the gRPC receiver is internal. |
 | Ollama | host install | `localhost:11434` (host) | Reached from containers through `host.docker.internal`; Compose adds `host-gateway` mapping for Linux. An optional `ollama` Compose profile exists for hosts without a native install (ADR-002). |
 
 **Run modes**
 
-- **Full stack:** `docker compose up --build`. The assistant is at `http://127.0.0.1:8080`, the API at `http://127.0.0.1:8001` and Jaeger UI at `http://127.0.0.1:16686`.
+- **Customer handover:** `docker compose -f docker-compose.yml -f compose.handover.yml up -d --build --wait`. Only nginx is published on loopback; the API, PostgreSQL and Jaeger remain on the internal network. The override keeps the same project and volumes.
+- **Full development stack:** `docker compose up --build`. The assistant is at `http://127.0.0.1:8080`, the API at `http://127.0.0.1:8001` and Jaeger UI at `http://127.0.0.1:16686`. Jaeger's HTTP receiver is also published for integration tests; its gRPC receiver is internal.
 - **Development:** start `postgres` and `jaeger` with Compose; run the API natively with uvicorn on port 8001; run the Vite dev server on port 5173, which proxies `/api` to port 8001.
+
+Third-party runtime images, build images and the Dockerfile frontend are pinned by tag and
+manifest digest (ADR-025). The first build can still require registry and package acquisition.
+Image updates require intentionally refreshing the pins and rerunning verification.
 
 ## 4. Modules inside the API
 
@@ -122,7 +127,7 @@ flowchart TB
   http --> core
 ```
 
-**Boundary rules** (enforced by review in P1; an import-linter check is a P5 candidate):
+**Boundary rules** (checked by review and the AST import gate in `backend/tests/unit/test_module_boundaries.py`):
 
 1. Routers contain HTTP concerns only: validation schemas, dependency wiring, status codes. Business rules live in domain modules.
 2. A module uses another module only through that module's public service functions and data classes, never through its ORM models or tables.
@@ -130,6 +135,11 @@ flowchart TB
 4. Only `ai_engine` calls a model backend (FR-ENG-01). Only `trace_query` calls Jaeger's query API.
 5. Every state-changing domain operation writes its audit event in the same database transaction as the change (P2 onward).
 6. `core` and `db` depend on no domain module.
+
+The static gate understands absolute and relative imports, rejects cross-module imports of
+private code (including other modules' ORM models), enforces the platform/engine direction,
+and restricts outbound HTTP client imports to the adapters within domain modules. Model catalog
+ports expose discovery, not inference. The composition root still wires adapters and services.
 
 ## 5. Vertical slice: request flow
 
@@ -166,6 +176,12 @@ sequenceDiagram
   N-->>B: reply, prompt version, model, latency, reference ID
   A--)J: batched spans over OTLP/HTTP
 ```
+
+The anonymous assistant admits validated requests through an installation-wide rolling
+start-rate and in-flight limit before calling the shared engine. A rejection returns `429` with
+`Retry-After`, a stable code and a reference ID; no inference is started. The packaged API runs
+one worker. The counters live in that worker, reset on restart and do not depend on client IP
+or proxy headers. The authenticated playground keeps its original permission-gated path.
 
 Spans are exported asynchronously by a batch processor, so Jaeger availability never blocks or fails a user request.
 The playground calls this same engine with a selected prompt version and one message, so its
@@ -283,7 +299,7 @@ trace from Jaeger through the API (FR-TRC-01). Playground results link straight 
 
 Based on the upstream `cmd/jaeger/config-badger.yaml` for v2.23.0:
 
-- OTLP receivers on gRPC and HTTP, listening on all interfaces inside the container and published to `127.0.0.1` only.
+- OTLP receivers on gRPC and HTTP listen inside the container. Only the HTTP receiver is published on loopback for development; neither is published for handover.
 - A single Badger trace store on the `jaeger_badger` volume with a 168-hour span TTL (Q5). The upstream archive store is omitted.
 - `jaeger_query` serves the UI and API v3 on port 16686; `healthcheckv2` on port 13133 for the Compose health check.
 
@@ -296,7 +312,7 @@ and the running container. Live contract tests pin these rules
 | Route | Use |
 |---|---|
 | `GET /api/v3/traces/{trace_id}` | Trace detail. The response is OTLP JSON wrapped as `{"result": {"resourceSpans": [...]}}`; trace and span IDs are hex strings. An unknown ID returns 404. |
-| `GET /api/v3/traces` | Search. Every matching trace is returned complete, with all its spans. |
+| `GET /api/v3/traces` | Search. Each result includes the stored spans for that trace; export and retention can make it incomplete. |
 
 | Search parameter | Rule |
 |---|---|
@@ -321,9 +337,18 @@ treats that as no results. Array attributes come back as JSON strings, for examp
   configuration versions, model, engine latency) and the findings: the failure root cause, the
   largest self time, generation statistics and cold starts. Only allow-listed attributes leave
   this module.
+- A server HTTP 4xx/5xx, an OpenTelemetry server error or a terminal engine error means failure.
+  A recorded 2xx indicates success unless the engine failed or a successful assistant/playground
+  trace is missing its expected engine span. A failed child operation alone is not a failed
+  request; it appears separately when the request succeeded. Without sufficient terminal
+  evidence, the outcome is `unknown`. A terminal failure can still be established on a
+  partial trace. Direct ID lookup can also describe administrative requests.
 - `service.py` applies the bounds (7-day window, 1-hour default, 50 results, 200 traces examined)
-  and pushes the filters Jaeger supports. It re-checks every filter on the summary, because the
-  duration filter is a superset filter and Jaeger has no "not error" filter.
+  and pushes the filters Jaeger supports. It classifies outcomes on the API side rather than
+  relying on Jaeger's `error=true`, which would match recovered errors and miss some HTTP-only
+  failures. Latency is checked on the execution span. Only executions with an engine span are
+  searchable; pre-engine failures and other requests require direct ID lookup. The UI warns
+  when the search may be incomplete.
 
 ## 8. Security architecture
 
@@ -375,7 +400,11 @@ flowchart LR
 ### 8.3 Known local deployment limits
 
 - The employee assistant has no sign-in (FR-IAM-07); only processes on the local machine can reach it.
-- Jaeger's UI and API have no authentication. They are bound to `127.0.0.1`, and the Jaeger UI port should not be published in a customer handover (P5 hardening item).
+- Jaeger's UI and API have no authentication. The handover configuration does not publish them.
+  Development publishes additional loopback-only ports; anyone with local access can use them.
+- Audit reads require `audit:read`; writes remain transaction-bound and append-only to the
+  application role. A database owner, filesystem operator or local Docker administrator is
+  outside this trust boundary. Audit rows are not tamper-evident across privileged backups.
 - Traffic is plain HTTP on the loopback interface; TLS is out of scope for a local-only deployment.
 
 ## 9. Configuration layers
@@ -401,7 +430,7 @@ plain-text rendering and content-free telemetry) do not depend on the model foll
 
 | Method and path | Purpose | Success | Errors |
 |---|---|---|---|
-| `POST /api/v1/assistant/messages` | Ask the assistant | 200 | 422, 502, 503, 504 |
+| `POST /api/v1/assistant/messages` | Ask the assistant | 200 | 422, 429 (with `Retry-After`), 502, 503, 504 |
 | `GET /api/v1/health/live` | Process is up | 200 | none |
 | `GET /api/v1/health/ready` | Database, model (installed and local) and active prompt checks | 200 | 503 |
 
@@ -450,7 +479,7 @@ Validation errors add `details`, a list of `{loc, type, msg}` entries without th
 | `POST /admin/prompts`, `POST /admin/prompts/{key}/versions` | Create a prompt or draft | `prompts:write`; CSRF |
 | `POST /admin/prompts/{key}/versions/{n}/publish` | Publish a draft or re-activate an archived revision | `prompts:publish`; CSRF; change note |
 | `GET /admin/users`, `PUT /admin/users/{id}/bundles` | List users and replace bundle assignments | `users:manage`; CSRF for replacement |
-| `GET /admin/audit-events` | Read the most recent 100 audit events; filters and UI are Phase 5 | `audit:read` |
+| `GET /admin/audit-events` | Read audit history (see section 10.5) | `audit:read` |
 
 ### 10.3 Runtime configuration and playground (Phase 3)
 
@@ -469,7 +498,7 @@ Request bodies reject unknown fields, including any bootstrap settings or conten
 
 | Method and path (under `/api/v1`) | Purpose | Security |
 |---|---|---|
-| `GET /admin/traces` | Search executions, newest first. Query: `start`, `end` (RFC 3339; default the last hour; at most 7 days), `outcome` (`failed` or `succeeded`), `source` (`employee_assistant` or `admin_playground`), `min_duration_ms`, `max_duration_ms`, `prompt_key`, `prompt_version`, `config_version`, `limit` (1 to 50, default 20). Returns the items, the window, the number of traces examined and whether more may match. | `traces:read` |
+| `GET /admin/traces` | Search executions, newest first. Query: `start`, `end` (RFC 3339; default the last hour; at most 7 days), `outcome` (`failed`, `succeeded` or `unknown`), `source` (`employee_assistant` or `admin_playground`), `min_duration_ms`, `max_duration_ms`, `prompt_key`, `prompt_version`, `config_version`, `limit` (1 to 50, default 20). Returns the items, the window, the number of traces examined and whether more may match. | `traces:read` |
 | `GET /admin/traces/{trace_id}` | Analysed trace: summary, execution metadata (prompt and configuration versions and settings, timings, usage), findings, completeness, and ordered spans with depth, timing, self time, category, status, error code and allow-listed attributes | `traces:read`; 32 hexadecimal characters |
 
 Unknown query fields and invalid values are rejected with 422 before Jaeger is called. Errors:
@@ -477,11 +506,22 @@ Unknown query fields and invalid values are rejected with 422 before Jaeger is c
 (422), `trace_store_unavailable` (503) and `trace_store_invalid_response` (502). Reads are not
 written to the audit log (ADR-024).
 
-### 10.5 Planned (summary)
+### 10.5 Audit history (Phase 5)
 
-| Phase | Endpoints |
-|---|---|
-| P5 | Add filters and the audit history UI for `GET /api/v1/admin/audit-events` |
+`GET /api/v1/admin/audit-events` retains its existing newest-first array response and
+requires `audit:read`. Filters are `actor` (exact username, case-insensitive), `actor_id`
+(UUID, mutually exclusive with `actor`), `start` (inclusive), `end` (exclusive),
+`action`, `target_type`, `before_id` (last event seen) and `limit` (1–100, default 100).
+Times are timezone-aware RFC 3339 values. The actual data is ordered by timestamp then
+event ID, both descending. The UI displays 25 rows at a time and uses the next row to
+indicate more results. Date controls are inclusive local calendar days.
+
+The response includes each recorded actor and target ID, action, safe before/after fields,
+administrative change note and request reference ID. Account names use current identity lookup;
+the immutable ID remains when no name is available. Prompt links are resolved in batch
+through the public prompt service and are returned only for users with `prompts:read`, including
+for older records. Configuration and request trace links are permission-gated and their
+destination APIs independently authorize every read. No audit record is rewritten.
 
 ## 11. Repository layout (target)
 

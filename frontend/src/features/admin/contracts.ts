@@ -28,8 +28,23 @@ export interface RuntimeVersion {
   restored_from_version: number | null;
 }
 
+export interface AuditEvent {
+  id: string;
+  occurred_at: string;
+  actor_id: string | null;
+  actor_username: string | null;
+  action: string;
+  target_type: string;
+  target_id: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  change_note: string | null;
+  trace_id: string | null;
+  prompt: { key: string; version: number | null } | null;
+}
+
 export type TraceSource = "employee_assistant" | "admin_playground";
-export type TraceOutcome = "succeeded" | "failed";
+export type TraceOutcome = "succeeded" | "failed" | "unknown";
 export type SpanCategory =
   | "http_request" | "execution" | "prompt_lookup" | "database" | "model_call"
   | "model_check" | "model_generation" | "http_client" | "internal";
@@ -94,7 +109,7 @@ export interface TraceSpan {
 }
 
 export interface TraceFinding {
-  kind: "failure" | "bottleneck" | "cold_start" | "incomplete" | "not_an_execution";
+  kind: "failure" | "recovered" | "bottleneck" | "cold_start" | "incomplete" | "not_an_execution";
   span_id: string | null;
   error_code: string | null;
   duration_ms: number | null;

@@ -1,9 +1,9 @@
 import type {
-  PlaygroundResult, RuntimeSettings, RuntimeVersion, TraceDetail, TraceSearchQuery, TraceSearchResult, Version,
+  AuditEvent, PlaygroundResult, RuntimeSettings, RuntimeVersion, TraceDetail, TraceSearchQuery, TraceSearchResult, Version,
 } from "@/features/admin/contracts";
 
 export type {
-  PlaygroundResult, RuntimeSettings, RuntimeVersion, TraceDetail, TraceSearchQuery, TraceSearchResult, Version,
+  AuditEvent, PlaygroundResult, RuntimeSettings, RuntimeVersion, TraceDetail, TraceSearchQuery, TraceSearchResult, Version,
 } from "@/features/admin/contracts";
 
 export type Bundle = "support_analyst" | "prompt_manager" | "auditor" | "administrator";
@@ -128,4 +128,5 @@ export const adminApi = {
     return request<TraceSearchResult>(`/admin/traces?${params.toString()}`);
   },
   trace: (traceId: string) => request<TraceDetail>(`/admin/traces/${encodeURIComponent(traceId)}`),
+  auditEvents: (query: URLSearchParams) => request<AuditEvent[]>(`/admin/audit-events?${query}`),
 };

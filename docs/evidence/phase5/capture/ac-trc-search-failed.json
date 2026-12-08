@@ -1,0 +1,98 @@
+{
+  "window_start": "2026-12-08T18:38:29.383000Z",
+  "window_end": "2026-12-08T18:53:29.383000Z",
+  "items": [
+    {
+      "trace_id": "d0e85d281e296d8fb8b040da3830f5e7",
+      "started_at": "2026-12-08T18:53:12.817697Z",
+      "duration_ms": 1058.345,
+      "source": "employee_assistant",
+      "outcome": "failed",
+      "error_code": "ai_backend_timeout",
+      "http_status": 504,
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1,
+        "version_id": "603f445b-0c71-4982-938f-42d1627a3040"
+      },
+      "configuration_version": 4,
+      "model": "qwen2.5:1.5b",
+      "span_count": 10,
+      "complete": true
+    },
+    {
+      "trace_id": "e51425011c456c736c5462cd38d7e0e6",
+      "started_at": "2026-12-08T18:52:08.055940Z",
+      "duration_ms": 4.496,
+      "source": "admin_playground",
+      "outcome": "failed",
+      "error_code": "prompt_version_not_found",
+      "http_status": 404,
+      "prompt": {
+        "key": "employee-it-support",
+        "version": null,
+        "version_id": null
+      },
+      "configuration_version": null,
+      "model": null,
+      "span_count": 9,
+      "complete": true
+    },
+    {
+      "trace_id": "214317bddde8a18753ed054497bbefa7",
+      "started_at": "2026-12-08T18:44:15.681994Z",
+      "duration_ms": 1052.787,
+      "source": "employee_assistant",
+      "outcome": "failed",
+      "error_code": "ai_backend_timeout",
+      "http_status": 504,
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1,
+        "version_id": "6d2b4d6a-b9b3-46ec-a643-4be3d4f0212b"
+      },
+      "configuration_version": 6,
+      "model": "qwen2.5:1.5b",
+      "span_count": 10,
+      "complete": true
+    },
+    {
+      "trace_id": "8306a37ae0ba180928fa51015ff5ece9",
+      "started_at": "2026-12-08T18:43:07.001286Z",
+      "duration_ms": 1038.388,
+      "source": "employee_assistant",
+      "outcome": "failed",
+      "error_code": "ai_backend_timeout",
+      "http_status": 504,
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1,
+        "version_id": "6d2b4d6a-b9b3-46ec-a643-4be3d4f0212b"
+      },
+      "configuration_version": 4,
+      "model": "qwen2.5:1.5b",
+      "span_count": 10,
+      "complete": true
+    },
+    {
+      "trace_id": "73218f2d4d0fcd307a286cdc94c551e0",
+      "started_at": "2026-12-08T18:42:16.110788Z",
+      "duration_ms": 3.21,
+      "source": "admin_playground",
+      "outcome": "failed",
+      "error_code": "prompt_version_not_found",
+      "http_status": 404,
+      "prompt": {
+        "key": "employee-it-support",
+        "version": null,
+        "version_id": null
+      },
+      "configuration_version": null,
+      "model": null,
+      "span_count": 9,
+      "complete": true
+    }
+  ],
+  "examined": 37,
+  "limited": false
+}

@@ -266,3 +266,31 @@ async def test_unreachable_trace_store_shows_no_trace_data(
         assert error["code"] == "trace_store_unavailable"
         assert len(error["trace_id"]) == 32
         assert set(response.json()) == {"error"}
+
+
+async def test_live_assistant_rate_limit_is_a_genuine_http_only_failure(
+    exported_settings: Settings,
+    identities: IdentityService,
+    seeded: async_sessionmaker[AsyncSession],
+) -> None:
+    settings = exported_settings.model_copy(update={"assistant_starts_per_minute": 1})
+    admin = _account("admin")
+    await identities.create_local_user(admin, bootstrap_admin=True)
+    async with exporting_api(settings) as api:
+        client = api.client
+        await _login(client, admin)
+        assert (await client.post(MESSAGES_URL, json={"message": ""})).status_code == 422
+        sent = await client.post(MESSAGES_URL, json={"message": "Where can I ask IT for help?"})
+        assert sent.status_code == 200
+        denied = await client.post(MESSAGES_URL, json={"message": MARKER})
+        assert denied.status_code == 429
+        assert 1 <= int(denied.headers["retry-after"]) <= 60
+        error = denied.json()["error"]
+        assert error["code"] == "assistant_rate_limited"
+        api.flush()
+        stored = await _complete_trace(client, error["trace_id"])
+    assert stored["summary"]["outcome"] == "failed"
+    assert stored["summary"]["http_status"] == 429
+    assert stored["execution"] is None
+    assert not any(span["category"] == "model_call" for span in stored["spans"])
+    assert MARKER not in json.dumps(stored)

@@ -1,4 +1,4 @@
-import { Activity, ArrowUpRight, FilePenLine, FlaskConical, Layers3, LogOut, ShieldCheck, SlidersHorizontal, UsersRound } from "lucide-react";
+import { Activity, ArrowUpRight, ClipboardList, FilePenLine, FlaskConical, Layers3, LogOut, ShieldCheck, SlidersHorizontal, UsersRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AdminApiError, adminApi, type CurrentUser, type Permission } from "@/features/admin/api";
 import { AccountsPage } from "@/features/admin/AccountsPage";
+import { AuditPage } from "@/features/admin/AuditPage";
 import { ConfigurationPage } from "@/features/admin/ConfigurationPage";
 import { PlaygroundPage } from "@/features/admin/PlaygroundPage";
 import { PromptDetailPage, PromptListPage } from "@/features/admin/PromptsPage";
@@ -21,6 +22,7 @@ const navigation = [
   { slug: "configuration", name: "Configuration", permission: "config:read", icon: SlidersHorizontal },
   { slug: "playground", name: "Playground", permission: "playground:run", icon: FlaskConical },
   { slug: "traces", name: "Traces", permission: "traces:read", icon: Activity },
+  { slug: "audit", name: "Audit history", permission: "audit:read", icon: ClipboardList },
   { slug: "users", name: "User access", permission: "users:manage", icon: UsersRound },
 ] as const satisfies readonly { slug: string; name: string; permission: Permission; icon: typeof FilePenLine }[];
 
@@ -149,6 +151,7 @@ export function AdminWorkspace() {
       case "configuration": page = <ConfigurationPage canWrite={user.permissions.includes("config:write")} />; break;
       case "playground": page = <PlaygroundPage canInspectTraces={user.permissions.includes("traces:read")} />; break;
       case "traces": page = key ? <TraceDetailPage traceId={key} user={user} /> : <TracesPage user={user} />; break;
+      case "audit": page = <AuditPage user={user} />; break;
       case "users": page = <AccountsPage user={user} />; break;
     }
   }

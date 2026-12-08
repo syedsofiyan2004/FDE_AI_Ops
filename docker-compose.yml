@@ -14,6 +14,8 @@ x-api-environment: &api-environment
   LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.2}
   LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-512}
   LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-120}
+  ASSISTANT_STARTS_PER_MINUTE: ${ASSISTANT_STARTS_PER_MINUTE:-20}
+  ASSISTANT_CONCURRENT_REQUESTS: ${ASSISTANT_CONCURRENT_REQUESTS:-2}
   OTEL_SERVICE_NAME: aiops-hub-api
   OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
   JAEGER_QUERY_URL: ${JAEGER_QUERY_URL_CONTAINER:-http://jaeger:16686}
@@ -29,7 +31,7 @@ x-hardening: &hardening
 
 services:
   postgres:
-    image: postgres:18.7-alpine
+    image: postgres:18.7-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-aiops_hub}
       POSTGRES_USER: ${POSTGRES_USER:-aiops_hub}
@@ -46,7 +48,7 @@ services:
     restart: unless-stopped
 
   jaeger:
-    image: jaegertracing/jaeger:2.23.0
+    image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
     command: ["--config", "/etc/jaeger/config.yaml"]
     volumes:
       - ./infra/jaeger/config.yaml:/etc/jaeger/config.yaml:ro
@@ -118,7 +120,7 @@ services:
     <<: *hardening
 
   ollama:
-    image: ollama/ollama:0.40.19
+    image: ollama/ollama:0.40.19@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
     profiles: ["ollama"]
     volumes:
       - ollama_models:/root/.ollama

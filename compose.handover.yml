@@ -1,0 +1,9 @@
+# Use with: docker compose -f docker-compose.yml -f compose.handover.yml up -d --build
+# Keep the project, storage and internal service addresses unchanged.
+services:
+  postgres:
+    ports: !reset []
+  jaeger:
+    ports: !reset []
+  api:
+    ports: !reset []

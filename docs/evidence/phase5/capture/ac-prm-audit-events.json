@@ -1,0 +1,65 @@
+[
+  {
+    "id": "09f52785-95be-469c-8d52-43c38c084c86",
+    "occurred_at": "2026-12-08T18:52:25.126753Z",
+    "actor_id": "0f957a28-ec9b-4983-b48b-aee7a780869d",
+    "actor_username": "phase2-admin-57aefe4b",
+    "action": "prompt.version_created",
+    "target_type": "prompt_version",
+    "target_id": "4b38994f-12d7-4ce2-9ece-48847d1b8cf4",
+    "before": null,
+    "after": {
+      "source_version": 1,
+      "version": 2,
+      "status": "draft"
+    },
+    "change_note": "Synthetic browser draft.",
+    "trace_id": "ee6290572fd6e65e51fce3bf750d5bc9",
+    "prompt": {
+      "key": "employee-it-support",
+      "version": 2
+    }
+  },
+  {
+    "id": "11d2e57c-257a-425d-8b34-25163b59cc04",
+    "occurred_at": "2026-12-08T18:52:26.051654Z",
+    "actor_id": "0f957a28-ec9b-4983-b48b-aee7a780869d",
+    "actor_username": "phase2-admin-57aefe4b",
+    "action": "prompt.published",
+    "target_type": "prompt_version",
+    "target_id": "4b38994f-12d7-4ce2-9ece-48847d1b8cf4",
+    "before": {
+      "active_version": 1
+    },
+    "after": {
+      "active_version": 2
+    },
+    "change_note": "Synthetic browser publication.",
+    "trace_id": "b8f4121a0e88893c3e6ab9718f675b47",
+    "prompt": {
+      "key": "employee-it-support",
+      "version": 2
+    }
+  },
+  {
+    "id": "26f8e3d4-17c9-4be5-9398-6c41cc72b98a",
+    "occurred_at": "2026-12-08T18:52:31.352557Z",
+    "actor_id": "0f957a28-ec9b-4983-b48b-aee7a780869d",
+    "actor_username": "phase2-admin-57aefe4b",
+    "action": "prompt.rolled_back",
+    "target_type": "prompt_version",
+    "target_id": "603f445b-0c71-4982-938f-42d1627a3040",
+    "before": {
+      "active_version": 2
+    },
+    "after": {
+      "active_version": 1
+    },
+    "change_note": "Synthetic browser rollback.",
+    "trace_id": "c365863da54957b328a62d628f69d9ab",
+    "prompt": {
+      "key": "employee-it-support",
+      "version": 1
+    }
+  }
+]

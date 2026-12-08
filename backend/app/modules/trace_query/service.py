@@ -18,8 +18,8 @@ from app.modules.trace_query.schemas import (
     TraceSummary,
 )
 
-# Filters Jaeger cannot apply exactly (succeeded outcome, latency of the execution span) are
-# checked here, so those searches scan a fixed number of the newest matching traces.
+# Jaeger matches failed spans, not the final request outcome. Duration likewise matches spans
+# other than the execution span. Apply these filters to a bounded set of candidates here.
 SCAN_DEPTH = 200
 
 
@@ -59,8 +59,6 @@ def _jaeger_attributes(params: TraceSearchParams) -> dict[str, str]:
         attributes[semconv.AIOPS_PROMPT_VERSION] = str(params.prompt_version)
     if params.config_version is not None:
         attributes[semconv.AIOPS_CONFIG_VERSION] = str(params.config_version)
-    if params.outcome == "failed":
-        attributes["error"] = "true"
     return attributes
 
 
@@ -103,7 +101,7 @@ class TraceExplorer:
         start = params.start or end - DEFAULT_SEARCH_WINDOW
         if start >= end or end - start > MAX_SEARCH_WINDOW:
             raise InvalidTraceSearchError("the defaulted time range is empty or too wide")
-        scanning = params.outcome == "succeeded" or (
+        scanning = params.outcome is not None or (
             params.min_duration_ms is not None or params.max_duration_ms is not None
         )
         depth = SCAN_DEPTH if scanning else params.limit

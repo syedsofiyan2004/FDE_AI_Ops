@@ -1,4 +1,4 @@
-"""Run the local gates (Phases 1 to 4); optionally publish a new, immutable evidence capture."""
+"""Run the local gates (Phases 1 to 5); optionally publish a new, immutable evidence capture."""
 
 import argparse
 import os
@@ -14,7 +14,11 @@ from tests.integration.conftest import TEST_DATABASE
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND, FRONTEND = ROOT / "backend", ROOT / "frontend"
-BROWSER_RUNS = {"19-frontend-e2e", "21-frontend-e2e-trace-store-unavailable"}
+BROWSER_RUNS = {
+    "19-frontend-e2e",
+    "21-frontend-e2e-trace-store-unavailable",
+    "24-customer-recovery-and-audit",
+}
 # Inside the API container nothing listens here, so trace store queries are refused.
 UNREACHABLE_TRACE_STORE = "http://127.0.0.1:9"
 
@@ -27,6 +31,8 @@ class Run:
     def __init__(self) -> None:
         settings = get_settings()
         self.env = os.environ.copy()
+        for key in ("E2E_JAEGER_UNAVAILABLE", "E2E_HANDOVER", "JAEGER_QUERY_URL_CONTAINER"):
+            self.env.pop(key, None)
         runtime = settings.postgres_app_password
         password = runtime.get_secret_value() if runtime else secrets.token_urlsafe(36)
         self.env["POSTGRES_APP_PASSWORD"] = password
@@ -56,6 +62,7 @@ class Run:
             "12-backend-integration",
             "13-browser-database-clean-migration",
             "17-backend-e2e",
+            "23-handover-port-check",
         }:
             child_env.pop("POSTGRES_APP_PASSWORD", None)
             child_env.pop("POSTGRES_PASSWORD", None)
@@ -171,16 +178,34 @@ class Run:
             self.run("20-compose-up-trace-store-unreachable", [*up, "--no-build"])
             self.env["E2E_JAEGER_UNAVAILABLE"] = "1"
             self.run("21-frontend-e2e-trace-store-unavailable", ["npm", "run", "e2e"], cwd=FRONTEND)
+            self.env.pop("E2E_JAEGER_UNAVAILABLE")
+            self.env.pop("JAEGER_QUERY_URL_CONTAINER")
+            handover = [
+                "docker",
+                "compose",
+                "-f",
+                "docker-compose.yml",
+                "-f",
+                "compose.handover.yml",
+            ]
+            self.run("22-compose-up-handover", [*handover, *up[2:], "--no-build"])
             self.run(
-                "22-python-licences",
+                "23-handover-port-check",
+                ["uv", "run", "--frozen", "python", "-m", "scripts.verify_handover"],
+                cwd=BACKEND,
+            )
+            self.env["E2E_HANDOVER"] = "1"
+            self.run("24-customer-recovery-and-audit", ["npm", "run", "e2e"], cwd=FRONTEND)
+            self.run(
+                "25-python-licences",
                 ["uv", "run", "--frozen", "python", "scripts/licence_report.py"],
                 cwd=BACKEND,
             )
         finally:
             self.env["POSTGRES_RUNTIME_DB"] = ""
-            for name in ("JAEGER_QUERY_URL_CONTAINER", "E2E_JAEGER_UNAVAILABLE"):
+            for name in ("JAEGER_QUERY_URL_CONTAINER", "E2E_JAEGER_UNAVAILABLE", "E2E_HANDOVER"):
                 self.env.pop(name, None)
-            self.run("23-compose-restore-application", [*up, "--no-build"])
+            self.run("26-compose-restore-application", [*up, "--no-build"])
 
     def _create_test_account(self, role: str, action: str, display: str) -> None:
         username = f"phase2-{role.lower()}-{uuid4().hex[:8]}"
