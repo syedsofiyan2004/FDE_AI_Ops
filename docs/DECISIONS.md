@@ -473,6 +473,8 @@ handover composition; the release hold and outstanding approvals are unchanged.
 
 ## ADR-028: ResolveIT employee experience and client-side guided support
 
+**Status: superseded by [ADR-029](#adr-029-project-12-scope-correction-ai-operations-hub-and-a-policy-reference-application) (10 December 2026).** Kept for provenance; the guided support it describes is no longer in the active product.
+
 Context: the engagement is demonstrated to a forward-deployed-engineering audience tomorrow. A
 bare chat box asks employees to know what to type, and a 1.5B research model must not be the
 only thing standing between an employee and a safe answer. The reviewed IT policy already
@@ -527,6 +529,61 @@ Guided content is maintained in the frontend and must be reviewed whenever the p
 (the drift test fails first). The demonstration does not make the active prompt, the
 `qwen2.5:1.5b` model or any AI answer approved for customer use; ADR-027's release hold and the
 outstanding approvals are unchanged.
+
+## ADR-029: Project 12 scope correction: AI Operations Hub and a policy reference application
+
+Context: the authoritative Project 12 statement is "a UI where the customer's IT team manages
+prompts, views OpenTelemetry traces and updates configs without filing a ticket", with the
+outcome "deployments that scale, not permanent consulting dependencies". ADR-028 and the
+interrupted follow-up work moved the product towards an employee IT help desk (decision trees,
+fictional support channels, ticket-style summaries). That is outside the assigned scope.
+
+- **The administration workspace is the product.** It is branded **AI Operations Hub**, subtitle
+  **Self-Serve Customer Admin Portal**. `/` redirects to `/admin`; an authenticated **Overview**
+  (`/admin/overview`, the default landing for every account) shows only genuine, permitted state:
+  live readiness checks, the reference application's prompt (active and latest version), the
+  active runtime configuration, recent prompt/runtime/access changes from the audit API (scope
+  stated), role-filtered task shortcuts and the preview limitations once. It shows no aggregate
+  metrics. Sections keep their routes and APIs and are relabelled in customer language: Prompt
+  Management, Playground, Runtime Configuration, Observability, Change History, Access
+  Management, plus a Reference Application link. One discreet **Preview** indicator replaces the
+  repeated synthetic-data banners; the approval restriction stays at the point of publication.
+- **A minimal reference application** at `/reference` ("Policy Assistant") generates genuine
+  executions through the unchanged `/api/v1/assistant/messages` and the shared `ExecutionEngine`.
+  Every answer and error shows its reference ID with a direct "Investigate in Observability"
+  link. The best-effort credential withholding is kept; guided help, action interception,
+  fictional-address labelling and support summaries are removed.
+- **New reference prompt, evaluated prompt preserved.** A new seed prompt
+  `business-policy-assistant` holds an organisation-neutral travel and expense policy (knowledge
+  set TE 1.0, `docs/reference-application/knowledge-set.json`): 14 rules with exceptions, four
+  terms, out-of-scope guidance and two planned demonstration changes. A unit test fails if the
+  knowledge set and the seed drift apart. `ASSISTANT_PROMPT_KEY` now defaults to this key and is
+  passed through Compose. `employee-it-support` is still seeded unchanged (seeding only inserts
+  missing keys), so every evaluated prompt, its revisions and the evaluation evidence keep their
+  identities. Re-running `evaluations/verify_active_prompt.py` requires
+  `ASSISTANT_PROMPT_KEY=employee-it-support`. No RAG, vector store or training is introduced.
+- **One additive endpoint.** `GET /api/v1/admin/workspace` (any signed-in account) returns the
+  reference prompt key and the deployment mode from bootstrap settings, so the UI never
+  hard-codes a deployment value. No schema change, migration, dependency or telemetry attribute
+  was added.
+- **Separate development and unseen validation scenarios** for the reference application, and a
+  runner (`backend/scripts/reference_validation.py`) that records transport success, execution
+  metadata and bounded meaning checks separately. Validation scenarios are run once per frozen
+  prompt revision.
+- **Removed from the active product, preserved in history:** IT guided decision trees
+  (`guided-support.ts`), support summaries, IT action interception, fictional-channel labelling,
+  their unit tests and the R1 to R6 browser journeys (replaced by P1 to P3), and the interrupted
+  "ResolveIT conversation" work (engine reply validation with retry and fallback, a guided
+  knowledge base and conversation probes). That work is kept unmerged in local commit
+  `5c5a4e1` on `feature/resolveit-conversation`; it changed shared engine behaviour for an
+  out-of-scope employee experience and was not reviewed.
+
+Consequences: the customer IT team's tasks are the first thing a user sees, and the demonstration
+exercises prompt change, draft testing, publication, trace investigation, runtime change, failure
+recovery and audit on a coherent reference application. The 1.5B model with prompt v1 is still a
+research control: validation found wrong answers (see the Project 12 evidence report), so nothing
+is approved for unrestricted use, and ADR-027's release hold and outstanding approvals OA1 to OA3
+are unchanged.
 
 ---
 

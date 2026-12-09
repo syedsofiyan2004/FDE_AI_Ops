@@ -16,7 +16,7 @@ from app.modules.ai_engine.types import ModelSettings
 from app.modules.prompts.resolver import ResolvedPrompt
 
 MODEL = "qwen2.5:1.5b"
-PROMPT_KEY = "employee-it-support"
+PROMPT_KEY = "business-policy-assistant"
 UNIT_TEST_DB_PASSWORD = "unit-test-placeholder"
 CONTENT_ATTRIBUTES = (
     "gen_ai.system_instructions",
@@ -70,7 +70,7 @@ def active_prompt(version: int = 1) -> ResolvedPrompt:
         key=PROMPT_KEY,
         version_id=uuid.uuid4(),
         version=version,
-        system_prompt="You are the synthetic Halcyon Freight IT help assistant.",
+        system_prompt="You are the synthetic travel and expense policy assistant.",
     )
 
 

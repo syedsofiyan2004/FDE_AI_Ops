@@ -1,0 +1,234 @@
+{
+  "dataset_id": "project12-ai-operations-v1",
+  "baseline_commit": "ae17e8993b777d522592bd6f14ac93eae122bf68",
+  "provenance": "New synthetic operational acceptance scenarios authored for Project 12. No actual customer/FDE tickets or measured baselines. Not telemetry, training data or employee helpdesk prompts.",
+  "purpose": "Validate independent customer operation of existing AI administration capabilities.",
+  "environment": "Verified disposable demonstration or regression project only; no retained DB edits.",
+  "cases": [
+    {
+      "case_id": "OPS-001",
+      "priority": "P0",
+      "category": "prompt_management",
+      "persona": "Prompt manager",
+      "maintenance_request": "Support instructions need a clearer response format.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "Prompts → copy active to draft → add a short formatting instruction → compare with active.",
+      "acceptance_criteria": "Draft has a distinct ID and immutable text; active revision is unchanged.",
+      "required_evidence": "Draft and active IDs; comparison screenshot; audit event.",
+      "requirement_ids": [
+        "FR-PRM-02",
+        "FR-PRM-03",
+        "FR-PRM-09"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-002",
+      "priority": "P0",
+      "category": "prompt_management",
+      "persona": "Prompt manager",
+      "maintenance_request": "Validate an instruction change before employees receive it.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "Open OPS-001 draft in Playground; run a safe, rehearsed IT question; inspect its trace; execute a separate reference-app request.",
+      "acceptance_criteria": "Playground uses draft ID; reference app still uses active ID; both genuine executions are distinguishable; assess reply meaning separately.",
+      "required_evidence": "Two real reference IDs, revision IDs and observed replies (synthetic inputs only).",
+      "requirement_ids": [
+        "AC-PLY",
+        "AC-UX"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-003",
+      "priority": "P1",
+      "category": "prompt_management",
+      "persona": "Prompt manager",
+      "maintenance_request": "A reviewed demonstration instruction is ready for activation.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "In disposable stack only, create a fresh harmless test draft (not rejected candidate B); compare; publish with note and expected active ID; run reference app; restore original active revision.",
+      "acceptance_criteria": "Next execution reports the new revision without restart; rollback restores original active ID; both changes audited. This tests lifecycle, not production quality approval.",
+      "required_evidence": "Before/after/restore prompt IDs; traces; audit records.",
+      "requirement_ids": [
+        "AC-PRM",
+        "FR-PRM-08"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-004",
+      "priority": "P0",
+      "category": "trace_investigation",
+      "persona": "Support analyst",
+      "maintenance_request": "Investigate a reported execution using its reference ID.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "Generate an actual AI execution in the reference app; copy ID; Traces → reference lookup → inspect timing and open exact prompt/config links.",
+      "acceptance_criteria": "Matching genuine trace; recorded IDs match registry; no backend logs or developer required.",
+      "required_evidence": "Reference ID, recorded revision IDs, screenshot and operator interactions.",
+      "requirement_ids": [
+        "AC-TRC",
+        "FR-TRC-05"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-005",
+      "priority": "P1",
+      "category": "trace_investigation",
+      "persona": "Support analyst",
+      "maintenance_request": "Find slow executions within a specific investigation window.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "Choose valid time range and latency filter; inspect matching trace waterfall and bottleneck; return to results.",
+      "acceptance_criteria": "Results match applied filters within documented bounds; no aggregate availability or traffic claims; filter state retained.",
+      "required_evidence": "Applied filters, returned IDs, recorded durations, screenshot.",
+      "requirement_ids": [
+        "FR-TRC-02",
+        "FR-TRC-07",
+        "FR-TRC-09"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-006",
+      "priority": "P0",
+      "category": "runtime_configuration",
+      "persona": "Administrator",
+      "maintenance_request": "Change AI runtime settings without a deployment.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "Record active config; change maximum output tokens to a different valid value; review before/after; save with note; run AI request; restore original.",
+      "acceptance_criteria": "New config ID recorded in genuine trace; original remains in history; restoration creates another version; no restart.",
+      "required_evidence": "Config IDs, requested setting in trace, audit event, container restart check if available.",
+      "requirement_ids": [
+        "AC-CFG",
+        "FR-CFG-05"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-007",
+      "priority": "P0",
+      "category": "runtime_configuration",
+      "persona": "Administrator",
+      "maintenance_request": "Diagnose and recover from an accidental timeout configuration.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "Verified disposable stack only: record working config; save timeout=1 second; submit rehearsed AI request; inspect actual failure reference; restore working config; execute again.",
+      "acceptance_criteria": "Observed 504 only if genuine timeout occurs; exact historical revision links; successful new execution on restored revision. If no timeout occurs, mark drill not demonstrated, restore and use labelled prior evidence.",
+      "required_evidence": "Failure and recovery references, failed operation, config lineage, audit IDs, elapsed time.",
+      "requirement_ids": [
+        "AC-AUD",
+        "AC-TRC",
+        "AC-CFG"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-008",
+      "priority": "P0",
+      "category": "governance",
+      "persona": "Auditor",
+      "maintenance_request": "Determine who changed a setting and why.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "Filter Audit history by actor/date; select OPS-007 restore event; inspect before/after, note, timestamp and config link.",
+      "acceptance_criteria": "Matches actual restore event; read-only role cannot mutate configuration or access traces without permission.",
+      "required_evidence": "Event ID, before/after, permissions check.",
+      "requirement_ids": [
+        "AC-AUD",
+        "FR-IAM-03"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-009",
+      "priority": "P1",
+      "category": "governance",
+      "persona": "Administrator / Support analyst",
+      "maintenance_request": "Allow support investigation without allowing prompt or config changes.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "Use provisioned disposable analyst account; verify allowed Traces and history; attempt denied mutation/direct route in approved test; retain initial roles.",
+      "acceptance_criteria": "Server denies unauthorized write; appropriate UI navigation; no state change.",
+      "required_evidence": "Actual permission/status evidence and role state before/after.",
+      "requirement_ids": [
+        "AC-IAM",
+        "FR-IAM-03",
+        "FR-IAM-08"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-010",
+      "priority": "P1",
+      "category": "prompt_management",
+      "persona": "Two prompt managers",
+      "maintenance_request": "Another operator changes the active revision while a confirmation is open.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "In disposable stack, two authorized sessions review same active revision; first publishes test draft; second confirms stale draft; reload and restore baseline.",
+      "acceptance_criteria": "Stale request conflicts without mutation or audit event; fresh confirmation required; original active state restored.",
+      "required_evidence": "Actual conflict response, registry IDs and audit count.",
+      "requirement_ids": [
+        "FR-PRM-06"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-011",
+      "priority": "P1",
+      "category": "trace_investigation",
+      "persona": "Support analyst",
+      "maintenance_request": "Investigate a legacy or missing historical revision safely.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "Use a known missing/mismatched history link or real legacy trace where available; inspect page; do not mutate.",
+      "acceptance_criteria": "Explicit missing/unverifiable identity; never silently selects active row as historical match.",
+      "required_evidence": "URL (no secrets), screenshot, matching control case.",
+      "requirement_ids": [
+        "FR-TRC-05"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-012",
+      "priority": "P1",
+      "category": "runtime_configuration",
+      "persona": "Administrator",
+      "maintenance_request": "Prevent invalid or ineligible model selection.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "Use authorized disposable eligibility test; attempt invalid or disallowed model/configuration via supported negative test; no research model promotion.",
+      "acceptance_criteria": "Invalid, remote or deployment-ineligible model blocked in applicable mode; active config unchanged; research history readable.",
+      "required_evidence": "Error result, active revision before/after, applicable environment mode.",
+      "requirement_ids": [
+        "FR-CFG-03"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-013",
+      "priority": "P1",
+      "category": "trace_investigation",
+      "persona": "Support analyst",
+      "maintenance_request": "Handle unavailable observability data without misleading the operator.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "Use existing approved isolated unavailable-store test; open Traces; restore test service.",
+      "acceptance_criteria": "Unavailable state rather than zero failures; no invented trace or aggregate data.",
+      "required_evidence": "Actual browser capture, safe error, restored health.",
+      "requirement_ids": [
+        "FR-TRC-04",
+        "FR-TRC-08"
+      ],
+      "execution_status": "not_run"
+    },
+    {
+      "case_id": "OPS-014",
+      "priority": "P1",
+      "category": "governance",
+      "persona": "Administrator",
+      "maintenance_request": "Verify the next execution after a change without exposing message content.",
+      "assumed_previous_dependency": "Would require engineering help if no customer-operated control existed; hypothesis, not observed customer evidence.",
+      "operator_workflow": "Use a benign synthetic marker in a real AI execution; inspect authorized trace metadata and approved test assertions.",
+      "acceptance_criteria": "Marker, messages and raw prompt text absent from telemetry; reference and version metadata present.",
+      "required_evidence": "Trace ID and privacy assertion result; no raw secrets.",
+      "requirement_ids": [
+        "FR-TRC-10",
+        "NFR-OBS-03"
+      ],
+      "execution_status": "not_run"
+    }
+  ]
+}

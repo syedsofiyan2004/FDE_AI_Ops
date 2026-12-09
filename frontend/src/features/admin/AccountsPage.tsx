@@ -99,8 +99,8 @@ export function AccountsPage({ user }: { user: CurrentUser }) {
 
   return (
     <>
-      <PageHeader section="Access management" title="User access"
-        description="Review local accounts, what each can do, and assign the bundles that match each person’s responsibilities." />
+      <PageHeader section="Govern" title="Access Management"
+        description="Manage customer permissions: review local accounts and what each can do, and assign the role bundles that match each person’s responsibilities." />
       <Notice tone="info">
         <p>Accounts are created from the command line on the host machine, as described in the operating runbook. This workspace has no sign-up, invitation or password-reset form; it only changes the bundles of existing accounts.</p>
       </Notice>

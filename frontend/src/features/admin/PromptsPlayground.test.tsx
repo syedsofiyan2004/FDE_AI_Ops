@@ -151,8 +151,8 @@ it("shows a manager how a draft differs from the active version and offers to te
 
   await user.click(await screen.findByRole("button", { name: "Version 2 draft" }));
   expect(window.location.search).toBe("?version=2&revisionId=v2");
-  expect(screen.getByText("Employees receive v1")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Test in playground" })).toBeVisible();
+  expect(screen.getByText("In use: v1")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Test in Playground" })).toBeVisible();
 
   await user.click(screen.getByRole("button", { name: "Compare with active" }));
   expect(screen.getByRole("heading", { name: "Compare versions" })).toBeVisible();
@@ -164,7 +164,7 @@ it("shows a manager how a draft differs from the active version and offers to te
 it("hides the playground shortcut from someone who may not run tests", async () => {
   render(<PromptDetailPage promptKey={KEY} user={person(["prompts:read"])} />);
   await screen.findByRole("button", { name: "Version 2 draft" });
-  expect(screen.queryByRole("button", { name: "Test in playground" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Test in Playground" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Publish version" })).not.toBeInTheDocument();
 });
 
@@ -212,8 +212,8 @@ it("spells out what publishing changes and requires a note before it can be conf
   await user.click(screen.getByRole("button", { name: "Publish version" }));
   const dialog = within(screen.getByRole("dialog"));
 
-  expect(dialog.getByText("Version 2 will replace version 1 for employees.")).toBeVisible();
-  expect(dialog.getByText("Not approved for unrestricted employee use")).toBeVisible();
+  expect(dialog.getByText("Version 2 will replace version 1 as the active version.")).toBeVisible();
+  expect(dialog.getByText("Not approved for unrestricted use")).toBeVisible();
   expect(dialog.getByRole("button", { name: "Confirm publication" })).toBeDisabled();
 
   await user.click(dialog.getByRole("button", { name: "Cancel" }));

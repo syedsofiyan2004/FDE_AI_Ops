@@ -1,12 +1,12 @@
 import {
-  Activity, ArrowUpRight, ClipboardList, FilePenLine, FlaskConical, LogOut, Menu, ShieldCheck,
-  SlidersHorizontal, UsersRound, X,
+  Activity, ArrowUpRight, ClipboardList, FilePenLine, FlaskConical, LayoutDashboard, LogOut, Menu, MessageSquareText,
+  ShieldCheck, SlidersHorizontal, UsersRound, X,
 } from "lucide-react";
 import {
   useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode,
 } from "react";
 
-import { BrandMark } from "@/components/brand";
+import { BrandMark, PRODUCT_NAME, PRODUCT_SUBTITLE } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import {
 import { AccountsPage } from "@/features/admin/AccountsPage";
 import { AuditPage } from "@/features/admin/AuditPage";
 import { ConfigurationPage } from "@/features/admin/ConfigurationPage";
+import { OverviewPage } from "@/features/admin/OverviewPage";
 import { PlaygroundPage } from "@/features/admin/PlaygroundPage";
 import { PromptDetailPage, PromptListPage } from "@/features/admin/PromptsPage";
 import { TraceDetailPage } from "@/features/admin/TraceDetailPage";
@@ -27,20 +28,28 @@ import { Loading, PageHeader, Problem } from "@/features/admin/ui";
 import { useRemote } from "@/features/admin/use-remote";
 import { cn } from "@/lib/utils";
 
+type NavigationGroup = "Workspace" | "Manage AI" | "Investigate" | "Govern";
+const groups: readonly NavigationGroup[] = ["Workspace", "Manage AI", "Investigate", "Govern"];
+
 interface NavigationEntry {
-  slug: string; name: string; permission: Permission; icon: typeof FilePenLine;
-  group: "Manage" | "Investigate" | "Govern";
+  /** A workspace section, or `href` for a separate experience opened in the same tab. */
+  slug: string; href?: string; name: string; task: string; permission: Permission | null; icon: typeof FilePenLine;
+  group: NavigationGroup;
 }
 
 /** Sections in display order. Visibility mirrors server permissions; the API remains the authority. */
 const navigation: readonly NavigationEntry[] = [
-  { slug: "prompts", name: "Prompts", permission: "prompts:read", icon: FilePenLine, group: "Manage" },
-  { slug: "playground", name: "Playground", permission: "playground:run", icon: FlaskConical, group: "Manage" },
-  { slug: "configuration", name: "Configuration", permission: "config:read", icon: SlidersHorizontal, group: "Manage" },
-  { slug: "traces", name: "Traces", permission: "traces:read", icon: Activity, group: "Investigate" },
-  { slug: "audit", name: "Audit history", permission: "audit:read", icon: ClipboardList, group: "Govern" },
-  { slug: "users", name: "User access", permission: "users:manage", icon: UsersRound, group: "Govern" },
+  { slug: "overview", name: "Overview", task: "Status and shortcuts", permission: null, icon: LayoutDashboard, group: "Workspace" },
+  { slug: "prompts", name: "Prompt Management", task: "Manage AI instructions", permission: "prompts:read", icon: FilePenLine, group: "Manage AI" },
+  { slug: "playground", name: "Playground", task: "Preview and validate changes", permission: "playground:run", icon: FlaskConical, group: "Manage AI" },
+  { slug: "configuration", name: "Runtime Configuration", task: "Manage operational settings", permission: "config:read", icon: SlidersHorizontal, group: "Manage AI" },
+  { slug: "traces", name: "Observability", task: "Investigate AI executions", permission: "traces:read", icon: Activity, group: "Investigate" },
+  { slug: "reference", href: "/reference", name: "Reference Application", task: "Generate genuine executions", permission: null, icon: MessageSquareText, group: "Investigate" },
+  { slug: "audit", name: "Change History", task: "Review administrative changes", permission: "audit:read", icon: ClipboardList, group: "Govern" },
+  { slug: "users", name: "Access Management", task: "Manage customer permissions", permission: "users:manage", icon: UsersRound, group: "Govern" },
 ];
+
+const permitted = (entry: NavigationEntry, user: CurrentUser) => entry.permission === null || user.permissions.includes(entry.permission);
 
 const bundleLabels: Record<Bundle, string> = {
   support_analyst: "Support analyst", prompt_manager: "Prompt manager", auditor: "Auditor", administrator: "Administrator",
@@ -55,8 +64,8 @@ function Brand() {
     <div className="flex items-center gap-3">
       <BrandMark />
       <div>
-        <p className="text-sm leading-tight font-semibold">ResolveIT Admin Centre</p>
-        <p className="text-xs text-muted-foreground">Administration</p>
+        <p className="text-sm leading-tight font-semibold">{PRODUCT_NAME}</p>
+        <p className="text-xs leading-snug text-muted-foreground">{PRODUCT_SUBTITLE}</p>
       </div>
     </div>
   );
@@ -88,15 +97,15 @@ function SignIn({ onSignedIn, expired }: { onSignedIn: (user: CurrentUser) => vo
       <div className="flex flex-col justify-between gap-10 border-b bg-card px-8 py-8 lg:border-r lg:border-b-0 lg:p-12">
         <Brand />
         <div className="max-w-md space-y-3">
-          <p className="text-xs font-semibold tracking-widest text-primary uppercase">Customer admin centre</p>
-          <p className="text-3xl font-semibold tracking-tight lg:text-4xl">Operate your AI assistant yourself.</p>
+          <p className="text-xs font-semibold tracking-widest text-primary uppercase">{PRODUCT_SUBTITLE}</p>
+          <p className="text-3xl font-semibold tracking-tight lg:text-4xl">Run your AI application without filing a ticket.</p>
           <p className="text-sm leading-6 text-muted-foreground">
-            Investigate a reference ID, review exact prompt and configuration versions, test safely, recover a
-            working setting and check the audit trail.
+            Manage AI instructions, test changes before they go live, investigate genuine OpenTelemetry traces, update
+            runtime settings and review every change, from one workspace your IT team controls.
           </p>
         </div>
         <Button asChild variant="outline" className="w-fit">
-          <a href="/">ResolveIT Assistant <ArrowUpRight aria-hidden="true" /></a>
+          <a href="/reference">Reference Application <ArrowUpRight aria-hidden="true" /></a>
         </Button>
       </div>
       <div className="grid place-items-center px-6 py-10">
@@ -104,7 +113,7 @@ function SignIn({ onSignedIn, expired }: { onSignedIn: (user: CurrentUser) => vo
           <CardContent>
             <ShieldCheck className="mb-4 size-7 text-primary" aria-hidden="true" />
             <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-            <p className="mt-1 mb-6 text-sm text-muted-foreground">Use your local workspace account.</p>
+            <p className="mt-1 mb-6 text-sm text-muted-foreground">Use your {PRODUCT_NAME} account.</p>
             <form className="space-y-4" onSubmit={(event) => { void submit(event); }}>
               {expired && error === null && (
                 <Notice tone="warning" title="Your session has ended">
@@ -134,24 +143,30 @@ function SignIn({ onSignedIn, expired }: { onSignedIn: (user: CurrentUser) => vo
 }
 
 function NavLinks({ entries, selected }: { entries: readonly NavigationEntry[]; selected: string | undefined }) {
-  const groups = (["Manage", "Investigate", "Govern"] as const)
+  const sections = groups
     .map((group) => ({ group, items: entries.filter((entry) => entry.group === group) }))
     .filter(({ items }) => items.length > 0);
   return (
-    <nav aria-label="Workspace sections" className="flex flex-col gap-5">
-      {groups.map(({ group, items }) => (
+    <nav aria-label="Workspace sections" className="flex flex-col gap-4">
+      {sections.map(({ group, items }) => (
         <div key={group}>
-          <p className="px-3 pb-1.5 text-[0.6875rem] font-semibold tracking-widest text-muted-foreground uppercase">{group}</p>
+          <p className="px-3 pb-1 text-[0.6875rem] font-semibold tracking-widest text-muted-foreground uppercase">{group}</p>
           <ul className="space-y-0.5">
-            {items.map(({ slug, name, icon: Icon }) => (
+            {items.map(({ slug, href, name, task, icon: Icon }) => (
               <li key={slug}>
-                <a href={`/admin/${slug}`} aria-current={selected === slug ? "page" : undefined}
+                <a href={href ?? `/admin/${slug}`} aria-current={selected === slug ? "page" : undefined}
                   className={cn(
-                    "relative flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:origin-center before:scale-y-0 before:rounded-full before:bg-primary before:transition-transform before:duration-150",
+                    "relative flex items-start gap-2.5 rounded-md px-3 py-1.5 transition-colors duration-150 before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:origin-center before:scale-y-0 before:rounded-full before:bg-primary before:transition-transform before:duration-150",
                     selected === slug
                       ? "bg-secondary text-secondary-foreground before:scale-y-100"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-                  <Icon className="size-4" aria-hidden="true" /> {name}
+                  <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-1 text-sm font-medium">
+                      {name}{href && <ArrowUpRight className="size-3" aria-hidden="true" />}
+                    </span>{" "}
+                    <span className="block text-xs leading-tight font-normal text-muted-foreground">{task}</span>
+                  </span>
                 </a>
               </li>
             ))}
@@ -159,17 +174,6 @@ function NavLinks({ entries, selected }: { entries: readonly NavigationEntry[]; 
         </div>
       ))}
     </nav>
-  );
-}
-
-function SidebarFooter() {
-  return (
-    <div className="space-y-2 border-t pt-4">
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <a href="/">ResolveIT Assistant <ArrowUpRight aria-hidden="true" /></a>
-      </Button>
-      <p className="text-xs text-muted-foreground">Local environment · synthetic data only</p>
-    </div>
   );
 }
 
@@ -213,7 +217,6 @@ function MobileMenu({ entries, selected, close }: {
           <Button variant="ghost" size="icon" aria-label="Close menu" onClick={close}><X aria-hidden="true" /></Button>
         </div>
         <NavLinks entries={entries} selected={selected} />
-        <div className="mt-auto"><SidebarFooter /></div>
       </div>
     </div>
   );
@@ -224,7 +227,7 @@ function Breadcrumb({ section, detail }: { section: string | undefined; detail: 
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
       <ol className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-        <li className="hidden shrink-0 sm:block">ResolveIT Admin Centre</li>
+        <li className="hidden shrink-0 sm:block">{PRODUCT_NAME}</li>
         {parts.map((part, index) => (
           <li key={part} className="flex min-w-0 items-center gap-1.5">
             <span aria-hidden="true" className={cn("text-border", index === 0 && "hidden sm:inline")}>/</span>
@@ -260,10 +263,10 @@ export function AdminWorkspace() {
   useEffect(() => {
     let name = "Sign in";
     if (remote.state === "ready") {
-      const permitted = navigation.filter(({ permission }) => remote.data.permissions.includes(permission));
-      name = permitted.find(({ slug }) => slug === (section || permitted[0]?.slug))?.name ?? "Workspace";
+      const user = remote.data;
+      name = navigation.find((entry) => !entry.href && entry.slug === (section || "overview") && permitted(entry, user))?.name ?? "Workspace";
     }
-    document.title = `${name} · ResolveIT Admin Centre`;
+    document.title = `${name} · ${PRODUCT_NAME}`;
   }, [remote, section]);
 
   useEffect(() => {
@@ -320,16 +323,13 @@ export function AdminWorkspace() {
   }
 
   const user = remote.data;
-  const visible = navigation.filter(({ permission }) => user.permissions.includes(permission));
-  const selected = section || visible[0]?.slug;
-  const entry = navigation.find(({ slug }) => slug === selected);
-  const allowed = visible.some(({ slug }) => slug === selected);
+  const visible = navigation.filter((item) => permitted(item, user));
+  const selected = section || "overview";
+  const entry = navigation.find((item) => !item.href && item.slug === selected);
+  const allowed = visible.some((item) => !item.href && item.slug === selected);
   const first = visible[0];
   let page: ReactNode;
-  if (!selected) {
-    page = <Unavailable title="No section available" first={undefined}
-      description="Your account has no permissions yet. Ask an administrator to review your access." />;
-  } else if (!entry) {
+  if (!entry) {
     page = <Unavailable title="Page not found" first={first}
       description="This address is not part of the workspace." />;
   } else if (!allowed) {
@@ -337,6 +337,7 @@ export function AdminWorkspace() {
       description={`Your account does not include permission for ${entry.name}. Ask an administrator to review your access if you need it.`} />;
   } else {
     switch (selected) {
+      case "overview": page = <OverviewPage user={user} />; break;
       case "prompts": page = key ? <PromptDetailPage promptKey={key} user={user} /> : <PromptListPage user={user} />; break;
       case "configuration": page = <ConfigurationPage canWrite={user.permissions.includes("config:write")} canReadAudit={user.permissions.includes("audit:read")} />; break;
       case "playground": page = <PlaygroundPage canInspectTraces={user.permissions.includes("traces:read")} canReadConfig={user.permissions.includes("config:read")} />; break;
@@ -354,11 +355,10 @@ export function AdminWorkspace() {
       <a href="#workspace" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:shadow-lg">
         Skip to content
       </a>
-      <div inert={menuOpen} className="min-h-dvh lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
+      <div inert={menuOpen} className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
         <aside className="hidden min-w-0 flex-col gap-6 border-r bg-card px-4 py-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto">
           <Brand />
-          {visible.length > 0 && <NavLinks entries={visible} selected={activeSlug} />}
-          <div className="mt-auto"><SidebarFooter /></div>
+          <NavLinks entries={visible} selected={activeSlug} />
         </aside>
         <div className="min-w-0">
           <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b bg-card/95 px-4 py-2.5 backdrop-blur sm:px-6 lg:static">
@@ -370,6 +370,9 @@ export function AdminWorkspace() {
               <Breadcrumb section={entry && allowed ? entry.name : undefined} detail={crumbDetail} />
             </div>
             <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+              <a href="/admin/overview" title="Engineering preview. See the limitations on the Overview page." className="rounded-full">
+                <StatusPill tone="warning">Preview</StatusPill>
+              </a>
               <StatusPill tone="info" className="hidden max-w-56 truncate sm:inline-flex">{roleSummary(user)}</StatusPill>
               <span className="hidden max-w-44 truncate text-sm font-medium md:block">{user.display_name}</span>
               <Button variant="outline" size="sm" disabled={loggingOut} onClick={() => { void signOut(); }}>

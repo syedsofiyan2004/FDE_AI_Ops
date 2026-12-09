@@ -5,7 +5,8 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -19,9 +20,12 @@ from app.dependencies import AppServices
 from app.main import create_app
 from app.modules.ai_engine.engine import ExecutionEngine
 from app.modules.ai_engine.ollama import OllamaChatBackend
+from app.modules.assistant.workspace import workspace
+from app.modules.iam.http import Authenticated
 from tests.support import (
     CONTENT_ATTRIBUTES,
     MODEL,
+    PROMPT_KEY,
     FakeConfiguration,
     FakeOllama,
     FakePromptSource,
@@ -99,7 +103,7 @@ async def test_assistant_message_returns_the_reply_and_metadata() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["reply"] == "Restart the VPN client."
-    assert body["prompt"] == {"key": "employee-it-support", "version": 1}
+    assert body["prompt"] == {"key": PROMPT_KEY, "version": 1}
     assert body["model"] == MODEL
     assert body["finish_reason"] == "stop"
     assert body["usage"] == {"input_tokens": 421, "output_tokens": 77}
@@ -264,6 +268,23 @@ async def test_liveness_is_not_traced() -> None:
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
     assert spans == ()
+
+
+async def test_workspace_information_requires_a_session() -> None:
+    async with running_api() as api:
+        response = await api.client.get("/api/v1/admin/workspace")
+    assert response.status_code == 401
+    assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("mode", ["research", "customer"])
+async def test_workspace_information_reports_bootstrap_settings(mode: str) -> None:
+    services = cast(
+        AppServices, SimpleNamespace(settings=make_settings(model_deployment_mode=mode))
+    )
+    principal = cast(Authenticated, None)
+    info = await workspace(services, principal)
+    assert info.model_dump() == {"reference_prompt_key": PROMPT_KEY, "deployment_mode": mode}
 
 
 async def test_unknown_provider_metadata_does_not_leave_the_api_or_exporter() -> None:

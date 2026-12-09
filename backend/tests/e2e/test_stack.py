@@ -36,7 +36,7 @@ def test_assistant_request_produces_a_complete_genuine_trace(
 ) -> None:
     response = web.post(
         MESSAGES_URL,
-        json={"message": f"How do I connect to the office Wi-Fi? Reference {MARKER}."},
+        json={"message": f"What is the hotel limit per night? Reference {MARKER}."},
     )
     assert response.status_code == 200, response.text
     body = response.json()
@@ -50,7 +50,7 @@ def test_assistant_request_produces_a_complete_genuine_trace(
     spans = flatten_spans(trace)
 
     # AC-S1 (API level)
-    assert body["prompt"]["key"] == "employee-it-support"
+    assert body["prompt"]["key"] == "business-policy-assistant"
     assert isinstance(body["prompt"]["version"], int)
     assert body["prompt"]["version"] >= 1
     assert body["model"] == MODEL

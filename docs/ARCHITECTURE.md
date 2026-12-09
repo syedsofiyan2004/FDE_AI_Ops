@@ -10,12 +10,9 @@
 
 AI Operations Hub is a **modular monolith** (ADR-001): one FastAPI service, one React single-page app, one PostgreSQL database, Jaeger v2 for traces, and Ollama for local inference. Everything runs on one machine with Docker Compose, except Ollama, which runs natively on the host (ADR-002).
 
-Both user experiences, the employee assistant and the admin portal, call the same **ExecutionEngine** inside the API (FR-ENG-01). The admin portal never talks to the model or to Jaeger directly from the browser; it goes through the API so that authentication and permission checks apply, and every change is audited (ADR-018, ADR-024).
+Both user experiences, the reference application and the admin workspace, call the same **ExecutionEngine** inside the API (FR-ENG-01). The admin portal never talks to the model or to Jaeger directly from the browser; it goes through the API so that authentication and permission checks apply, and every change is audited (ADR-018, ADR-024).
 
-**Product naming (ADR-028).** The employee page is shown as *ResolveIT Assistant* and the admin portal as *ResolveIT Admin Centre*. Internal identities (`employee_assistant`, prompt keys, database names, API paths, Compose projects) are unchanged.
-
-**Employee experience (ADR-028).** The browser holds two kinds of assistant turn. *Guided* turns come from a reviewed content graph in `frontend/src/features/assistant/guided-support.ts`, make no request and create no trace. *AI* turns are the only ones sent to `POST /api/v1/assistant/messages` and through the shared ExecutionEngine; nothing about that path changed. Before sending, `safety.ts` withholds an apparent credential and routes action requests to a guided reply (best effort, not a security boundary). Replies are plain text; `.example` addresses are labelled fictional and never linked. The copyable support summary is assembled in the browser from fixed choices, policy sources and AI reference IDs only. No API, schema, telemetry attribute or dependency was added.
-
+**Product and reference application (ADR-029, superseding ADR-028).** The product is the administration workspace, **AI Operations Hub** (Self-Serve Customer Admin Portal); `/` redirects to `/admin` and every account lands on an Overview built only from permitted live state. The reference application at `/reference` (*Policy Assistant*) is a minimal client of `POST /api/v1/assistant/messages`: it sends a question and up to 10 earlier turns, renders the reply as plain text and shows the reference ID with a link to its trace. `safety.ts` withholds an apparent credential before sending (best effort, not a security boundary). The engine runs the prompt named by `ASSISTANT_PROMPT_KEY` (default `business-policy-assistant`, a synthetic travel and expense policy seeded from `docs/reference-application/knowledge-set.json`). Internal identities (`employee_assistant` channel, `employee-it-support` prompt and its revisions, database names, API paths) are unchanged. The only API addition is `GET /api/v1/admin/workspace`.
 ## 2. System context
 
 ```mermaid
@@ -409,7 +406,7 @@ flowchart LR
 
 ### 8.3 Known local deployment limits
 
-- The employee assistant has no sign-in (FR-IAM-07); only processes on the local machine can reach it.
+- The reference application has no sign-in (FR-IAM-07); only processes on the local machine can reach it.
 - Jaeger's UI and API have no authentication. The handover configuration does not publish them.
   Development publishes additional loopback-only ports; anyone with local access can use them.
 - Audit reads require `audit:read`; writes remain transaction-bound and append-only to the
@@ -533,7 +530,9 @@ through the public prompt service and are returned only for users with `prompts:
 for older records. Configuration and request trace links are permission-gated and their
 destination APIs independently authorize every read. No audit record is rewritten.
 
-### 10.6 Workspace routes and query state (UI refinement, ADR-026)
+### 10.6 Workspace routes and query state (UI refinement, ADR-026; ADR-029)
+
+`GET /api/v1/admin/workspace` (any signed-in account, `Cache-Control: no-store`) returns `{"reference_prompt_key", "deployment_mode"}` from bootstrap settings so the Overview never hard-codes a deployment value.
 
 The browser app has no client-side router; each address below is a full page load, so state that
 must survive navigation, reload or Back lives in the address. Unknown or malformed values are
@@ -541,7 +540,9 @@ ignored, never trusted. None of this adds an API.
 
 | Address | Query parameters | Meaning |
 |---|---|---|
-| `/` | none | ResolveIT Assistant (employee page). |
+| `/` | any | Redirects to `/admin` (ADR-029). |
+| `/admin`, `/admin/overview` | none | Overview, the default landing for every signed-in account. |
+| `/reference` | none | Reference application (Policy Assistant). |
 | `/admin/prompts/<key>` | `version` | Selected saved version (also updated as the selection changes). |
 | `/admin/playground` | `prompt`, `version` | Preselects a prompt and saved version. A prompt or version that does not exist is reported, never replaced. |
 | `/admin/configuration` | `version`, `revisionId` | Selected configuration revision; when present, ID and number must both match. |

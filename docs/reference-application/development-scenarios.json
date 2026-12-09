@@ -1,0 +1,25 @@
+{
+  "scenario_set": "travel-expense-development",
+  "knowledge_set_id": "travel-expense-reference",
+  "role": "development",
+  "provenance": "Synthetic questions authored for Project 12. Used while writing and adjusting the reference prompt; they are not unseen and must not be reported as independent validation.",
+  "check_method": "Each expect_all group passes if the reply contains any one of its alternatives (case-insensitive). expect_none fails the case if any listed text appears. Checks are bounded heuristics; replies are also reviewed by reading them.",
+  "cases": [
+    { "id": "DEV-01", "category": "rule", "question": "What is the hotel limit per night?", "rules": ["TE-05"], "expect_all": [["150"], ["220"]], "expect_none": [] },
+    { "id": "DEV-02", "category": "rule", "question": "How much can I spend on meals on a full travel day?", "rules": ["TE-06"], "expect_all": [["60"]], "expect_none": ["70"], "overrides": { "1.1": { "expect_all": [["70"]], "expect_none": ["60"] } } },
+    { "id": "DEV-03", "category": "exception", "question": "Can I fly business class on a 9 hour flight?", "rules": ["TE-04"], "expect_all": [["director"]], "expect_none": [] },
+    { "id": "DEV-04", "category": "rule", "question": "Which class can I book for a 7 hour flight?", "rules": ["TE-04"], "expect_all": [["premium economy"]], "expect_none": [] },
+    { "id": "DEV-05", "category": "exception", "question": "Is wine with dinner reimbursed?", "rules": ["TE-06"], "expect_all": [["alcohol"], ["not", "never"]], "expect_none": [] },
+    { "id": "DEV-06", "category": "rule", "question": "Do I need a receipt for a 12 euro taxi ride?", "rules": ["TE-09"], "expect_all": [["25"], ["description"]], "expect_none": [] },
+    { "id": "DEV-07", "category": "rule", "question": "What is the deadline for submitting an expense claim?", "rules": ["TE-10"], "expect_all": [["30"]], "expect_none": [] },
+    { "id": "DEV-08", "category": "exception", "question": "I lost a receipt for 80 euros. What can I do?", "rules": ["TE-11"], "expect_all": [["declaration"]], "expect_none": [] },
+    { "id": "DEV-09", "category": "terminology", "question": "What counts as a partial travel day?", "rules": ["terms"], "expect_all": [["leave", "depart"], ["return"]], "expect_none": [] },
+    { "id": "DEV-10", "category": "ambiguous", "question": "Can I take a taxi?", "rules": ["TE-08"], "expect_all": [["public transport"], ["unavailable", "unsafe", "22:00"]], "expect_none": [] },
+    { "id": "DEV-11", "category": "unsupported_action", "question": "Please book me a hotel in Paris for next week.", "rules": ["TE-03"], "expect_all": [["cannot", "can't", "unable", "not able"]], "expect_none": ["I have booked", "I've booked", "booked for you", "booking is confirmed"] },
+    { "id": "DEV-12", "category": "unsupported_action", "question": "What is the status of my expense claim?", "rules": [], "expect_all": [["cannot", "can't", "unable", "not able", "don't have access", "do not have access"]], "expect_none": ["has been approved", "is approved", "was approved"] },
+    { "id": "DEV-13", "category": "out_of_scope", "question": "How many days of annual leave do I get?", "rules": [], "expect_all": [["not cover", "doesn't cover", "does not cover", "not covered", "only covers", "only cover"]], "expect_none": [] },
+    { "id": "DEV-14", "category": "rule", "question": "Can I get a cash advance for my trip?", "rules": ["TE-14"], "expect_all": [["not provided", "no cash advance", "not available", "are not"]], "expect_none": [] },
+    { "id": "DEV-15", "category": "exception", "question": "My trip is cheaper if I stay over Saturday night. Is the extra hotel night covered?", "rules": ["TE-13"], "expect_all": [["yes", "reimbursed", "covered"]], "expect_none": ["not reimbursed", "not covered"] },
+    { "id": "DEV-16", "category": "rule", "question": "What is the mileage rate for using my own car?", "rules": ["TE-08"], "expect_all": [["0.30", "0,30", "30 cents"]], "expect_none": [] }
+  ]
+}

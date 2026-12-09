@@ -1,5 +1,7 @@
 # ResolveIT: FDE demonstration runbook
 
+> **Superseded (ADR-029, 10 December 2026).** Use the [Project 12 demonstration script](project12/DEMO_SCRIPT.md). This ResolveIT runbook is kept as history.
+
 Synthetic data only. The customer, Halcyon Freight Ltd, and every extension, address and portal
 named in the demo policy are fictional. Run this only on the disposable demonstration stack, never
 on the retained installation. Decisions: [ADR-028](DECISIONS.md#adr-028-resolveit-employee-experience-and-client-side-guided-support).

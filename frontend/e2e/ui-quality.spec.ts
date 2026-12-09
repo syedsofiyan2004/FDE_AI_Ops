@@ -9,7 +9,7 @@ import type { TraceDetail } from "../src/features/admin/contracts";
 
 test.use({ actionTimeout: 30_000, navigationTimeout: 30_000 });
 
-const KEY = "employee-it-support";
+const KEY = "business-policy-assistant";
 const widths = [1440, 1280, 1024, 768, 390] as const;
 
 function required(name: string): string {
@@ -118,16 +118,16 @@ test("on a narrow screen the navigation is a drawer that traps focus, closes wit
   await expect(drawer).toHaveCount(0);
   await expect(opener).toBeFocused();
   await opener.click();
-  await drawer.getByRole("link", { name: "Traces" }).click();
+  await drawer.getByRole("link", { name: /^Observability/ }).click();
   await expect(page).toHaveURL(/\/admin\/traces$/);
-  await expect(page.getByRole("heading", { name: "Traces", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Observability", exact: true })).toBeVisible();
 });
 
 test("the keyboard reaches a skip link first, focus is always visible, and reduced motion is honoured", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/prompts");
   // The shell appears once the session check returns; start tabbing only then.
-  await expect(page.getByRole("heading", { name: "Prompts", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prompt Management", exact: true })).toBeVisible();
   await page.keyboard.press("Tab");
   const skip = page.getByRole("link", { name: "Skip to content" });
   await expect(skip).toBeFocused();
@@ -154,19 +154,17 @@ test("the keyboard reaches a skip link first, focus is always visible, and reduc
   expect(await duration()).toBeLessThan(0.001);
 });
 
-test("the employee assistant is usable at 390 px with the keyboard alone", async ({ page }) => {
+test("the reference application is usable at 390 px with the keyboard alone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "How can we help?" })).toBeVisible();
-  // The synthetic-demo status and the credential warning stay visible on a narrow screen.
-  await expect(page.getByText("Synthetic demo", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Never type passwords or one-time codes/)).toBeVisible();
+  await page.goto("/reference");
+  await expect(page.getByRole("heading", { name: "Ask about the travel and expense policy" })).toBeVisible();
+  // The single Preview indicator stays visible on a narrow screen.
+  await expect(page.getByText("Preview", { exact: true })).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(1);
-  const first = page.getByRole("group", { name: "Common issues" }).getByRole("button").first();
+  const first = page.getByRole("group", { name: "Suggested questions" }).getByRole("button").first();
   await first.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("group", { name: "Reply options" }).getByRole("button").first()).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.getByTestId("guided-message").last()).toBeVisible();
+  await expect(page.getByLabel("Your question")).toBeFocused();
+  await expect(page.getByLabel("Your question")).not.toHaveValue("");
   expect(await overflow(page)).toBeLessThanOrEqual(1);
 });

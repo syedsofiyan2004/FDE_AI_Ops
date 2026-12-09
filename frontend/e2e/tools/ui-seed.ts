@@ -15,7 +15,7 @@ import { request, type APIRequestContext } from "@playwright/test";
 
 import type { PlaygroundResult, RuntimeVersion, Version } from "../../src/features/admin/contracts";
 
-const KEY = "employee-it-support";
+const KEY = "business-policy-assistant";
 
 function required(name: string): string {
   const value = process.env[name];

@@ -26,13 +26,13 @@ function Status({ status }: { status: Version["status"] }) {
   return <StatusPill tone={statusTone[status]} className="capitalize">{status}</StatusPill>;
 }
 
-/** Shown wherever a prompt can change what employees receive. It is a fact about the project, not a metric. */
+/** Shown where a prompt is activated. It is a fact about this release, not a metric. */
 function EvaluationLimits() {
   return (
-    <Notice tone="warning" title="Not approved for unrestricted employee use">
+    <Notice tone="warning" title="Not approved for unrestricted use">
       <p>
-        No prompt and model combination has been approved for unrestricted employee use. Test drafts with synthetic
-        questions, and publish only after reviewing the evaluation evidence. A successful test does not show the advice is correct.
+        No prompt and model combination has been approved for unrestricted use in this preview. Publish only revisions your
+        organisation has reviewed. A successful test shows that the change runs, not that every answer is correct.
       </p>
     </Notice>
   );
@@ -93,11 +93,10 @@ export function PromptListPage({ user }: { user: CurrentUser }) {
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <PageHeader section="Prompt registry" title="Prompts"
-        description="Review the instructions your assistants use. Create a draft, compare revisions, test it, and publish when ready."
+      <PageHeader section="Manage AI" title="Prompt Management"
+        description="Manage the AI instructions each application uses. Copy the active version to a draft, compare the two, test the draft in the Playground and publish when ready. Every version is kept."
         actions={user.permissions.includes("prompts:write") &&
           <Button onClick={() => setCreating(true)}><Plus aria-hidden="true" /> New prompt</Button>} />
-      <EvaluationLimits />
       {remote.state === "loading" && <Loading label="Loading prompts…" />}
       {remote.state === "error" && <Problem error={remote.error} retry={retry} />}
       {remote.state === "ready" && (
@@ -165,14 +164,14 @@ function VersionEditor({ promptKey, source, close, saved }: {
     <Card>
       <CardContent>
         <h2 className="text-lg font-semibold">New draft{source && ` from v${source.version}`}</h2>
-        <p className="mt-1 mb-5 text-sm text-muted-foreground">Once saved, this version cannot be edited. A draft is not used by employees until it is published.</p>
+        <p className="mt-1 mb-5 text-sm text-muted-foreground">Once saved, this version cannot be edited. A draft is not used by the application until it is published.</p>
         <form className="space-y-4" onSubmit={(event) => { void submit(event); }}>
           {error !== null && <Problem error={error} />}
           <div className="space-y-2">
             <Label htmlFor="system-prompt">Business instructions</Label>
             <Textarea id="system-prompt" className="min-h-48 font-mono leading-6" value={text}
               onChange={(event) => setText(event.target.value)} maxLength={12000} required />
-            <p className="text-xs text-muted-foreground">Describe business behavior here. Application permissions, tools, and data handling are not controlled by this text. Use synthetic content only.</p>
+            <p className="text-xs text-muted-foreground">Describe business behaviour here. Application permissions, tools and data handling are not controlled by this text.</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="draft-note">Draft note <span className="text-muted-foreground">(optional)</span></Label>
@@ -215,13 +214,13 @@ function PublishDialog({ promptKey, version, active, close, saved, reload }: {
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) close(); }}
       title={`${verb} to version ${version.version}`.replace("Publish to", "Publish")}
-      description="This becomes the active version immediately. The next assistant request for this prompt uses it.">
+      description="This becomes the active version immediately. The next execution of this prompt uses it, with no restart or redeployment.">
       <form className="space-y-4" onSubmit={(event) => { void submit(event); }}>
         {error !== null && <Problem error={error} />}
         <div className="rounded-md border bg-muted/60 p-3 text-sm">
           <p className="font-medium">
-            {active ? `Version ${version.version} will replace version ${active.version} for employees.`
-              : `Version ${version.version} will become the first active version for employees.`}
+            {active ? `Version ${version.version} will replace version ${active.version} as the active version.`
+              : `Version ${version.version} will become the first active version.`}
           </p>
           <p className="mt-1 text-muted-foreground">There is no staged rollout. {active ? `Version ${active.version} stays in the history and can be rolled back to.` : ""}</p>
         </div>
@@ -301,11 +300,11 @@ function CompareVersions({ versions, initial, close }: {
 }
 
 function selectionHint(version: Version, active: Version | undefined): string {
-  if (version.status === "active") return "Employees currently receive this version.";
+  if (version.status === "active") return "The application currently uses this version.";
   if (version.status === "draft") {
-    return `Draft: saved, but not used by employees${active ? ` (they receive v${active.version})` : ""}. Testing it in the playground does not publish it or change the active version.`;
+    return `Draft: saved, but not used by the application${active ? ` (it uses v${active.version})` : ""}. Testing it in the Playground does not publish it or change the active version.`;
   }
-  return `Archived: it was active earlier${active ? ` and employees now receive v${active.version}` : ""}. It can be restored with a note.`;
+  return `Archived: it was active earlier${active ? ` and the application now uses v${active.version}` : ""}. It can be restored with a note.`;
 }
 
 function PromptDetails({ prompt, initialVersions, user, reload, refreshed }: {
@@ -350,7 +349,7 @@ function PromptDetails({ prompt, initialVersions, user, reload, refreshed }: {
   return (
     <>
       <Button variant="ghost" size="sm" className="-ml-2 w-fit" asChild><a href="/admin/prompts"><ArrowLeft aria-hidden="true" /> All prompts</a></Button>
-      <PageHeader section="Prompt registry" title={prompt.name}
+      <PageHeader section="Prompt Management" title={prompt.name}
         description={prompt.description || "Manage immutable versions of this prompt."}
         actions={canWrite && !editor &&
           <Button onClick={() => { setEditor({ source: null }); setCompare(null); }}>
@@ -360,7 +359,6 @@ function PromptDetails({ prompt, initialVersions, user, reload, refreshed }: {
         <code className="rounded border bg-card px-2 py-1 break-all">{prompt.key}</code>
         <span className="text-muted-foreground">{active ? `Active: v${active.version}` : "No active version"}</span>
       </div>
-      <EvaluationLimits />
       {refreshed && <Notice tone="info">History reloaded. {active ? `Version ${active.version} is now active.` : "There is no active version."} Review it before confirming again.</Notice>}
       {notice && <p role="status" className="rounded-md border border-success-border bg-success-soft p-3 text-sm font-medium text-success">{notice}</p>}
       {editor && <VersionEditor promptKey={prompt.key} source={editor.source} close={() => setEditor(null)} saved={added} />}
@@ -415,12 +413,12 @@ function PromptDetails({ prompt, initialVersions, user, reload, refreshed }: {
                     </p>
                   </div>
                   {active && selected.status !== "active" &&
-                    <StatusPill tone="success">Employees receive v{active.version}</StatusPill>}
+                    <StatusPill tone="success">In use: v{active.version}</StatusPill>}
                 </div>
                 <p className="mt-3 text-sm text-muted-foreground">{selectionHint(selected, active)}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {canTest && <Button size="sm" onClick={() => testInPlayground(selected)}>
-                    <FlaskConical aria-hidden="true" /> Test in playground
+                    <FlaskConical aria-hidden="true" /> Test in Playground
                   </Button>}
                   {active && selected.status !== "active" && versions.length > 1 && !editor && (
                     <Button variant="outline" size="sm" onClick={() => setCompare([active.version, selected.version])}>
@@ -469,9 +467,9 @@ export function PromptDetailPage({ promptKey, user }: { promptKey: string; user:
   const { remote, retry } = useRemote(load);
   if (remote.state === "loading") return <Loading label="Loading prompt history…" />;
   if (remote.state === "error") return <Problem error={remote.error} retry={retry} />;
-  if (!remote.data) return <PageHeader section="Prompt registry" title="Prompt not found"
+  if (!remote.data) return <PageHeader section="Prompt Management" title="Prompt not found"
     description="This prompt is not in the registry."
-    actions={<Button asChild variant="outline"><a href="/admin/prompts">Open prompt registry <ArrowRight aria-hidden="true" /></a></Button>} />;
+    actions={<Button asChild variant="outline"><a href="/admin/prompts">Open Prompt Management <ArrowRight aria-hidden="true" /></a></Button>} />;
   return <PromptDetails prompt={remote.data.prompt} initialVersions={remote.data.versions} user={user} refreshed={refreshed}
     reload={() => { setRefreshed(true); retry(); }} />;
 }

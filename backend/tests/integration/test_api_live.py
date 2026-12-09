@@ -69,7 +69,7 @@ async def test_a_newly_activated_version_is_used_without_restart(
         await activate_new_version(
             seeded,
             version=2,
-            system_prompt="You are the synthetic Halcyon Freight IT help assistant. Be brief.",
+            system_prompt="You are the synthetic travel and expense policy assistant. Be brief.",
         )
         second = await api.client.post(MESSAGES_URL, json={"message": "How do I map a printer?"})
         assert second.status_code == 200, second.text
@@ -77,7 +77,7 @@ async def test_a_newly_activated_version_is_used_without_restart(
 
     assert first.status_code == 200, first.text
     assert first.json()["prompt"]["version"] == 1
-    assert second.json()["prompt"] == {"key": "employee-it-support", "version": 2}
+    assert second.json()["prompt"] == {"key": seed_data.BUSINESS_POLICY_ASSISTANT_KEY, "version": 2}
     assert (span_named(spans, "ai_engine.execute").attributes or {})["aiops.prompt.version"] == 2
     chat = span_named(spans, f"chat {settings.ollama_model}")
     assert (chat.attributes or {})["aiops.prompt.version"] == 2
@@ -113,7 +113,8 @@ async def test_real_request_spans_never_contain_message_content(
     exported = span_text(spans)
     assert MARKER not in exported
     assert body["reply"] not in exported
-    assert seed_data.EMPLOYEE_IT_SUPPORT_SYSTEM_PROMPT_V1 not in exported
+    assert seed_data.BUSINESS_POLICY_ASSISTANT_SYSTEM_PROMPT_V1 not in exported
+    assert "[TE-01]" not in exported
 
 
 async def test_no_active_prompt_returns_503_prompt_not_configured(

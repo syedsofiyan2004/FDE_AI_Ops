@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const OUT = process.env.E2E_SCREENSHOT_DIR ?? "test-results";
 const JAEGER = process.env.REGRESSION_JAEGER_URL;
-const KEY = "employee-it-support";
+const KEY = "business-policy-assistant";
 const VERSIONS = `/api/v1/admin/prompts/${KEY}/versions`;
 
 interface Version { id: string; version: number; status: "draft" | "active" | "archived" }
@@ -29,7 +29,7 @@ async function signIn(page: Page, username: string, password: string) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Prompts", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
 }
 
 async function versions(page: Page): Promise<Version[]> {
@@ -48,8 +48,8 @@ test("AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, a
   if (!baseURL) throw new Error("Missing browser base URL.");
 
   await signIn(page, admin, password);
-  await page.getByRole("link", { name: "User access" }).click();
-  await expect(page.getByRole("heading", { name: "User access" })).toBeVisible();
+  await page.getByRole("link", { name: /^Access Management/ }).click();
+  await expect(page.getByRole("heading", { name: "Access Management" })).toBeVisible();
   const analystRow = page.getByRole("row").filter({ hasText: analyst });
   await analystRow.getByRole("button", { name: "Edit access", exact: false }).click();
   const access = page.getByRole("dialog");
@@ -62,7 +62,7 @@ test("AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, a
   try {
     const analystPage = await limited.newPage();
     await signIn(analystPage, analyst, analystPassword);
-    await expect(analystPage.getByRole("link", { name: "User access" })).toHaveCount(0);
+    await expect(analystPage.getByRole("link", { name: /^Access Management/ })).toHaveCount(0);
     await expect(analystPage.getByRole("button", { name: "New prompt" })).toHaveCount(0);
     expect((await analystPage.request.get("/api/v1/admin/users")).status()).toBe(403);
     await analystPage.getByRole("button", { name: "Sign out" }).click();
@@ -71,7 +71,7 @@ test("AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, a
     await limited.close();
   }
 
-  await page.getByRole("link", { name: "Prompts" }).click();
+  await page.getByRole("link", { name: /^Prompt Management/ }).click();
   const uniqueKey = `synthetic-${randomUUID().slice(0, 8)}`;
   await page.getByRole("button", { name: "New prompt" }).click();
   const newPrompt = page.getByRole("dialog");
@@ -116,8 +116,8 @@ test("AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, a
 
     const assistant = await page.context().newPage();
     try {
-      await assistant.goto("/");
-      await assistant.getByLabel("Your question").fill("Where can I get IT help?");
+      await assistant.goto("/reference");
+      await assistant.getByLabel("Your question").fill("What is the hotel limit per night?");
       await assistant.getByRole("button", { name: "Send" }).click();
       await expect(assistant.getByTestId("reply-prompt")).toHaveText(`${KEY} v${draft.version}`, { timeout: 180_000 });
       const traceId = (await assistant.getByTestId("reply-trace-id").textContent()) ?? "";

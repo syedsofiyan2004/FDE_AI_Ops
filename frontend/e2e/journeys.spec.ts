@@ -10,7 +10,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import type { AuditEvent, PlaygroundResult, RuntimeVersion, TraceDetail, Version } from "../src/features/admin/contracts";
 
 const OUT = process.env.E2E_SCREENSHOT_DIR ?? "test-results";
-const KEY = "employee-it-support";
+const KEY = "business-policy-assistant";
 const CONFIG = "/api/v1/admin/runtime-config";
 const USERS = "/api/v1/admin/users";
 const VERSIONS = `/api/v1/admin/prompts/${KEY}/versions`;
@@ -93,7 +93,7 @@ async function auditEvents(page: Page, query: string): Promise<AuditEvent[]> {
 }
 
 async function askEmployee(page: Page, question: string, outcome: "reply" | "error"): Promise<string> {
-  await page.goto("/");
+  await page.goto("/reference");
   await page.getByLabel("Your question").fill(question);
   await page.getByRole("button", { name: "Send" }).click();
   const reference = page.getByTestId(`${outcome}-trace-id`);
@@ -101,8 +101,9 @@ async function askEmployee(page: Page, question: string, outcome: "reply" | "err
   return (await reference.textContent()) ?? "";
 }
 
+/** Section names only; each link also carries a short task description. */
 const navigationLinks = (page: Page) => page.getByRole("navigation", { name: "Workspace sections" })
-  .getByRole("link").allTextContents().then((names) => names.map((name) => name.trim()));
+  .getByRole("link").evaluateAll<string[], undefined>("(links) => links.map((link) => link.querySelector('span span')?.textContent?.trim() ?? '')");
 
 test("J1: an employee's reference ID takes an analyst to the exact versions and back to the same search", async ({
   page, browser, baseURL,
@@ -116,16 +117,16 @@ test("J1: an employee's reference ID takes an analyst to the exact versions and 
   const originalBundles = analystAccount.bundles;
   const context = await browser.newContext({ baseURL });
   try {
-    // Employee: guided help never calls the AI; the employee then sends a typed question deliberately.
+    // Reference application: a suggested question only fills the composer; the question is sent deliberately.
     const employee = await page.context().newPage();
     await grantClipboard(employee.context(), baseURL);
     let sent = 0;
     employee.on("request", (request) => { if (request.url().endsWith("/api/v1/assistant/messages")) sent += 1; });
-    await employee.goto("/");
-    await employee.getByRole("group", { name: "Common issues" }).getByRole("button", { name: /Connect to the VPN/ }).click();
-    await expect(employee.getByText("Have you already installed the VPN client, Halcyon Connect?")).toBeVisible();
+    await employee.goto("/reference");
+    await employee.getByRole("group", { name: "Suggested questions" }).getByRole("button", { name: "Can I take a taxi?" }).click();
+    await expect(employee.getByLabel("Your question")).toHaveValue("Can I take a taxi?");
     expect(sent).toBe(0);
-    await employee.getByLabel("Your question").fill("How do I connect to the VPN?");
+    await employee.getByLabel("Your question").fill("What is the hotel limit per night?");
     expect(sent).toBe(0);
     await employee.getByRole("button", { name: "Send" }).click();
     const reference = employee.getByTestId("reply-trace-id");
@@ -143,7 +144,8 @@ test("J1: an employee's reference ID takes an analyst to the exact versions and 
     const deniedContext = await browser.newContext({ baseURL });
     const denied = await deniedContext.newPage();
     await signIn(denied, analyst);
-    await expect(denied.getByRole("heading", { name: "No section available" })).toBeVisible();
+    await expect(denied.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+    expect(await navigationLinks(denied)).toEqual(["Overview", "Reference Application"]);
     await denied.goto(`/admin/traces/${referenceId}`);
     await expect(denied.getByRole("heading", { name: "Access not available" })).toBeVisible();
     await expect(denied.getByText(referenceId)).toHaveCount(0);
@@ -162,7 +164,7 @@ test("J1: an employee's reference ID takes an analyst to the exact versions and 
 
     let interactions = 0;
     const started = Date.now();
-    await desk.getByRole("link", { name: "Traces", exact: true }).click(); interactions += 1;
+    await desk.getByRole("link", { name: /^Observability/ }).click(); interactions += 1;
     await desk.getByLabel("Time range").selectOption("15m"); interactions += 1;
     await desk.getByLabel("Outcome").selectOption("succeeded"); interactions += 1;
     await desk.getByRole("button", { name: "Search" }).click(); interactions += 1;
@@ -237,7 +239,7 @@ test("J2: a draft is compared, tested and traced without changing what employees
     expect(draftVersion.version).toBeGreaterThan(original.version);
 
     // The draft is clearly not what employees receive, and its difference from the active text is shown.
-    await expect(page.getByText(`Employees receive v${original.version}`)).toBeVisible();
+    await expect(page.getByText(`In use: v${original.version}`)).toBeVisible();
     await expect(page.getByText(/Testing it in the playground does not publish it/)).toBeVisible();
     await page.getByRole("button", { name: "Compare with active" }).click();
     await expect(page.getByRole("heading", { name: "Compare versions" })).toBeVisible();
@@ -248,12 +250,12 @@ test("J2: a draft is compared, tested and traced without changing what employees
     await page.getByRole("button", { name: "Close comparison" }).click();
 
     // Test the draft in the playground, carrying the prompt and version across.
-    await page.getByRole("button", { name: "Test in playground" }).click();
+    await page.getByRole("button", { name: "Test in Playground" }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/playground\\?prompt=${KEY}&version=${draftVersion.version}$`));
     await expect(page.getByLabel("Prompt version")).toHaveValue(String(draftVersion.version));
     await expect(page.getByText("Draft selected")).toBeVisible();
     await expect(page.getByText("Current runtime configuration", { exact: true })).toBeVisible();
-    await page.getByLabel("Test message").fill("My work laptop will not charge. What should I do?");
+    await page.getByLabel("Test message").fill("What is the hotel limit per night?");
     const ran = page.waitForResponse((response) =>
       response.url().endsWith("/api/v1/admin/playground") && response.request().method() === "POST", { timeout: 180_000 });
     await page.getByRole("button", { name: "Run test" }).click();
@@ -285,7 +287,7 @@ test("J2: a draft is compared, tested and traced without changing what employees
     await page.goto(`/admin/prompts/${KEY}?version=${draftVersion.version}`);
     await page.getByRole("button", { name: "Publish version" }).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText(`Version ${draftVersion.version} will replace version ${original.version} for employees.`)).toBeVisible();
+    await expect(dialog.getByText(`Version ${draftVersion.version} will replace version ${original.version} as the active version.`)).toBeVisible();
     await expect(dialog.getByText("Not approved for unrestricted employee use")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Confirm publication" })).toBeDisabled();
     await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -363,7 +365,7 @@ test("J3: a model timeout is diagnosed from its reference ID, recovered by resto
 
     // The employee gets a reference ID for a real timeout, and can copy it.
     const employee = await page.context().newPage();
-    const failureId = await askEmployee(employee, "Give a detailed step-by-step guide for troubleshooting VPN sign-in on a fictional work laptop.", "error");
+    const failureId = await askEmployee(employee, "Explain every hotel, meal and taxi rule in detail, step by step.", "error");
     await employee.getByRole("button", { name: "Copy reference ID" }).click();
     await expect.poll(() => readClipboard(employee)).toBe(failureId);
     await expect(employee.getByRole("alert")).toContainText("Your question is still in the box below");
@@ -404,7 +406,7 @@ test("J3: a model timeout is diagnosed from its reference ID, recovered by resto
     expect(restored.settings).toEqual(original.settings);
 
     // The next real request succeeds on the new revision, as a separate trace.
-    const recoveredId = await askEmployee(await page.context().newPage(), "In one sentence, where can I ask for IT help?", "reply");
+    const recoveredId = await askEmployee(await page.context().newPage(), "In one sentence, what is the hotel limit per night?", "reply");
     const recovered = await completeTrace(page, recoveredId);
     expect(recovered.summary).toMatchObject({ outcome: "succeeded", http_status: 200, configuration_version: restored.version });
     expect(recoveredId).not.toBe(failureId);
@@ -413,7 +415,7 @@ test("J3: a model timeout is diagnosed from its reference ID, recovered by resto
     await setBundles(page, baseURL, analystAccount, ["auditor"]);
     const auditor = await context.newPage();
     await signIn(auditor, analyst);
-    expect(await navigationLinks(auditor)).toEqual(["Prompts", "Configuration", "Audit history"]);
+    expect(await navigationLinks(auditor)).toEqual(["Overview", "Prompt Management", "Runtime Configuration", "Reference Application", "Change History"]);
     await auditor.goto("/admin/audit?action=config.restored");
     await auditor.getByRole("row").filter({ hasText: `Runtime configuration · v${restored.version}` }).getByRole("button", { name: "View details" }).click();
     const details = auditor.getByRole("region", { name: "Event details" });
@@ -460,15 +462,15 @@ const probeUrls = (): Record<string, string> => ({
 });
 
 const roleCases: RoleCase[] = [
-  { name: "no access", bundles: [], links: [], hiddenControls: { page: "/admin", buttons: [] },
+  { name: "no access", bundles: [], links: ["Overview", "Reference Application"], hiddenControls: { page: "/admin", buttons: [] },
     allowed: { prompts: 403, config: 403, traces: 403, audit: 403, users: 403 } },
-  { name: "support analyst", bundles: ["support_analyst"], links: ["Prompts", "Configuration", "Traces"],
+  { name: "support analyst", bundles: ["support_analyst"], links: ["Overview", "Prompt Management", "Runtime Configuration", "Observability", "Reference Application"],
     hiddenControls: { page: "/admin/prompts", buttons: ["New prompt"] },
     allowed: { prompts: 200, config: 200, traces: 200, audit: 403, users: 403 } },
-  { name: "prompt manager", bundles: ["prompt_manager"], links: ["Prompts", "Playground", "Configuration", "Traces"],
+  { name: "prompt manager", bundles: ["prompt_manager"], links: ["Overview", "Prompt Management", "Playground", "Runtime Configuration", "Observability", "Reference Application"],
     hiddenControls: { page: "/admin/configuration", buttons: ["Edit settings"] },
     allowed: { prompts: 200, config: 200, traces: 200, audit: 403, users: 403 } },
-  { name: "auditor", bundles: ["auditor"], links: ["Prompts", "Configuration", "Audit history"],
+  { name: "auditor", bundles: ["auditor"], links: ["Overview", "Prompt Management", "Runtime Configuration", "Reference Application", "Change History"],
     hiddenControls: { page: "/admin/prompts", buttons: ["New prompt"] },
     allowed: { prompts: 200, config: 200, traces: 403, audit: 200, users: 403 } },
 ];
@@ -493,19 +495,14 @@ test("J4: each role sees and can do only what its permissions allow, sessions en
       const view = await roleContext.newPage();
       await signIn(view, analyst);
       const csrf = await csrfHeaders(view, baseURL);
-      if (role.links.length === 0) {
-        await expect(view.getByRole("heading", { name: "No section available" })).toBeVisible();
-        await expect(view.getByRole("navigation", { name: "Workspace sections" })).toHaveCount(0);
-      } else {
-        expect(await navigationLinks(view)).toEqual(role.links);
-        await expect(view.getByRole("heading", { name: role.links[0] ?? "", exact: true })).toBeVisible();
-      }
+      expect(await navigationLinks(view)).toEqual(role.links);
+      await expect(view.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
       await view.goto(role.hiddenControls.page);
       await view.getByRole("button", { name: "Sign out" }).waitFor();
       for (const button of role.hiddenControls.buttons) await expect(view.getByRole("button", { name: button })).toHaveCount(0);
 
       // Direct links to sections outside the role are refused in the UI, and the API refuses the data.
-      const slugs: Record<string, string> = { Prompts: "prompts", Playground: "playground", Configuration: "configuration", Traces: "traces", "Audit history": "audit", "User access": "users" };
+      const slugs: Record<string, string> = { "Prompt Management": "prompts", Playground: "playground", "Runtime Configuration": "configuration", Observability: "traces", "Change History": "audit", "Access Management": "users" };
       for (const [label, slug] of Object.entries(slugs)) {
         if (role.links.includes(label)) continue;
         await view.goto(`/admin/${slug}`);
@@ -530,7 +527,7 @@ test("J4: each role sees and can do only what its permissions allow, sessions en
       if (role.name === "support analyst") {
         // The session ends elsewhere; the next request asks for a new sign-in and says why.
         await view.goto("/admin/traces");
-        await expect(view.getByRole("heading", { name: "Traces", exact: true })).toBeVisible();
+        await expect(view.getByRole("heading", { name: "Observability", exact: true })).toBeVisible();
         await expect(view.getByText(/examined executions/)).toBeVisible();
         expect((await view.request.post("/api/v1/auth/logout", { headers: csrf })).status()).toBe(204);
         await view.getByRole("button", { name: "Refresh" }).click();
@@ -542,7 +539,7 @@ test("J4: each role sees and can do only what its permissions allow, sessions en
     }
 
     // The administrator sees everything, and cannot remove the last administrator.
-    expect(await navigationLinks(page)).toEqual(["Prompts", "Playground", "Configuration", "Traces", "Audit history", "User access"]);
+    expect(await navigationLinks(page)).toEqual(["Overview", "Prompt Management", "Playground", "Runtime Configuration", "Observability", "Reference Application", "Change History", "Access Management"]);
     for (const other of accounts.filter((account) => account.bundles.includes("administrator") && account.id !== adminAccount.id)) {
       await setBundles(page, baseURL, other, other.bundles.filter((bundle) => bundle !== "administrator"));
       demoted.push(other);

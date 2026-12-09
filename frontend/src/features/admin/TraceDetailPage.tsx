@@ -366,7 +366,7 @@ function TraceView({ detail, user, refresh }: { detail: TraceDetail; user: Curre
   return (
     <>
       <BackLink />
-      <PageHeader section="Trace explorer" title={title}
+      <PageHeader section="Observability" title={title}
         description={`${summary.source ? sourceLabels[summary.source] : "Unknown source"} · started ${formatMoment(summary.started_at)}`}
         actions={<Button variant="outline" onClick={refresh}><RefreshCw aria-hidden="true" /> Refresh</Button>} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -418,7 +418,7 @@ function TraceLoader({ traceId, user }: { traceId: string; user: CurrentUser }) 
     return (
       <>
         <BackLink />
-        <PageHeader section="Trace explorer" title={notFound ? "Trace not found" : "Trace unavailable"}
+        <PageHeader section="Observability" title={notFound ? "Trace not found" : "Trace unavailable"}
           description={`Reference ID ${traceId}`} />
         {notFound && remote.error instanceof AdminApiError ? (
           <Alert role="status">
@@ -442,7 +442,7 @@ export function TraceDetailPage({ traceId, user }: { traceId: string; user: Curr
     return (
       <>
         <BackLink />
-        <PageHeader section="Trace explorer" title="Reference ID not recognised"
+        <PageHeader section="Observability" title="Reference ID not recognised"
           description="A reference ID has 32 characters, using the digits 0 to 9 and the letters a to f." />
       </>
     );

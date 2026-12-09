@@ -70,12 +70,12 @@ it("keeps rarely used filters in a panel but still shows every applied value", a
   expect(screen.getByLabelText("Minimum latency (ms)")).toHaveValue(1500);
 });
 
-it("puts the reference ID lookup first and explains what to ask the employee for", async () => {
+it("puts the reference ID lookup first and explains what to ask the reporter for", async () => {
   vi.spyOn(adminApi, "searchTraces").mockResolvedValue(results);
   render(<TracesPage user={analyst} />);
 
   expect(screen.getByLabelText("Reference ID")).toBeVisible();
-  expect(screen.getByText(/Ask the employee for the reference ID only, never their message/)).toBeVisible();
+  expect(screen.getByText(/Ask the person who reported the problem for the reference ID only, never their message/)).toBeVisible();
   await screen.findByRole("table");
 });
 

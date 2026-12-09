@@ -1,0 +1,63 @@
+{
+  "label": "before",
+  "base": "http://127.0.0.1:53377",
+  "results": [
+    {
+      "screen": "01-entry-root",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "02-admin-sign-in",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": [
+        "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ]
+    },
+    {
+      "screen": "03-admin-landing",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "04-prompt-detail",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "05-playground",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "06-configuration",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "07-traces",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "08-audit",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "09-users",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    }
+  ],
+  "failures": []
+}

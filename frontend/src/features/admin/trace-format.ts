@@ -15,8 +15,8 @@ export function normalizeReferenceId(value: string): string | null {
 }
 
 export const sourceLabels: Record<TraceSource, string> = {
-  employee_assistant: "ResolveIT Assistant",
-  admin_playground: "Admin playground",
+  employee_assistant: "Reference application",
+  admin_playground: "Playground",
 };
 
 export const categoryLabels: Record<SpanCategory, string> = {
@@ -36,7 +36,7 @@ const errorExplanations: Record<string, string> = {
   ai_backend_unavailable: "The local model service could not be reached.",
   ai_backend_invalid_response: "The local model returned a response the application could not use.",
   ai_model_not_permitted: "The configured model is not installed locally or is not permitted.",
-  prompt_not_configured: "No active prompt version was available, so the assistant could not run.",
+  prompt_not_configured: "No active prompt version was available, so the application could not run.",
   prompt_version_not_found: "The requested prompt version does not exist.",
   internal_error: "An unexpected application error occurred.",
 };
@@ -213,7 +213,7 @@ export function buildQuery(filters: TraceFilters, now: Date): BuiltQuery {
   }
   const promptKey = filters.promptKey.trim();
   if (promptKey && (promptKey.length > 100 || !PROMPT_KEY.test(promptKey))) {
-    return { error: "Enter a prompt key such as employee-it-support." };
+    return { error: "Enter a prompt key such as business-policy-assistant." };
   }
   const promptVersion = wholeNumber(filters.promptVersion, 1, 2_147_483_647);
   const configVersion = wholeNumber(filters.configVersion, 1, 2_147_483_647);

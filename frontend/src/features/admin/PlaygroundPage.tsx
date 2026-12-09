@@ -88,7 +88,7 @@ function RunResult({ result, canInspectTraces, selectedVersion }: {
           ["Latency", `${result.latency_ms} ms`],
           ["Tokens (input / output)", `${usage.input_tokens ?? "—"} / ${usage.output_tokens ?? "—"}`],
           ["Finish reason", result.finish_reason ?? "Not reported"],
-          ["Execution source", "Admin playground"],
+          ["Execution source", "Playground"],
         ]} />
         <details className="text-sm">
           <summary className="w-fit cursor-pointer rounded py-1 font-medium select-none">Settings used for this run</summary>
@@ -184,7 +184,7 @@ function Runner({ prompts, prompt, link, onPrompt, versions, canInspectTraces, c
               <Textarea id="playground-message" className="min-h-28" maxLength={MAX_MESSAGE} required disabled={busy || !prompt}
                 aria-describedby="playground-message-help" value={message} onChange={(event) => setMessage(event.target.value)} />
               <p id="playground-message-help" className="text-xs text-muted-foreground">
-                {message.length}/{MAX_MESSAGE} characters. One message per run. Use synthetic content only.
+                {message.length}/{MAX_MESSAGE} characters. One message per run.
               </p>
             </div>
             {canReadConfig ? <ActiveConfiguration /> : (
@@ -246,10 +246,10 @@ export function PlaygroundPage({ canInspectTraces = false, canReadConfig = false
   const linkMissing = remote.state === "ready" && link.promptKey !== "" && !remote.data.some((item) => item.key === link.promptKey);
   return (
     <>
-      <PageHeader section="Prompt testing" title="Playground"
-        description="Run one saved prompt version, including a draft, against the current runtime configuration and see the exact versions used." />
+      <PageHeader section="Manage AI" title="Playground"
+        description="Preview and validate a saved prompt version, including a draft, against the active runtime configuration. Each run is a genuine, traced execution and reports the exact versions used." />
       <Notice tone="info">
-        <p>Testing is isolated from publishing. It does not publish a prompt, change what employees receive, or save the conversation. Use synthetic questions only.</p>
+        <p>Testing never publishes a prompt or changes what the application uses, and the conversation is not saved.</p>
       </Notice>
       {remote.state === "loading" && <Loading label="Loading prompts…" />}
       {remote.state === "error" && <Problem error={remote.error} retry={retry} />}

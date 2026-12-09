@@ -176,7 +176,7 @@ function EventDetails({ event, user }: { event: AuditEvent; user: CurrentUser })
           <a className={linkStyle} href={tracePath(reference)}>Open request trace</a>}
       </div>
       {reference && user.permissions.includes("traces:read") &&
-        <p className="text-xs text-muted-foreground">The trace shows the administrative request, not the employee execution. Traces can expire before audit history.</p>}
+        <p className="text-xs text-muted-foreground">The trace shows the administrative request, not an AI execution. Traces can expire before audit history.</p>}
     </section>
   );
 }
@@ -238,8 +238,8 @@ export function AuditPage({ user }: { user: CurrentUser }) {
   const current = rows.find((event) => event.id === selected);
   return (
     <>
-      <PageHeader section="Governance" title="Audit history"
-        description="Review administrative changes and account activity. Audit history is read-only: it cannot be edited, deleted or exported here."
+      <PageHeader section="Govern" title="Change History"
+        description="Review who changed prompts, runtime settings and access, when, and why. The audit history is read-only: it cannot be edited, deleted or exported here."
         actions={<Button variant="outline" onClick={retry}><RefreshCw aria-hidden="true" /> Refresh</Button>} />
       <Card className="py-4"><CardContent>
         <form className="space-y-3" onSubmit={submit}>

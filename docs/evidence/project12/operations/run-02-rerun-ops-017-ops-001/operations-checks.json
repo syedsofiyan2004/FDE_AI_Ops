@@ -1,0 +1,26 @@
+[
+  {
+    "case_id": "OPS-017",
+    "status": "pass",
+    "checks": {
+      "nav: Prompt Management": true,
+      "nav: Playground": true,
+      "nav: Runtime Configuration": true,
+      "nav: Observability": true,
+      "nav: Reference Application": true,
+      "nav: Change History": true,
+      "nav: Access Management": true,
+      "overview tasks listed": true
+    }
+  },
+  {
+    "case_id": "OPS-001",
+    "status": "pass",
+    "checks": {
+      "draft created": true,
+      "active unchanged": true,
+      "one added line": true,
+      "added line is the instruction": true
+    }
+  }
+]

@@ -27,20 +27,20 @@ async function exportedSpanNames(request: APIRequestContext, traceId: string): P
   );
 }
 
-test("AC-S1: an employee gets an answer with prompt, model, latency and reference ID", async ({
+test("AC-S1: the reference application returns an answer with prompt, model, latency and reference ID", async ({
   page,
 }) => {
-  await page.goto("/");
-  await expect(page.getByText("Answers are AI-generated and may be inaccurate")).toBeVisible();
+  await page.goto("/reference");
+  await expect(page.getByText(/Answers come from a local model and can be wrong/)).toBeVisible();
 
-  await page.getByLabel("Your question").fill("How do I connect to the VPN from home?");
+  await page.getByLabel("Your question").fill("How much can I spend on meals on a full travel day?");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("status")).toBeVisible();
 
   const traceId = page.getByTestId("reply-trace-id");
   await expect(traceId).toHaveText(/^[0-9a-f]{32}$/, { timeout: 180_000 });
   const prompt = page.getByTestId("reply-prompt");
-  await expect(prompt).toHaveText(/^employee-it-support v[1-9]\d*$/);
+  await expect(prompt).toHaveText(/^business-policy-assistant v[1-9]\d*$/);
   const displayedVersion = (await prompt.textContent())?.match(/v(\d+)$/)?.[1];
   await expect(page.getByTestId("reply-model")).toHaveText("qwen2.5:1.5b");
   await expect(page.getByTestId("reply-latency")).toHaveText(/^\d+\.\d s$/);
@@ -76,7 +76,7 @@ test("AC-S1: an employee gets an answer with prompt, model, latency and referenc
 });
 
 test("AC-S8 (UI): a blank question cannot be sent", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/reference");
   await page.getByLabel("Your question").fill("     ");
   await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
 });

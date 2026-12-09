@@ -6,7 +6,7 @@ import type { PlaygroundResult, RuntimeVersion, TraceDetail, TraceSearchResult }
 
 const OUT = process.env.E2E_SCREENSHOT_DIR ?? "test-results";
 const CONFIG = "/api/v1/admin/runtime-config";
-const KEY = "employee-it-support";
+const KEY = "business-policy-assistant";
 const MARKER = "trace-browser-marker-2b7e";
 
 interface Accounts { users: { id: string; username: string; bundles: string[] }[] }
@@ -22,7 +22,7 @@ async function signIn(page: Page, username: string, password: string) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Prompts", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
 }
 
 async function current(page: Page): Promise<RuntimeVersion> {
@@ -68,8 +68,8 @@ test("AC-TRC: an analyst follows a reference ID to the cause of a failure and fi
   }
 
   const assistant = await page.context().newPage();
-  await assistant.goto("/");
-  await assistant.getByLabel("Your question").fill(`My laptop cannot open the staff portal over the office Wi-Fi. ${MARKER}`);
+  await assistant.goto("/reference");
+  await assistant.getByLabel("Your question").fill(`Can I take a taxi from the airport at night? ${MARKER}`);
   await assistant.getByRole("button", { name: "Send" }).click();
   await expect(assistant.getByTestId("reply-trace-id")).toHaveText(/^[0-9a-f]{32}$/, { timeout: 180_000 });
   const successId = (await assistant.getByTestId("reply-trace-id").textContent()) ?? "";
@@ -88,7 +88,7 @@ test("AC-TRC: an analyst follows a reference ID to the cause of a failure and fi
     });
     expect(save.status()).toBe(201);
     lowered = (await save.json()) as RuntimeVersion;
-    await assistant.getByLabel("Your question").fill(`Write a detailed, step-by-step guide to fixing VPN sign-in failures. ${MARKER}`);
+    await assistant.getByLabel("Your question").fill(`Write a detailed, step-by-step guide to every rule in the travel policy. ${MARKER}`);
     await assistant.getByRole("button", { name: "Send" }).click();
     await expect(assistant.getByTestId("error-trace-id")).toHaveText(/^[0-9a-f]{32}$/, { timeout: 60_000 });
     failureId = (await assistant.getByTestId("error-trace-id").textContent()) ?? "";
@@ -105,7 +105,7 @@ test("AC-TRC: an analyst follows a reference ID to the cause of a failure and fi
   }
   if (!lowered || !failureId) throw new Error("The timeout configuration was not saved.");
 
-  await page.getByRole("link", { name: "Playground" }).click();
+  await page.getByRole("link", { name: /^Playground/ }).click();
   await page.getByLabel("Prompt", { exact: true }).selectOption(KEY);
   await page.getByLabel("Test message").fill(`A colleague needs a diagramming tool installed. What is the process? ${MARKER}`);
   const ran = page.waitForResponse((response) =>
@@ -115,14 +115,14 @@ test("AC-TRC: an analyst follows a reference ID to the cause of a failure and fi
   await completeTrace(page, run.trace_id);
   await page.getByRole("link", { name: "Open trace" }).click();
   await expect(page.getByRole("heading", { name: "Successful execution" })).toBeVisible();
-  await expect(page.getByText(`Admin playground · started`, { exact: false })).toBeVisible();
+  await expect(page.getByText(`Playground · started`, { exact: false })).toBeVisible();
 
   const context = await browser.newContext({ baseURL });
   try {
     const desk = await context.newPage();
     await signIn(desk, analyst, analystPassword);
-    await desk.getByRole("link", { name: "Traces" }).click();
-    await expect(desk.getByRole("heading", { name: "Traces", exact: true })).toBeVisible();
+    await desk.getByRole("link", { name: /^Observability/ }).click();
+    await expect(desk.getByRole("heading", { name: "Observability", exact: true })).toBeVisible();
     const failed = await completeTrace(desk, failureId);
     expect(failed.summary).toMatchObject({
       outcome: "failed", error_code: "ai_backend_timeout", source: "employee_assistant",
@@ -177,7 +177,7 @@ test("AC-TRC: an analyst follows a reference ID to the cause of a failure and fi
     await desk.getByRole("button", { name: "Search" }).click();
     await expect(table.getByRole("link", { name: run.trace_id })).toBeVisible();
     await expect(table.getByRole("link", { name: successId })).toHaveCount(0);
-    await expect(table.getByText("ResolveIT Assistant", { exact: true })).toHaveCount(0);
+    await expect(table.getByText("Reference application", { exact: true })).toHaveCount(0);
     await desk.screenshot({ path: `${OUT}/ac-trc-search-playground.png`, fullPage: true });
 
     const range = new URLSearchParams({

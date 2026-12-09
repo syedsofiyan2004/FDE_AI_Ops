@@ -1,0 +1,68 @@
+{
+  "knowledge_set_id": "travel-expense-reference",
+  "version": "1.0",
+  "title": "Travel and expense policy (TE)",
+  "provenance": "Authored for Project 12 as a synthetic, organisation-neutral reference policy. It is not any real organisation's policy and contains no personal data, links, phone numbers or contact details.",
+  "purpose": "Give the reference application bounded, checkable facts so an administrator can change AI instructions and verify the effect on real responses.",
+  "prompt_key": "business-policy-assistant",
+  "prompt_seed_version": 1,
+  "currency": "EUR",
+  "facts": [
+    { "id": "TE-01", "topic": "Scope", "text": "Scope: the policy applies to employees and contractors travelling on approved business." },
+    { "id": "TE-02", "topic": "Pre-approval", "text": "Pre-approval: every trip needs line-manager approval before booking. International trips also need budget-holder approval." },
+    { "id": "TE-03", "topic": "Booking", "text": "Booking: book flights and hotels through the approved booking tool. A booking made elsewhere is reimbursed only if it was cheaper and was approved in advance." },
+    { "id": "TE-04", "topic": "Flights", "text": "Flights: economy class for flights under 6 hours; premium economy is allowed for flights of 6 hours or longer. Business class always needs director approval." },
+    { "id": "TE-05", "topic": "Hotels", "text": "Hotels: up to 150 per night, or up to 220 per night in a designated high-cost city." },
+    { "id": "TE-06", "topic": "Meals", "text": "Meals: actual cost up to 60 for a full travel day and up to 30 for a partial travel day. Alcohol is never reimbursed." },
+    { "id": "TE-07", "topic": "Client entertainment", "text": "Client entertainment: up to 75 per attendee, with manager approval and a record of the attendees and the business purpose." },
+    { "id": "TE-08", "topic": "Ground transport", "text": "Ground transport: use public transport where practical. Taxis are allowed when public transport is unavailable or unsafe, or between 22:00 and 06:00. Personal car use is paid at 0.30 per km." },
+    { "id": "TE-09", "topic": "Receipts", "text": "Receipts: an itemised receipt is required for any expense of 25 or more. Below 25, a description is enough." },
+    { "id": "TE-10", "topic": "Deadline", "text": "Deadline: submit claims within 30 days of the trip ending. Claims submitted more than 90 days after the trip are rejected unless the finance team grants an exception." },
+    { "id": "TE-11", "topic": "Missing receipts", "text": "Missing receipts: a signed missing-receipt declaration may be used at most twice per calendar year, for up to 100 each time." },
+    { "id": "TE-12", "topic": "Not reimbursed", "text": "Not reimbursed: costs of personal trip extensions, fines and penalties, upgrades for personal comfort, minibar, spa and personal entertainment." },
+    { "id": "TE-13", "topic": "Weekend stay", "text": "Weekend stay: an extra Saturday night is reimbursed if it lowers the total trip cost." },
+    { "id": "TE-14", "topic": "Payment", "text": "Payment: use the corporate card for travel costs if you hold one. Other costs are claimed back through an expense claim. Cash advances are not provided." }
+  ],
+  "terms": [
+    { "term": "Full travel day", "definition": "a calendar day spent entirely away from home on business." },
+    { "term": "Partial travel day", "definition": "the day you leave or the day you return." },
+    { "term": "High-cost city", "definition": "a city on the finance team's high-cost list." },
+    { "term": "Budget holder", "definition": "the person accountable for the budget the trip is charged to." }
+  ],
+  "exceptions_and_conditions": [
+    "TE-03: bookings outside the tool only if cheaper and approved in advance.",
+    "TE-04: business class only with director approval.",
+    "TE-08: taxis only when public transport is unavailable or unsafe, or between 22:00 and 06:00.",
+    "TE-10: claims older than 90 days only with a finance-team exception.",
+    "TE-11: missing-receipt declarations limited to twice a year and 100 each.",
+    "TE-13: Saturday night only if the total trip cost is lower."
+  ],
+  "out_of_scope": [
+    "Leave, payroll, HR or tax questions.",
+    "Booking travel, submitting, approving or checking the status of a claim (the reference application has no integrations).",
+    "Anything about a specific organisation, person or real supplier."
+  ],
+  "demonstration_changes": [
+    {
+      "change_id": "TE-1.1-meals",
+      "kind": "business_requirement",
+      "summary": "Finance raises the meal allowance: full travel day 60 to 70, partial travel day 30 to 35.",
+      "replace": {
+        "from": "[TE-06] Meals: actual cost up to 60 for a full travel day and up to 30 for a partial travel day. Alcohol is never reimbursed.",
+        "to": "[TE-06] Meals: actual cost up to 70 for a full travel day and up to 35 for a partial travel day. Alcohol is never reimbursed."
+      },
+      "also_replace": { "from": "(knowledge set TE 1.0)", "to": "(knowledge set TE 1.1)" },
+      "verify_with": ["DEV-02"],
+      "change_note": "TE 1.1: meal allowance raised to 70 (full day) and 35 (partial day). Demonstration revision for the disposable stack."
+    },
+    {
+      "change_id": "FMT-policy-reference",
+      "kind": "instruction_format",
+      "summary": "Ask the assistant to end each answer with the rules it used.",
+      "append": "- End every answer with a separate line that starts with \"Policy reference:\" followed by the rule numbers you used.",
+      "verify_with": ["DEV-01"],
+      "verify_expect_all": [["Policy reference:"]],
+      "change_note": "Formatting: end each answer with a 'Policy reference:' line. Draft for testing only."
+    }
+  ]
+}
