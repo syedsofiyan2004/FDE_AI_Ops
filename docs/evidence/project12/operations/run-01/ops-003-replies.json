@@ -1,0 +1,27 @@
+{
+  "before": {
+    "ok": true,
+    "status": 200,
+    "traceId": "9f070354e2aab2d9294617a0fa50abe3",
+    "reply": "On a full travel day, you can spend up to 60 euros on meals.",
+    "prompt": "business-policy-assistant v1",
+    "errorCode": ""
+  },
+  "playground": "On a full travel day, you can spend up to 70 euros on meals.",
+  "after": {
+    "ok": true,
+    "status": 200,
+    "traceId": "bc7888c50190b8bdba347157409e2b9c",
+    "reply": "On a full travel day, you can spend up to 70 EUR on meals.",
+    "prompt": "business-policy-assistant v3",
+    "errorCode": ""
+  },
+  "restored": {
+    "ok": true,
+    "status": 200,
+    "traceId": "624d6d6d72e3b079c8366830bdeb76f1",
+    "reply": "On a full travel day, you can spend up to 60 euros on meals.",
+    "prompt": "business-policy-assistant v1",
+    "errorCode": ""
+  }
+}

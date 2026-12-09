@@ -22,7 +22,7 @@ async function signIn(page: Page, [username, password]: [string, string]) {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Prompts", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
 }
 
 async function active(page: Page): Promise<RuntimeVersion> {
@@ -48,7 +48,7 @@ function dateInput(date: Date) {
 }
 
 async function send(page: Page, message: string, outcome: "reply" | "error"): Promise<string> {
-  await page.goto("/");
+  await page.goto("/reference");
   await page.getByLabel("Your question").fill(message);
   await page.getByRole("button", { name: "Send" }).click();
   const reference = page.getByTestId(`${outcome}-trace-id`);
@@ -69,7 +69,7 @@ test("AC-AUD @handover: diagnose a live timeout, restore configuration, and revi
   const employee = await page.context().newPage();
   let faulty: RuntimeVersion | undefined;
   try {
-    await page.getByRole("link", { name: "Configuration", exact: true }).click();
+    await page.getByRole("link", { name: /^Runtime Configuration/ }).click();
     await page.getByRole("button", { name: "Edit settings" }).click();
     const editor = page.getByRole("dialog");
     await editor.getByLabel("Request timeout (seconds)", { exact: true }).fill("1");
@@ -79,10 +79,10 @@ test("AC-AUD @handover: diagnose a live timeout, restore configuration, and revi
     await expect(page.getByRole("status")).toContainText("is now active");
     faulty = await active(page);
 
-    const failureId = await send(employee, "Give a detailed step-by-step guide for troubleshooting VPN sign-in on a fictional work laptop.", "error");
+    const failureId = await send(employee, "Explain every hotel, meal and taxi rule in detail, step by step.", "error");
     const failed = await trace(page, failureId);
     expect(failed.summary).toMatchObject({ outcome: "failed", error_code: "ai_backend_timeout", http_status: 504, configuration_version: faulty.version });
-    await page.getByRole("link", { name: "Traces", exact: true }).click();
+    await page.getByRole("link", { name: /^Observability/ }).click();
     await page.getByLabel("Reference ID").fill(failureId);
     await page.getByRole("button", { name: "Open trace" }).click();
     await expect(page.getByRole("heading", { name: "Failed execution" })).toBeVisible();
@@ -102,7 +102,7 @@ test("AC-AUD @handover: diagnose a live timeout, restore configuration, and revi
     expect(restored.restored_from_version).toBe(original.version);
     expect(restored.settings).toEqual(original.settings);
 
-    const successId = await send(employee, "In one sentence, where can I ask for IT help?", "reply");
+    const successId = await send(employee, "In one sentence, what is the hotel limit per night?", "reply");
     const recovered = await trace(page, successId);
     expect(recovered.summary).toMatchObject({ outcome: "succeeded", http_status: 200, configuration_version: restored.version });
     await page.goto(`/admin/traces/${successId}`);
@@ -121,7 +121,7 @@ test("AC-AUD @handover: diagnose a live timeout, restore configuration, and revi
     try {
       const desk = await context.newPage();
       await signIn(desk, auditUser);
-      await desk.getByRole("link", { name: "Audit history", exact: true }).click();
+      await desk.getByRole("link", { name: /^Change History/ }).click();
       await desk.getByLabel("Actor username").fill(admin[0]);
       await desk.getByLabel("From date").fill(dateInput(started));
       await desk.getByLabel("Through date").fill(dateInput(new Date()));
@@ -134,7 +134,7 @@ test("AC-AUD @handover: diagnose a live timeout, restore configuration, and revi
       const timeout = details.getByRole("row").filter({ hasText: "Request timeout (s)" });
       await expect(timeout.getByRole("cell")).toHaveText(["1", String(original.settings.timeout_seconds)]);
       await expect(details.getByRole("link", { name: "Open request trace" })).toHaveCount(0);
-      await expect(desk.getByRole("link", { name: "Traces", exact: true })).toHaveCount(0);
+      await expect(desk.getByRole("link", { name: /^Observability/ })).toHaveCount(0);
       expect((await desk.request.get(`/api/v1/admin/traces/${successId}`)).status()).toBe(403);
       await desk.screenshot({ path: `${OUT}/ac-aud-restore-details.png`, fullPage: true });
       const restoredConfig = details.getByRole("link", { name: "Open configuration history" });
@@ -161,7 +161,7 @@ test("AC-AUD @handover: diagnose a live timeout, restore configuration, and revi
     const mutation = await trace(page, event.trace_id);
     expect(mutation.summary).toMatchObject({ outcome: "succeeded", http_status: 201 });
     expect(mutation.execution).toBeNull();
-    await page.getByRole("link", { name: "Audit history", exact: true }).click();
+    await page.getByRole("link", { name: /^Change History/ }).click();
     await page.getByRole("row").filter({ hasText: `Runtime configuration · v${restored.version}` })
       .getByRole("button", { name: "View details" }).click();
     await page.getByRole("link", { name: "Open request trace" }).click();

@@ -35,7 +35,7 @@ interface Answer { ok: boolean; status: number; traceId: string; reply: string; 
 const env = JSON.parse(await readFile(process.env.DEMO_ENV ?? "", "utf8")) as Record<string, string>;
 const base = env.REGRESSION_WEB_URL ?? "";
 if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw new Error("DEMO_ENV must name a loopback web URL.");
-const output = process.argv[2];
+const output = process.argv[2] ?? "";
 if (!output || existsSync(output)) throw new Error("Pass a new output directory.");
 const screens = path.join(output, "screens");
 await mkdir(screens, { recursive: true });
@@ -70,7 +70,10 @@ async function shot(page: Page, name: string): Promise<string> {
   return path.relative(path.resolve(output, "..", "..", "..", ".."), path.resolve(file)).split(path.sep).join("/");
 }
 
+const only = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null;
+
 async function scenario(id: string, role: string, run: (row: Row) => Promise<void>): Promise<void> {
+  if (only && !only.has(id)) return;
   interactions = 0;
   const started = new Date();
   const row: Row = {
@@ -158,13 +161,15 @@ const adminContext = await browser.newContext({ baseURL: base, viewport: { width
 const analystContext = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 900 } });
 const baseline = { prompt: await active(), runtime: (await runtime()).find(({ is_active }) => is_active) };
 if (!baseline.prompt || !baseline.runtime) throw new Error("The stack has no active prompt or configuration.");
-let page = await signIn(adminContext, "ADMIN");
+const page = await signIn(adminContext, "ADMIN");
 let draftFormat = 0;
 let reference = { traceId: "", promptVersionId: "", configVersion: 0 };
 
 await scenario("OPS-017", "Administrator", async (row) => {
   interactions = 0;
   await act(() => page.goto("/admin"));
+  await page.getByRole("heading", { name: "Overview", level: 1 }).waitFor();
+  await page.getByRole("list", { name: "Common tasks" }).waitFor();
   const nav = page.getByRole("navigation", { name: "Workspace sections" });
   const names = ["Prompt Management", "Playground", "Runtime Configuration", "Observability", "Reference Application", "Change History", "Access Management"];
   for (const name of names) row.checks[`nav: ${name}`] = await nav.getByRole("link", { name: new RegExp(`^${name}`) }).isVisible();
@@ -192,7 +197,9 @@ await scenario("OPS-001", "Prompt manager (administrator account)", async (row) 
   draftFormat = draft?.version ?? 0;
   row.checks["draft created"] = Boolean(draft);
   row.checks["active unchanged"] = now?.id === baseline.prompt?.id;
-  row.checks["one added line"] = (await page.getByText("Lines only in the first version: 0. Lines only in the second version: 1.").count()) === 1;
+  // The seeded v1 ends with a newline and API-saved versions are trimmed, so one blank line is reported as removed.
+  row.checks["one added line"] = (await page.getByText(/Lines only in the second version: 1\./).count()) === 1;
+  row.checks["added line is the instruction"] = (await page.getByLabel("Prompt text, right column").locator("li.bg-warning-soft").filter({ hasText: "Policy reference:" }).count()) === 1;
   row.audit_event_ids = (await json<AuditEvent[]>(admin.api, "/api/v1/admin/audit-events?limit=20&action=prompt.version_created")).slice(0, 1).map(({ id }) => id);
   row.revision_ids = [`active v${now?.version}:${now?.id}`, `draft v${draft?.version}:${draft?.id}`];
   row.observed_result = `Draft v${draft?.version} saved from v1 through the UI; comparison shows exactly one added line; active stayed v${now?.version}.`;

@@ -13,7 +13,7 @@ test("AC-TRC @jaeger-unavailable: the explorer says trace data is unavailable in
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("link", { name: "Traces" }).click();
+  await page.getByRole("link", { name: /^Observability/ }).click();
 
   await expect(page.getByRole("alert")).toContainText(UNAVAILABLE);
   await expect(page.getByRole("alert")).toContainText(/Reference ID [0-9a-f]{32}/);

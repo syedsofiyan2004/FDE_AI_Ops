@@ -7,7 +7,7 @@ import type { PlaygroundResult, RuntimeVersion, Version } from "../src/features/
 const OUT = process.env.E2E_SCREENSHOT_DIR ?? "test-results";
 const JAEGER = process.env.REGRESSION_JAEGER_URL;
 const CONFIG = "/api/v1/admin/runtime-config";
-const KEY = "employee-it-support";
+const KEY = "business-policy-assistant";
 const PROMPTS = `/api/v1/admin/prompts/${KEY}/versions`;
 const MARKER = "playground-browser-marker-06da";
 
@@ -75,7 +75,7 @@ test("AC-CFG and AC-PLY: save and restore live settings, and run a draft without
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("link", { name: "Configuration" }).click();
+  await page.getByRole("link", { name: /^Runtime Configuration/ }).click();
   const original = await current(page);
   const active = (await versions(page)).find(({ status }) => status === "active");
   if (!active) throw new Error("Missing active employee prompt.");
@@ -112,7 +112,7 @@ test("AC-CFG and AC-PLY: save and restore live settings, and run a draft without
       prompt: active.version, configuration: updated, source: "employee_assistant",
     });
 
-    await page.getByRole("link", { name: "Prompts" }).click();
+    await page.getByRole("link", { name: /^Prompt Management/ }).click();
     await page.locator(`a[href="/admin/prompts/${KEY}"]`).click();
     await page.getByRole("button", { name: "New blank draft" }).click();
     await page.getByLabel("Business instructions").fill("Synthetic draft: offer one short workplace IT tip.");
@@ -122,7 +122,7 @@ test("AC-CFG and AC-PLY: save and restore live settings, and run a draft without
     const draft = promptsBefore[0];
     if (!draft) throw new Error("Missing browser test draft.");
     expect(draft.status).toBe("draft");
-    await page.getByRole("link", { name: "Playground" }).click();
+    await page.getByRole("link", { name: /^Playground/ }).click();
     await page.getByLabel("Prompt", { exact: true }).selectOption(KEY);
     await page.getByLabel("Prompt version").selectOption(String(draft.version));
     await expect(page.getByRole("button", { name: "Run test" })).toBeDisabled();
@@ -145,7 +145,7 @@ test("AC-CFG and AC-PLY: save and restore live settings, and run a draft without
     expect(await versions(page)).toEqual(promptsBefore);
     expect(await current(page)).toEqual(updated);
 
-    await page.getByRole("link", { name: "Configuration" }).click();
+    await page.getByRole("link", { name: /^Runtime Configuration/ }).click();
     await page.getByRole("button", { name: `Version ${original.version}`, exact: true }).click();
     await page.getByRole("button", { name: "Restore settings" }).click();
     const restore = page.getByRole("dialog");

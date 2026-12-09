@@ -6,7 +6,7 @@
   "environment": "Run only on a verified disposable stack (scripts.demo_environment or the guarded verifier). Never on the retained aiops_hub or aiops_hub_test databases.",
   "reference_application": "Policy Assistant (prompt key business-policy-assistant, knowledge set docs/reference-application/knowledge-set.json).",
   "tiers": {
-    "priority_demonstration": "Executed live for the demonstration readiness gate; results in docs/evidence/project12/OPERATIONS_RESULTS.csv.",
+    "priority_demonstration": "Executed live for the demonstration readiness gate; results in docs/evidence/project12/operations/ (run-01 and run-02) and docs/evidence/project12/REPORT.md. OPS-047 results are in docs/evidence/project12/reference-validation/.",
     "extended_regression": "Regression coverage. Covered by automated tests where noted in automated_coverage; otherwise not yet executed."
   },
   "fields": {

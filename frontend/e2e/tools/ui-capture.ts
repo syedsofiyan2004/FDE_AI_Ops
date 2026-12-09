@@ -22,7 +22,7 @@ interface Fixtures {
   traces: { success: string; playground: string; failed: string; recovered: string };
 }
 
-const KEY = "employee-it-support";
+const KEY = "business-policy-assistant";
 const heights: Record<string, number> = { "1440": 900, "1280": 800, "1024": 768, "768": 1024, "390": 844 };
 
 function required(name: string): string {
@@ -103,14 +103,14 @@ async function main(): Promise<void> {
 
     const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { name }).first().waitFor({ timeout: 30_000 });
 
-    await shot("01-assistant-welcome", "ANON", "/", async (page) => { await heading(page, /How can we help/i); });
+    await shot("01-assistant-welcome", "ANON", "/", async (page) => { await heading(page, /Ask about the travel and expense policy/i); });
     await shot("02-assistant-reply", "ANON", "/", async (page) => {
-      await page.getByLabel("Your question").fill("How do I reset my password?");
+      await page.getByLabel("Your question").fill("What is the hotel limit per night?");
       await page.getByRole("button", { name: "Send" }).click();
       await page.getByTestId("reply-trace-id").waitFor({ timeout: 240_000 });
     });
     await shot("03-admin-sign-in", "ANON", "/admin", async (page) => { await heading(page, "Sign in"); });
-    await shot("04-prompts-list", "ADMIN", "/admin/prompts", async (page) => { await heading(page, "Prompts"); await page.getByRole("table").waitFor(); });
+    await shot("04-prompts-list", "ADMIN", "/admin/prompts", async (page) => { await heading(page, "Prompt Management"); await page.getByRole("table").waitFor(); });
     await shot("05-prompt-active", "ADMIN", `/admin/prompts/${KEY}`, async (page) => {
       await page.getByRole("button", { name: /^Version 1/ }).waitFor();
     });
@@ -126,11 +126,11 @@ async function main(): Promise<void> {
       await heading(page, "Playground");
       await page.getByLabel("Prompt", { exact: true }).selectOption(KEY);
       await page.getByLabel("Prompt version").selectOption(String(fixtures.draftPrompt));
-      await page.getByLabel("Test message").fill("My work laptop will not charge.");
+      await page.getByLabel("Test message").fill("What is the hotel limit per night?");
       await page.getByRole("button", { name: "Run test" }).click();
       await page.getByRole("heading", { name: "Model reply" }).waitFor({ timeout: 240_000 });
     });
-    await shot("10-configuration-active", "ADMIN", "/admin/configuration", async (page) => { await heading(page, "Configuration"); await page.getByRole("button", { name: /^Version 1/ }).waitFor(); });
+    await shot("10-configuration-active", "ADMIN", "/admin/configuration", async (page) => { await heading(page, "Runtime Configuration"); await page.getByRole("button", { name: /^Version 1/ }).waitFor(); });
     await shot("11-configuration-historical-faulty", "ADMIN", `/admin/configuration?version=${fixtures.faultyConfiguration}`, async (page) => {
       await page.getByRole("button", { name: `Version ${fixtures.faultyConfiguration}`, exact: true }).waitFor();
     });
@@ -142,7 +142,7 @@ async function main(): Promise<void> {
       await page.getByRole("button", { name: "Edit settings" }).click();
       await page.getByRole("dialog").getByLabel("Local model").waitFor();
     }, false);
-    await shot("14-traces-default", "ANALYST", "/admin/traces", async (page) => { await heading(page, "Traces"); });
+    await shot("14-traces-default", "ANALYST", "/admin/traces", async (page) => { await heading(page, "Observability"); });
     await shot("15-traces-failed-filter", "ANALYST", "/admin/traces?range=24h&outcome=failed", async (page) => {
       await page.getByRole("table").waitFor({ timeout: 30_000 });
     });
@@ -153,15 +153,15 @@ async function main(): Promise<void> {
     await shot("17-trace-success", "ANALYST", `/admin/traces/${fixtures.traces.recovered}`, async (page) => {
       await heading(page, "Successful execution");
     });
-    await shot("18-audit-list", "AUDITOR", "/admin/audit", async (page) => { await heading(page, "Audit history"); await page.getByRole("table").waitFor(); });
+    await shot("18-audit-list", "AUDITOR", "/admin/audit", async (page) => { await heading(page, "Change History"); await page.getByRole("table").waitFor(); });
     await shot("19-audit-restore-details", "AUDITOR", "/admin/audit", async (page) => {
       await page.getByLabel("Action", { exact: true }).selectOption("config.restored");
       await page.getByRole("button", { name: "Apply filters" }).click();
       await page.getByRole("button", { name: "View details" }).first().click();
       await page.getByRole("region", { name: "Event details" }).waitFor();
     });
-    await shot("20-user-access", "ADMIN", "/admin/users", async (page) => { await heading(page, "User access"); await page.getByRole("table").waitFor(); });
-    await shot("21-role-manager-landing", "MANAGER", "/admin", async (page) => { await heading(page, "Prompts"); }, false);
+    await shot("20-user-access", "ADMIN", "/admin/users", async (page) => { await heading(page, "Access Management"); await page.getByRole("table").waitFor(); });
+    await shot("21-role-manager-landing", "MANAGER", "/admin", async (page) => { await heading(page, "Overview"); }, false);
     await shot("22-role-analyst-landing", "ANALYST", "/admin", async (page) => { await heading(page, /./); }, false);
     await shot("23-role-auditor-landing", "AUDITOR", "/admin", async (page) => { await heading(page, /./); }, false);
     await shot("24-role-noaccess-landing", "NOACCESS", "/admin", async (page) => { await heading(page, /./); }, false);
@@ -180,7 +180,7 @@ async function main(): Promise<void> {
       const faulty = (await saved.json()) as RuntimeVersion;
       try {
         await shot("25-assistant-error", "ANON", "/", async (page) => {
-          await page.getByLabel("Your question").fill("Give a detailed step-by-step guide for troubleshooting VPN sign-in on a fictional work laptop.");
+          await page.getByLabel("Your question").fill("Explain every hotel, meal and taxi rule in detail, step by step.");
           await page.getByRole("button", { name: "Send" }).click();
           await page.getByTestId("error-trace-id").waitFor({ timeout: 120_000 });
         });

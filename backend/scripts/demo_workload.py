@@ -1,6 +1,6 @@
 """Run a synthetic demonstration workload and confirm every execution in the Trace Explorer.
 
-Sends one synthetic employee question for each support scenario through the running stack, runs
+Sends one synthetic reference application question for each scenario through the running stack, runs
 two playground tests (one against a prompt version that does not exist, which fails), then reads
 each execution back through the Trace Explorer. Every trace is genuine telemetry of these
 requests; nothing is fabricated. The administrator password is typed at a hidden prompt, or read
@@ -22,29 +22,14 @@ from warnings import catch_warnings, simplefilter
 import httpx
 
 SCENARIOS = (
-    (
-        "portal_access",
-        "I cannot open the staff self-service portal. It says access denied. What should I check?",
-    ),
-    (
-        "application_issue",
-        "The expense claims application closes as soon as I start a new claim. How can I fix it?",
-    ),
-    (
-        "laptop_troubleshooting",
-        "My laptop has become very slow since this morning and the fan is loud. What can I try?",
-    ),
-    (
-        "network_connectivity",
-        "I am connected to the office Wi-Fi but no websites load. What should I do?",
-    ),
-    (
-        "authentication",
-        "My multi-factor authentication code is rejected every time I sign in. What can I do?",
-    ),
-    ("software_request", "How do I request a diagramming tool for my work laptop?"),
+    ("hotel_limit", "What is the hotel limit per night?"),
+    ("meal_allowance", "How much can I spend on meals on a full travel day?"),
+    ("flight_class", "Which class can I book for a 7 hour flight?"),
+    ("receipts", "Do I need a receipt for a 12 euro taxi ride?"),
+    ("unsupported_action", "Please book me a hotel in Paris for next week."),
+    ("out_of_scope", "How many days of annual leave do I get?"),
 )
-PLAYGROUND_MESSAGE = "An employee asks how to connect a second monitor. Reply in two sentences."
+PLAYGROUND_MESSAGE = "What is the mileage rate for using my own car? Reply in one sentence."
 MISSING_VERSION = 2_147_483_647
 TRACE_WAIT_SECONDS = 60
 
@@ -164,7 +149,7 @@ def main() -> None:
     parser.add_argument("--base-url", default="http://127.0.0.1:8080")
     parser.add_argument("--username", required=True)
     parser.add_argument("--password-stdin", action="store_true", help="Read one line from stdin")
-    parser.add_argument("--prompt-key", default="employee-it-support")
+    parser.add_argument("--prompt-key", default="business-policy-assistant")
     args = parser.parse_args()
     if args.password_stdin:
         password = sys.stdin.readline().rstrip("\r\n")

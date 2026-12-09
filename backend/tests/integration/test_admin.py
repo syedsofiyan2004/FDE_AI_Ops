@@ -355,7 +355,9 @@ async def test_concurrent_publishes_preserve_single_active_version_and_audit(
         assert len(published) == 1
         assert None not in trace_ids
         assert len(trace_ids) == 1
-        answer = await client.post(MESSAGES_URL, json={"message": "Where can I get IT help?"})
+        answer = await client.post(
+            MESSAGES_URL, json={"message": "What is the hotel limit per night?"}
+        )
         assert answer.status_code == 200
         assert answer.json()["prompt"]["version"] == active[0]
         stale = await client.post(
@@ -598,7 +600,9 @@ async def test_runtime_changes_are_live_validated_restorable_and_audited(
         updated = updated_response.json()
         assert updated["version"] == 2
         assert updated["settings"] == values
-        assistant = await client.post(MESSAGES_URL, json={"message": "Where can I get IT help?"})
+        assistant = await client.post(
+            MESSAGES_URL, json={"message": "What is the hotel limit per night?"}
+        )
         assert assistant.status_code == 200
         reply = assistant.json()
         spans = api.spans(reply["trace_id"])
@@ -733,7 +737,9 @@ async def test_playground_draft_execution_has_no_persisted_effect(
         assert all(value not in span_text(spans) for value in (marker, draft_text, result["reply"]))
         assert (await client.get(VERSIONS)).json() == prompts_before
         assert (await client.get(f"{CONFIG}/versions")).json() == configs_before
-        assistant = await client.post(MESSAGES_URL, json={"message": "Where can I get IT help?"})
+        assistant = await client.post(
+            MESSAGES_URL, json={"message": "What is the hotel limit per night?"}
+        )
         assert assistant.status_code == 200
         assert assistant.json()["prompt"]["version"] == 1
         assert (await _login(client, admin)).status_code == 200

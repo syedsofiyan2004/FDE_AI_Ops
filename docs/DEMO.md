@@ -1,5 +1,7 @@
 # Demonstration: diagnose a timeout and verify recovery
 
+> **Note (ADR-029, 10 December 2026).** Section names changed: Prompts is now Prompt Management, Configuration is Runtime Configuration, Traces is Observability, Audit history is Change History, User access is Access Management, and the employee assistant is the reference application at `/reference`. Routes and behaviour are unchanged.
+
 Run this in a dedicated local test installation with synthetic data. Use one Administrator
 and one Auditor. The Administrator performs the recovery; the Auditor independently reviews
 the recorded change. Do not induce a timeout on the customer’s working installation.
