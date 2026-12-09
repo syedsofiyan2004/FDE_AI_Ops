@@ -45,14 +45,14 @@ it("shows an administrator every section, grouped, with the role visible and the
   render(<AdminWorkspace />);
 
   expect(await screen.findByRole("heading", { name: "Prompts" })).toBeVisible();
-  await waitFor(() => expect(document.title).toBe("Prompts · AI Operations Hub"));
+  await waitFor(() => expect(document.title).toBe("Prompts · ResolveIT Admin Centre"));
   expect(linkNames()).toEqual(["Prompts", "Playground", "Configuration", "Traces", "Audit history", "User access"]);
   for (const group of ["Manage", "Investigate", "Govern"]) expect(navigation().getByText(group)).toBeVisible();
   expect(navigation().getByRole("link", { name: "Prompts" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByText("Administrator")).toBeVisible();
   expect(screen.getByText("Synthetic User")).toBeVisible();
   expect(screen.getByRole("button", { name: "Sign out" })).toBeVisible();
-  expect(screen.getByRole("link", { name: /Employee assistant/ })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("link", { name: /ResolveIT Assistant/ })).toHaveAttribute("href", "/");
 });
 
 it.each([

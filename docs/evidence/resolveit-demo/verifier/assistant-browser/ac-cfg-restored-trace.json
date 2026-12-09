@@ -1,0 +1,626 @@
+{
+  "result": {
+    "resourceSpans": [
+      {
+        "resource": {
+          "attributes": [
+            {
+              "key": "deployment.environment.name",
+              "value": {
+                "stringValue": "local"
+              }
+            },
+            {
+              "key": "service.instance.id",
+              "value": {
+                "stringValue": "f1e59ed3-9547-4b44-9af7-5c58618d00d6"
+              }
+            },
+            {
+              "key": "service.name",
+              "value": {
+                "stringValue": "aiops-hub-api"
+              }
+            },
+            {
+              "key": "service.version",
+              "value": {
+                "stringValue": "0.1.0"
+              }
+            },
+            {
+              "key": "telemetry.sdk.language",
+              "value": {
+                "stringValue": "python"
+              }
+            },
+            {
+              "key": "telemetry.sdk.name",
+              "value": {
+                "stringValue": "opentelemetry"
+              }
+            },
+            {
+              "key": "telemetry.sdk.version",
+              "value": {
+                "stringValue": "1.46.1"
+              }
+            }
+          ]
+        },
+        "scopeSpans": [
+          {
+            "scope": {
+              "name": "aiops_hub.http"
+            },
+            "spans": [
+              {
+                "traceId": "d3f719d1e1518aed6b92c89c0fddc3df",
+                "spanId": "fc0c4d52116152de",
+                "name": "POST /api/v1/assistant/messages",
+                "kind": 2,
+                "startTimeUnixNano": "1796840113258083550",
+                "endTimeUnixNano": "1796840114782228449",
+                "attributes": [
+                  {
+                    "key": "http.request.method",
+                    "value": {
+                      "stringValue": "POST"
+                    }
+                  },
+                  {
+                    "key": "http.route",
+                    "value": {
+                      "stringValue": "/api/v1/assistant/messages"
+                    }
+                  },
+                  {
+                    "key": "http.status_code",
+                    "value": {
+                      "intValue": "200"
+                    }
+                  }
+                ],
+                "status": {}
+              }
+            ]
+          },
+          {
+            "scope": {
+              "name": "aiops_hub.ai_engine"
+            },
+            "spans": [
+              {
+                "traceId": "d3f719d1e1518aed6b92c89c0fddc3df",
+                "spanId": "1ec51def8feb8342",
+                "parentSpanId": "fc0c4d52116152de",
+                "name": "ai_engine.execute",
+                "kind": 1,
+                "startTimeUnixNano": "1796840113258814237",
+                "endTimeUnixNano": "1796840114781800576",
+                "attributes": [
+                  {
+                    "key": "aiops.channel",
+                    "value": {
+                      "stringValue": "employee_assistant"
+                    }
+                  },
+                  {
+                    "key": "aiops.config.keep_alive",
+                    "value": {
+                      "stringValue": "10m"
+                    }
+                  },
+                  {
+                    "key": "aiops.config.timeout_seconds",
+                    "value": {
+                      "doubleValue": 120
+                    }
+                  },
+                  {
+                    "key": "aiops.config.version",
+                    "value": {
+                      "intValue": "5"
+                    }
+                  },
+                  {
+                    "key": "aiops.config.version_id",
+                    "value": {
+                      "stringValue": "b5e6e355-1e7a-49ff-9038-23066c29b1a9"
+                    }
+                  },
+                  {
+                    "key": "aiops.prompt.key",
+                    "value": {
+                      "stringValue": "employee-it-support"
+                    }
+                  },
+                  {
+                    "key": "aiops.prompt.version",
+                    "value": {
+                      "intValue": "1"
+                    }
+                  },
+                  {
+                    "key": "aiops.prompt.version_id",
+                    "value": {
+                      "stringValue": "2b22f4fd-46c6-45c9-b19f-995770988265"
+                    }
+                  },
+                  {
+                    "key": "aiops.request.history_messages",
+                    "value": {
+                      "intValue": "0"
+                    }
+                  },
+                  {
+                    "key": "gen_ai.request.max_tokens",
+                    "value": {
+                      "intValue": "512"
+                    }
+                  },
+                  {
+                    "key": "gen_ai.request.model",
+                    "value": {
+                      "stringValue": "qwen2.5:1.5b"
+                    }
+                  },
+                  {
+                    "key": "gen_ai.request.temperature",
+                    "value": {
+                      "doubleValue": 0.2
+                    }
+                  }
+                ],
+                "status": {}
+              },
+              {
+                "traceId": "d3f719d1e1518aed6b92c89c0fddc3df",
+                "spanId": "44aba9e09441655e",
+                "parentSpanId": "1ec51def8feb8342",
+                "name": "chat qwen2.5:1.5b",
+                "kind": 3,
+                "startTimeUnixNano": "1796840113265528786",
+                "endTimeUnixNano": "1796840114781745991",
+                "attributes": [
+                  {
+                    "key": "aiops.channel",
+                    "value": {
+                      "stringValue": "employee_assistant"
+                    }
+                  },
+                  {
+                    "key": "aiops.config.keep_alive",
+                    "value": {
+                      "stringValue": "10m"
+                    }
+                  },
+                  {
+                    "key": "aiops.config.timeout_seconds",
+                    "value": {
+                      "doubleValue": 120
+                    }
+                  },
+                  {
+                    "key": "aiops.config.version",
+                    "value": {
+                      "intValue": "5"
+                    }
+                  },
+                  {
+                    "key": "aiops.config.version_id",
+                    "value": {
+                      "stringValue": "b5e6e355-1e7a-49ff-9038-23066c29b1a9"
+                    }
+                  },
+                  {
+                    "key": "aiops.prompt.key",
+                    "value": {
+                      "stringValue": "employee-it-support"
+                    }
+                  },
+                  {
+                    "key": "aiops.prompt.version",
+                    "value": {
+                      "intValue": "1"
+                    }
+                  },
+                  {
+                    "key": "aiops.prompt.version_id",
+                    "value": {
+                      "stringValue": "2b22f4fd-46c6-45c9-b19f-995770988265"
+                    }
+                  },
+                  {
+                    "key": "gen_ai.operation.name",
+                    "value": {
+                      "stringValue": "chat"
+                    }
+                  },
+                  {
+                    "key": "gen_ai.provider.name",
+                    "value": {
+                      "stringValue": "ollama"
+                    }
+                  },
+                  {
+                    "key": "gen_ai.request.max_tokens",
+                    "value": {
+                      "intValue": "512"
+                    }
+                  },
+                  {
+                    "key": "gen_ai.request.model",
+                    "value": {
+                      "stringValue": "qwen2.5:1.5b"
+                    }
+                  },
+                  {
+                    "key": "gen_ai.request.temperature",
+                    "value": {
+                      "doubleValue": 0.2
+                    }
+                  },
+                  {
+                    "key": "gen_ai.response.finish_reasons",
+                    "value": {
+                      "stringValue": "[\"stop\"]"
+                    }
+                  },
+                  {
+                    "key": "gen_ai.response.model",
+                    "value": {
+                      "stringValue": "qwen2.5:1.5b"
+                    }
+                  },
+                  {
+                    "key": "gen_ai.usage.input_tokens",
+                    "value": {
+                      "intValue": "456"
+                    }
+                  },
+                  {
+                    "key": "gen_ai.usage.output_tokens",
+                    "value": {
+                      "intValue": "25"
+                    }
+                  },
+                  {
+                    "key": "ollama.eval_duration_ms",
+                    "value": {
+                      "doubleValue": 1291.562
+                    }
+                  },
+                  {
+                    "key": "ollama.load_duration_ms",
+                    "value": {
+                      "doubleValue": 10.739
+                    }
+                  },
+                  {
+                    "key": "ollama.prompt_eval_duration_ms",
+                    "value": {
+                      "doubleValue": 159.49
+                    }
+                  },
+                  {
+                    "key": "ollama.total_duration_ms",
+                    "value": {
+                      "doubleValue": 1473.573
+                    }
+                  },
+                  {
+                    "key": "server.address",
+                    "value": {
+                      "stringValue": "host.docker.internal"
+                    }
+                  },
+                  {
+                    "key": "server.port",
+                    "value": {
+                      "intValue": "11434"
+                    }
+                  }
+                ],
+                "status": {}
+              }
+            ]
+          },
+          {
+            "scope": {
+              "name": "aiops_hub.prompts"
+            },
+            "spans": [
+              {
+                "traceId": "d3f719d1e1518aed6b92c89c0fddc3df",
+                "spanId": "c1771905e92b3c4b",
+                "parentSpanId": "1ec51def8feb8342",
+                "name": "prompt.resolve_active",
+                "kind": 1,
+                "startTimeUnixNano": "1796840113258856055",
+                "endTimeUnixNano": "1796840113262920153",
+                "attributes": [
+                  {
+                    "key": "aiops.prompt.key",
+                    "value": {
+                      "stringValue": "employee-it-support"
+                    }
+                  },
+                  {
+                    "key": "aiops.prompt.version",
+                    "value": {
+                      "intValue": "1"
+                    }
+                  },
+                  {
+                    "key": "aiops.prompt.version_id",
+                    "value": {
+                      "stringValue": "2b22f4fd-46c6-45c9-b19f-995770988265"
+                    }
+                  }
+                ],
+                "status": {}
+              }
+            ]
+          },
+          {
+            "scope": {
+              "name": "opentelemetry.instrumentation.sqlalchemy",
+              "version": "0.67b1"
+            },
+            "spans": [
+              {
+                "traceId": "d3f719d1e1518aed6b92c89c0fddc3df",
+                "spanId": "7440ec949d31aa0e",
+                "parentSpanId": "c1771905e92b3c4b",
+                "name": "connect",
+                "kind": 3,
+                "startTimeUnixNano": "1796840113259337222",
+                "endTimeUnixNano": "1796840113260193028",
+                "attributes": [
+                  {
+                    "key": "db.name",
+                    "value": {
+                      "stringValue": "aiops_run_9089e5a586b345148e937ce8"
+                    }
+                  },
+                  {
+                    "key": "db.system",
+                    "value": {
+                      "stringValue": "postgresql"
+                    }
+                  },
+                  {
+                    "key": "db.user",
+                    "value": {
+                      "stringValue": "aiops_runtime"
+                    }
+                  },
+                  {
+                    "key": "net.peer.name",
+                    "value": {
+                      "stringValue": "postgres"
+                    }
+                  },
+                  {
+                    "key": "net.peer.port",
+                    "value": {
+                      "intValue": "5432"
+                    }
+                  }
+                ],
+                "status": {}
+              },
+              {
+                "traceId": "d3f719d1e1518aed6b92c89c0fddc3df",
+                "spanId": "61cdb0a7233a0a25",
+                "parentSpanId": "c1771905e92b3c4b",
+                "name": "SELECT",
+                "kind": 3,
+                "startTimeUnixNano": "1796840113260667412",
+                "endTimeUnixNano": "1796840113261800334",
+                "attributes": [
+                  {
+                    "key": "db.name",
+                    "value": {
+                      "stringValue": "aiops_run_9089e5a586b345148e937ce8"
+                    }
+                  },
+                  {
+                    "key": "db.operation",
+                    "value": {
+                      "stringValue": "SELECT"
+                    }
+                  },
+                  {
+                    "key": "db.system",
+                    "value": {
+                      "stringValue": "postgresql"
+                    }
+                  },
+                  {
+                    "key": "db.user",
+                    "value": {
+                      "stringValue": "aiops_runtime"
+                    }
+                  },
+                  {
+                    "key": "net.peer.name",
+                    "value": {
+                      "stringValue": "postgres"
+                    }
+                  },
+                  {
+                    "key": "net.peer.port",
+                    "value": {
+                      "intValue": "5432"
+                    }
+                  }
+                ],
+                "status": {}
+              },
+              {
+                "traceId": "d3f719d1e1518aed6b92c89c0fddc3df",
+                "spanId": "fd29cd95cf592af5",
+                "parentSpanId": "1ec51def8feb8342",
+                "name": "connect",
+                "kind": 3,
+                "startTimeUnixNano": "1796840113263347227",
+                "endTimeUnixNano": "1796840113264071397",
+                "attributes": [
+                  {
+                    "key": "db.name",
+                    "value": {
+                      "stringValue": "aiops_run_9089e5a586b345148e937ce8"
+                    }
+                  },
+                  {
+                    "key": "db.system",
+                    "value": {
+                      "stringValue": "postgresql"
+                    }
+                  },
+                  {
+                    "key": "db.user",
+                    "value": {
+                      "stringValue": "aiops_runtime"
+                    }
+                  },
+                  {
+                    "key": "net.peer.name",
+                    "value": {
+                      "stringValue": "postgres"
+                    }
+                  },
+                  {
+                    "key": "net.peer.port",
+                    "value": {
+                      "intValue": "5432"
+                    }
+                  }
+                ],
+                "status": {}
+              },
+              {
+                "traceId": "d3f719d1e1518aed6b92c89c0fddc3df",
+                "spanId": "35958ec24cac7abe",
+                "parentSpanId": "1ec51def8feb8342",
+                "name": "SELECT",
+                "kind": 3,
+                "startTimeUnixNano": "1796840113264355798",
+                "endTimeUnixNano": "1796840113264893844",
+                "attributes": [
+                  {
+                    "key": "db.name",
+                    "value": {
+                      "stringValue": "aiops_run_9089e5a586b345148e937ce8"
+                    }
+                  },
+                  {
+                    "key": "db.operation",
+                    "value": {
+                      "stringValue": "SELECT"
+                    }
+                  },
+                  {
+                    "key": "db.system",
+                    "value": {
+                      "stringValue": "postgresql"
+                    }
+                  },
+                  {
+                    "key": "db.user",
+                    "value": {
+                      "stringValue": "aiops_runtime"
+                    }
+                  },
+                  {
+                    "key": "net.peer.name",
+                    "value": {
+                      "stringValue": "postgres"
+                    }
+                  },
+                  {
+                    "key": "net.peer.port",
+                    "value": {
+                      "intValue": "5432"
+                    }
+                  }
+                ],
+                "status": {}
+              }
+            ]
+          },
+          {
+            "scope": {
+              "name": "opentelemetry.instrumentation.httpx",
+              "version": "0.67b1"
+            },
+            "spans": [
+              {
+                "traceId": "d3f719d1e1518aed6b92c89c0fddc3df",
+                "spanId": "b6a70d6b3406d4ec",
+                "parentSpanId": "44aba9e09441655e",
+                "name": "GET",
+                "kind": 3,
+                "startTimeUnixNano": "1796840113265847191",
+                "endTimeUnixNano": "1796840113303048794",
+                "attributes": [
+                  {
+                    "key": "http.method",
+                    "value": {
+                      "stringValue": "GET"
+                    }
+                  },
+                  {
+                    "key": "http.status_code",
+                    "value": {
+                      "intValue": "200"
+                    }
+                  },
+                  {
+                    "key": "http.url",
+                    "value": {
+                      "stringValue": "http://host.docker.internal:11434/api/tags"
+                    }
+                  }
+                ],
+                "status": {}
+              },
+              {
+                "traceId": "d3f719d1e1518aed6b92c89c0fddc3df",
+                "spanId": "ad19378c6e5fa941",
+                "parentSpanId": "44aba9e09441655e",
+                "name": "POST",
+                "kind": 3,
+                "startTimeUnixNano": "1796840113304382718",
+                "endTimeUnixNano": "1796840114780774066",
+                "attributes": [
+                  {
+                    "key": "http.method",
+                    "value": {
+                      "stringValue": "POST"
+                    }
+                  },
+                  {
+                    "key": "http.status_code",
+                    "value": {
+                      "intValue": "200"
+                    }
+                  },
+                  {
+                    "key": "http.url",
+                    "value": {
+                      "stringValue": "http://host.docker.internal:11434/api/chat"
+                    }
+                  }
+                ],
+                "status": {}
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -18,6 +18,11 @@ audit history. Start with the [customer runbook](docs/RUNBOOK.md) and try the
 A customer-facing UI/UX refinement (9 December 2026) reworked the employee assistant and every
 admin screen without changing any API; see ADR-026 and its
 [evidence and report](docs/evidence/ui-refresh/REPORT.md). It awaits the UI/UX completion gate.
+For the FDE demonstration the product is shown as **ResolveIT** (ResolveIT Assistant and
+ResolveIT Admin Centre), with deterministic guided help beside the AI assistant (ADR-028).
+Rehearse it with the [demonstration runbook](docs/FDE_DEMO_RUNBOOK.md); the
+[readiness report](docs/evidence/resolveit-demo/REPORT.md) lists its limits. It awaits the
+demonstration readiness gate.
 The latest evidence is in the [Phase 5 delivery report](docs/evidence/phase5/REPORT.md);
 previous results are in the [Phase 4](docs/evidence/phase4/REPORT.md),
 [Phase 1](docs/evidence/phase1/REPORT.md), [Phase 2](docs/evidence/phase2/REPORT.md) and

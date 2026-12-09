@@ -1,0 +1,23 @@
+$ npm run test
+# cwd: frontend
+# started (UTC): 2026-12-09T18:09:08+00:00
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aiops-hub-web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 D:/Admin_Centre/frontend
+
+
+ Test Files  17 passed (17)
+      Tests  169 passed (169)
+   Start at  23:39:10
+   Duration  14.77s (tests 43%, environment 32%, import 13%, setup 8%, transform 4%)
+
+Environment  jsdom was created 17 times · 27.90s total, 32% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+# exit code: 0

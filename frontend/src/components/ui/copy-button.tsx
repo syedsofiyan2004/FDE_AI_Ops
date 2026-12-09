@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
  * Copies a reference ID. Feedback is a polite live region (deliberately not a `status` role, so it cannot be
  * mistaken for a page-level notice) plus a visible label change.
  */
-export function CopyButton({ value, label = "Copy reference ID", size = "sm" }: {
-  value: string; label?: string; size?: "sm" | "default";
+export function CopyButton({ value, label = "Copy reference ID", copiedMessage = "Reference ID copied.", size = "sm" }: {
+  value: string; label?: string; copiedMessage?: string; size?: "sm" | "default";
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<number | undefined>(undefined);
@@ -33,7 +33,7 @@ export function CopyButton({ value, label = "Copy reference ID", size = "sm" }: 
         {state === "copied" ? "Copied" : "Copy"}
       </Button>
       <span aria-live="polite" className={cn("text-xs", state === "failed" ? "text-destructive" : "sr-only")}>
-        {state === "copied" ? "Reference ID copied." : state === "failed" ? "Copy is not available here. Select the ID and copy it manually." : ""}
+        {state === "copied" ? copiedMessage : state === "failed" ? "Copy is not available here. Select the ID and copy it manually." : ""}
       </span>
     </span>
   );

@@ -32,8 +32,8 @@ network or open Jaeger to the network. The assistant does not require sign-in.
    `migrate` must finish successfully; `api`, `web`, `postgres` and `jaeger` should be
    healthy. Only `web` should show a host port binding. A displayed container port without
    a host port is not a host binding.
-4. Open [Employee assistant](http://127.0.0.1:8080/) and
-   [Admin workspace](http://127.0.0.1:8080/admin). Check
+4. Open [ResolveIT Assistant](http://127.0.0.1:8080/) and
+   [ResolveIT Admin Centre](http://127.0.0.1:8080/admin). Check
    [readiness](http://127.0.0.1:8080/api/v1/health/ready). With no model eligible, it reports
    `not_ready` with the failed `model` check and a request reference. Do not treat successful
    sign-in or a seeded active prompt as employee release approval.

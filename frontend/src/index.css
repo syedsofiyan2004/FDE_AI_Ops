@@ -34,10 +34,12 @@
   --color-danger-border: var(--danger-border);
   --color-info-soft: var(--info-soft);
   --color-info-border: var(--info-border);
+  --color-navy: var(--navy);
+  --color-navy-foreground: var(--navy-foreground);
 }
 
 /*
- * One light theme for the employee assistant and the admin workspace. Fonts are the local system
+ * One light theme for the ResolveIT Assistant and the ResolveIT Admin Centre. Fonts are the local system
  * stack (no remote fonts) and every colour is a token, so nothing here needs an inline style.
  * Status colours pair with text and icons; colour is never the only signal.
  */
@@ -69,6 +71,8 @@
   --danger-border: #f0bfc5;
   --info-soft: #e8f0fc;
   --info-border: #bdd2f1;
+  --navy: #0e2a4d;
+  --navy-foreground: #f2f6fc;
   color-scheme: light;
 }
 

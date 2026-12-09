@@ -56,6 +56,8 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | [ADR-024](#adr-024-bounded-metadata-only-trace-explorer) | Bounded, metadata-only Trace Explorer | Implemented for the local training MVP (Phase 4) |
 | [ADR-025](#adr-025-phase-5-local-handover-and-audit) | Local handover, admission control and audit review | Implemented; awaiting gate review (Phase 5) |
 | [ADR-026](#adr-026-customer-ui-refinement) | Customer UI refinement | Implemented; awaiting the UI/UX completion gate |
+| [ADR-027](#adr-027-application-integrity-boundaries) | Application integrity boundaries | Implemented; retained release hold unchanged |
+| [ADR-028](#adr-028-resolveit-employee-experience-and-client-side-guided-support) | ResolveIT employee experience and client-side guided support | Implemented for the FDE demonstration; awaiting the demonstration readiness gate |
 
 ---
 
@@ -466,6 +468,65 @@ handover composition; the release hold and outstanding approvals are unchanged.
 - Cap request bodies at 512 KiB at both nginx and the API; compact JSON at the supported
   message and history sizes fits even with escaped surrogate pairs. Proxy-generated errors
   have no trace ID. Readiness failures retain check names and the actual application reference.
+
+---
+
+## ADR-028: ResolveIT employee experience and client-side guided support
+
+Context: the engagement is demonstrated to a forward-deployed-engineering audience tomorrow. A
+bare chat box asks employees to know what to type, and a 1.5B research model must not be the
+only thing standing between an employee and a safe answer. The reviewed IT policy already
+exists as the seeded prompt (`seed_data.py`). The product needed a recognisable help-desk
+experience without a new integration, a new dependency or a second path to a model.
+
+- **Branding only.** The product is shown as **ResolveIT**: employees see "ResolveIT Assistant"
+  and administrators "ResolveIT Admin Centre". Internal registry keys (`employee_assistant`),
+  database names, Compose project names, prompt keys, API paths and all retained evidence keep
+  their existing identities. The FastAPI title is "ResolveIT API"; package metadata is unchanged
+  to avoid lockfile churn.
+- **Guided help is deterministic and client-side.** Six common issues (sign-in, VPN, software,
+  laptop, suspicious email, service desk hours) open short choice-led conversations held in
+  `frontend/src/features/assistant/guided-support.ts`. Each node cites the policy item it
+  paraphrases, and a unit test compares the content with `seed_data.py` so the two cannot
+  drift. Where the policy is silent a node says so and hands over; it never fills the gap.
+  Guided turns make no request, create no trace and carry no reference ID. They are labelled
+  "Guided help · reviewed demo policy · no AI", and AI replies "AI-generated answer · may be
+  inaccurate". The two are never styled alike.
+- **One path to the model is unchanged.** Typed questions still go through
+  `/api/v1/assistant/messages` and the shared `ExecutionEngine` (ADR-001, ADR-008). The
+  prompt lifecycle, runtime configuration, local-model guard, telemetry and audit are untouched.
+  Quick replies after an AI answer ("That solved it", "I still need help", "Guided help: …")
+  are client-side navigation and never send text to the model.
+- **Fictional references are labelled, not hidden.** The policy names a service desk
+  extension, an on-call extension and a helpdesk address under the reserved `.example` domain.
+  Guided nodes list these under "Fictional in this demonstration". AI replies are scanned for
+  `.example` addresses, which are marked as fictional and never rendered as links. Model output
+  is still plain text (no `dangerouslySetInnerHTML`). A notice appears when a reply names a
+  demonstration service or may claim an action.
+- **No pretence of action.** There is no ticketing, identity or directory integration. The
+  assistant says it cannot reset a password, raise a ticket or change anything, and offers a
+  **copyable support summary** built only from the employee's fixed choices, the policy items
+  shown and genuine AI reference IDs. It contains no typed text.
+- **Credential and action interception (best effort).** Before a message is sent, a heuristic
+  detects an apparent credential or one-time code and a request that the assistant perform an
+  action. A detected credential is not sent, stored or echoed; the transcript shows
+  "Message withheld" and a guided safety node. This is a convenience and a demonstration of
+  intent, not a security boundary; a determined user can still type a secret, which is why the
+  warning stays visible at every width.
+- **No new dependency, schema, API field or telemetry attribute.** Icons come from the pinned
+  `lucide-react`. Conversations remain unsaved (ADR-011).
+- **Disposable demonstration environment.** `backend/scripts/demo_environment.py` reuses the
+  verifier's run ownership (unique Compose project, own volumes, ephemeral loopback ports,
+  generated synthetic accounts, a verified database marker) to start a stack that is left
+  running for rehearsal. It deletes nothing; credentials are written to a git-ignored file
+  and are never printed. The retained installation and the `aiops_hub*` databases are never
+  selected.
+
+Consequences: employees get a credible first-line experience independent of model quality.
+Guided content is maintained in the frontend and must be reviewed whenever the policy changes
+(the drift test fails first). The demonstration does not make the active prompt, the
+`qwen2.5:1.5b` model or any AI answer approved for customer use; ADR-027's release hold and the
+outstanding approvals are unchanged.
 
 ---
 

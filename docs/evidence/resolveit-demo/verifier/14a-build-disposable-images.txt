@@ -1,0 +1,160 @@
+$ docker --context desktop-linux compose --env-file backend/scripts/regression.env -f docker-compose.yml -p aiops-regression-9089e5a586b345148e937ce8 build api web
+# cwd: .
+# started (UTC): 2026-12-09T18:11:13+00:00
+
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.52kB done
+#1 DONE 0.0s
+
+#2 [api internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.20kB 0.0s done
+#2 DONE 0.1s
+
+#3 [web internal] load build definition from Dockerfile
+#3 transferring dockerfile: 646B 0.0s done
+#3 DONE 0.1s
+
+#4 [web] resolve image config for docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 DONE 0.1s
+
+#5 [api] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#5 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#5 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#5 CACHED
+
+#6 [api internal] load metadata for ghcr.io/astral-sh/uv:0.11.8@sha256:3b7b60a81d3c57ef471703e5c83fd4aaa33abcd403596fb22ab07db85ae91347
+#6 ...
+
+#7 [api internal] load metadata for docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#7 DONE 0.2s
+
+#6 [api internal] load metadata for ghcr.io/astral-sh/uv:0.11.8@sha256:3b7b60a81d3c57ef471703e5c83fd4aaa33abcd403596fb22ab07db85ae91347
+#6 DONE 0.2s
+
+#8 [web internal] load metadata for docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+#8 DONE 0.2s
+
+#9 [web internal] load metadata for docker.io/library/nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+#9 DONE 0.2s
+
+#10 [api internal] load .dockerignore
+#10 transferring context: 167B 0.0s done
+#10 DONE 0.0s
+
+#11 [web internal] load .dockerignore
+#11 transferring context: 125B done
+#11 DONE 0.1s
+
+#12 [web internal] load build context
+#12 DONE 0.0s
+
+#13 [api internal] load build context
+#13 transferring context: 3.47kB 0.0s done
+#13 DONE 0.1s
+
+#14 [web build 1/6] FROM docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+#14 resolve docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+#14 resolve docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb 0.2s done
+#14 DONE 0.2s
+
+#15 [api build 1/5] FROM docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#15 resolve docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#15 DONE 0.2s
+
+#16 [api uv 1/1] FROM ghcr.io/astral-sh/uv:0.11.8@sha256:3b7b60a81d3c57ef471703e5c83fd4aaa33abcd403596fb22ab07db85ae91347
+#16 resolve ghcr.io/astral-sh/uv:0.11.8@sha256:3b7b60a81d3c57ef471703e5c83fd4aaa33abcd403596fb22ab07db85ae91347 0.2s done
+#16 DONE 0.2s
+
+#17 [api build 3/5] WORKDIR /src
+#17 CACHED
+
+#18 [api build 4/5] COPY pyproject.toml uv.lock ./
+#18 CACHED
+
+#19 [api build 5/5] RUN uv sync --frozen --no-dev --no-install-project
+#19 CACHED
+
+#20 [api build 2/5] COPY --from=uv /uv /usr/local/bin/uv
+#20 CACHED
+
+#21 [api runtime 2/5] RUN groupadd --system --gid 10001 app     && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+#21 CACHED
+
+#22 [api runtime 4/5] COPY --from=build /opt/venv /opt/venv
+#22 CACHED
+
+#23 [api runtime 3/5] WORKDIR /app
+#23 CACHED
+
+#24 [api runtime 5/5] COPY . .
+#24 CACHED
+
+#25 [web runtime 1/4] FROM docker.io/library/nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+#25 resolve docker.io/library/nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3 0.2s done
+#25 DONE 0.2s
+
+#26 [api] exporting to image
+#26 exporting layers done
+#26 exporting manifest sha256:86d64b53b75d43bfa7fdd9f92b3482738ae6405206014a6216a987defebd0171
+#26 ...
+
+#12 [web internal] load build context
+#12 transferring context: 3.68kB 0.0s done
+#12 DONE 0.1s
+
+#27 [web build 2/6] WORKDIR /app
+#27 CACHED
+
+#28 [web build 5/6] COPY . .
+#28 CACHED
+
+#29 [web build 4/6] RUN npm ci --ignore-scripts --no-audit --no-fund
+#29 CACHED
+
+#30 [web runtime 2/4] RUN rm /etc/nginx/conf.d/default.conf
+#30 CACHED
+
+#31 [web build 6/6] RUN npm run build
+#31 CACHED
+
+#32 [web runtime 3/4] COPY nginx.conf /etc/nginx/nginx.conf
+#32 CACHED
+
+#33 [web build 3/6] COPY package.json package-lock.json ./
+#33 CACHED
+
+#34 [web runtime 4/4] COPY --from=build /app/dist /usr/share/nginx/html
+#34 CACHED
+
+#26 [api] exporting to image
+#26 exporting manifest sha256:86d64b53b75d43bfa7fdd9f92b3482738ae6405206014a6216a987defebd0171 0.1s done
+#26 exporting config sha256:602cf21cb8198ddc2f2431122ec0937254d3c08c79202bcca3b84e88ea46e09c
+#26 exporting config sha256:602cf21cb8198ddc2f2431122ec0937254d3c08c79202bcca3b84e88ea46e09c 0.0s done
+#26 exporting attestation manifest sha256:4a892a7ace013a04086976b0bdd0271b73d8ffb10a4f79da142fe86c9e29b407
+#26 exporting attestation manifest sha256:4a892a7ace013a04086976b0bdd0271b73d8ffb10a4f79da142fe86c9e29b407 0.2s done
+#26 exporting manifest list sha256:9e52624029b84c3d0d6d019c162b05e68deaef736f8be9700ffd02ed3e377de3 0.1s done
+#26 naming to docker.io/library/aiops-regression-9089e5a586b345148e937ce8-api:local
+#26 naming to docker.io/library/aiops-regression-9089e5a586b345148e937ce8-api:local 0.0s done
+#26 unpacking to docker.io/library/aiops-regression-9089e5a586b345148e937ce8-api:local 0.0s done
+#26 DONE 0.5s
+
+#35 [web] exporting to image
+#35 exporting layers done
+#35 exporting manifest sha256:8f344401bf7f80a0845dc580d0fe4d0699f0f9755d2088119178dc2d03888c67 0.1s done
+#35 exporting config sha256:d510084ef7ca090ab7f67f12941aa09bdea78461bf844df6da4090b556693468 0.1s done
+#35 exporting attestation manifest sha256:1ca2c79f622d153e116b60105000f7755b6d205f5ac1c0805a4b9476f23e0ee1 0.1s done
+#35 exporting manifest list sha256:2edb4384da216eb247cdd3f4da3ca8908a7b32068c61b05b02758cf22b6a9059 0.1s done
+#35 naming to docker.io/library/aiops-regression-9089e5a586b345148e937ce8-web:local 0.0s done
+#35 unpacking to docker.io/library/aiops-regression-9089e5a586b345148e937ce8-web:local
+#35 unpacking to docker.io/library/aiops-regression-9089e5a586b345148e937ce8-web:local 0.0s done
+#35 DONE 0.6s
+
+#36 [api] resolving provenance for metadata file
+#36 DONE 0.1s
+
+#37 [web] resolving provenance for metadata file
+#37 DONE 0.0s
+ aiops-regression-9089e5a586b345148e937ce8-web:local  Built
+ aiops-regression-9089e5a586b345148e937ce8-api:local  Built
+
+# exit code: 0

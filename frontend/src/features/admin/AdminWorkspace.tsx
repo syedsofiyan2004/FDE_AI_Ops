@@ -1,11 +1,12 @@
 import {
-  Activity, ArrowUpRight, ClipboardList, FilePenLine, FlaskConical, Layers3, LogOut, Menu, ShieldCheck,
+  Activity, ArrowUpRight, ClipboardList, FilePenLine, FlaskConical, LogOut, Menu, ShieldCheck,
   SlidersHorizontal, UsersRound, X,
 } from "lucide-react";
 import {
   useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode,
 } from "react";
 
+import { BrandMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -52,11 +53,9 @@ function roleSummary(user: CurrentUser): string {
 function Brand() {
   return (
     <div className="flex items-center gap-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
-        <Layers3 size={21} aria-hidden="true" />
-      </span>
+      <BrandMark />
       <div>
-        <p className="text-sm leading-tight font-semibold">AI Operations Hub</p>
+        <p className="text-sm leading-tight font-semibold">ResolveIT Admin Centre</p>
         <p className="text-xs text-muted-foreground">Administration</p>
       </div>
     </div>
@@ -89,7 +88,7 @@ function SignIn({ onSignedIn, expired }: { onSignedIn: (user: CurrentUser) => vo
       <div className="flex flex-col justify-between gap-10 border-b bg-card px-8 py-8 lg:border-r lg:border-b-0 lg:p-12">
         <Brand />
         <div className="max-w-md space-y-3">
-          <p className="text-xs font-semibold tracking-widest text-primary uppercase">Customer workspace</p>
+          <p className="text-xs font-semibold tracking-widest text-primary uppercase">Customer admin centre</p>
           <p className="text-3xl font-semibold tracking-tight lg:text-4xl">Operate your AI assistant yourself.</p>
           <p className="text-sm leading-6 text-muted-foreground">
             Investigate a reference ID, review exact prompt and configuration versions, test safely, recover a
@@ -97,7 +96,7 @@ function SignIn({ onSignedIn, expired }: { onSignedIn: (user: CurrentUser) => vo
           </p>
         </div>
         <Button asChild variant="outline" className="w-fit">
-          <a href="/">Employee assistant <ArrowUpRight aria-hidden="true" /></a>
+          <a href="/">ResolveIT Assistant <ArrowUpRight aria-hidden="true" /></a>
         </Button>
       </div>
       <div className="grid place-items-center px-6 py-10">
@@ -167,7 +166,7 @@ function SidebarFooter() {
   return (
     <div className="space-y-2 border-t pt-4">
       <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <a href="/">Employee assistant <ArrowUpRight aria-hidden="true" /></a>
+        <a href="/">ResolveIT Assistant <ArrowUpRight aria-hidden="true" /></a>
       </Button>
       <p className="text-xs text-muted-foreground">Local environment · synthetic data only</p>
     </div>
@@ -225,7 +224,7 @@ function Breadcrumb({ section, detail }: { section: string | undefined; detail: 
   return (
     <nav aria-label="Breadcrumb" className="min-w-0">
       <ol className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-        <li className="hidden shrink-0 sm:block">Customer admin workspace</li>
+        <li className="hidden shrink-0 sm:block">ResolveIT Admin Centre</li>
         {parts.map((part, index) => (
           <li key={part} className="flex min-w-0 items-center gap-1.5">
             <span aria-hidden="true" className={cn("text-border", index === 0 && "hidden sm:inline")}>/</span>
@@ -264,7 +263,7 @@ export function AdminWorkspace() {
       const permitted = navigation.filter(({ permission }) => remote.data.permissions.includes(permission));
       name = permitted.find(({ slug }) => slug === (section || permitted[0]?.slug))?.name ?? "Workspace";
     }
-    document.title = `${name} · AI Operations Hub`;
+    document.title = `${name} · ResolveIT Admin Centre`;
   }, [remote, section]);
 
   useEffect(() => {

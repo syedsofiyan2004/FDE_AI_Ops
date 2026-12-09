@@ -1,0 +1,120 @@
+{
+  "failed": {
+    "trace_id": "a9a7bdb8fd9200190a62157871adc235",
+    "started_at": "2026-12-09T18:18:48.830545Z",
+    "duration_ms": 1154.773,
+    "source": "employee_assistant",
+    "outcome": "failed",
+    "error_code": "ai_backend_timeout",
+    "http_status": 504,
+    "prompt": {
+      "key": "employee-it-support",
+      "version": 1,
+      "version_id": "2b22f4fd-46c6-45c9-b19f-995770988265"
+    },
+    "configuration_version": 8,
+    "model": "qwen2.5:1.5b",
+    "span_count": 10,
+    "complete": true
+  },
+  "recovered": {
+    "trace_id": "ecb6d058e5bb71a5103efcb987f9dbd8",
+    "started_at": "2026-12-09T18:19:06.280061Z",
+    "duration_ms": 2797.247,
+    "source": "employee_assistant",
+    "outcome": "succeeded",
+    "error_code": null,
+    "http_status": 200,
+    "prompt": {
+      "key": "employee-it-support",
+      "version": 1,
+      "version_id": "2b22f4fd-46c6-45c9-b19f-995770988265"
+    },
+    "configuration_version": 9,
+    "model": "qwen2.5:1.5b",
+    "span_count": 10,
+    "complete": true
+  },
+  "audit": [
+    {
+      "id": "8cdfcc88-f92f-499b-8664-6fc63d1f846c",
+      "occurred_at": "2026-12-09T18:18:48.008993Z",
+      "actor_id": "ddcabccc-65ae-4928-8ce4-141a3f55dc3c",
+      "actor_username": "phase2-admin-5999cbc8",
+      "action": "config.updated",
+      "target_type": "runtime_config_version",
+      "target_id": "4be50dc6-6c5d-41ad-b422-1c5aaa1f895e",
+      "before": {
+        "version": 7,
+        "settings": {
+          "model": "qwen2.5:1.5b",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120,
+          "keep_alive": "10m"
+        }
+      },
+      "after": {
+        "restored_from_version": null,
+        "version": 8,
+        "settings": {
+          "model": "qwen2.5:1.5b",
+          "temperature": 0.2,
+          "max_output_tokens": 1024,
+          "timeout_seconds": 1,
+          "keep_alive": "10m"
+        }
+      },
+      "change_note": "Synthetic recovery drill: set a one-second model timeout.",
+      "trace_id": "6f7606af0bcbce7b2f13cf587cbacaea",
+      "prompt": null
+    },
+    {
+      "id": "fb1854a6-b1f9-4b81-b8c1-7ab4090ac07d",
+      "occurred_at": "2026-12-09T18:19:05.785811Z",
+      "actor_id": "ddcabccc-65ae-4928-8ce4-141a3f55dc3c",
+      "actor_username": "phase2-admin-5999cbc8",
+      "action": "config.restored",
+      "target_type": "runtime_config_version",
+      "target_id": "9975a1b9-578c-4883-83ea-ee49d97af6cc",
+      "before": {
+        "version": 8,
+        "settings": {
+          "model": "qwen2.5:1.5b",
+          "temperature": 0.2,
+          "max_output_tokens": 1024,
+          "timeout_seconds": 1,
+          "keep_alive": "10m"
+        }
+      },
+      "after": {
+        "restored_from_version": 7,
+        "version": 9,
+        "settings": {
+          "model": "qwen2.5:1.5b",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120,
+          "keep_alive": "10m"
+        }
+      },
+      "change_note": "Synthetic recovery drill: restore the last working settings.",
+      "trace_id": "405613a10c942b5a1bdfb4b9b9c33a1c",
+      "prompt": null
+    }
+  ],
+  "restoration_request": {
+    "trace_id": "405613a10c942b5a1bdfb4b9b9c33a1c",
+    "started_at": "2026-12-09T18:19:05.580779Z",
+    "duration_ms": 226.098,
+    "source": null,
+    "outcome": "succeeded",
+    "error_code": null,
+    "http_status": 201,
+    "prompt": null,
+    "configuration_version": null,
+    "model": null,
+    "span_count": 15,
+    "complete": true
+  }
+}

@@ -15,7 +15,7 @@ export function normalizeReferenceId(value: string): string | null {
 }
 
 export const sourceLabels: Record<TraceSource, string> = {
-  employee_assistant: "Employee assistant",
+  employee_assistant: "ResolveIT Assistant",
   admin_playground: "Admin playground",
 };
 

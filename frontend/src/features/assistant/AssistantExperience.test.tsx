@@ -32,37 +32,45 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("welcome and suggested questions", () => {
-  it("fills the question box from a starter question without sending anything", async () => {
+describe("welcome and common issues", () => {
+  it("offers six common issues, and choosing one starts guided help without sending anything", async () => {
     const fetchMock = stubFetch();
     render(<AssistantPage />);
     const user = userEvent.setup();
 
-    const suggestions = within(screen.getByRole("group", { name: "Suggested questions" }));
-    expect(suggestions.getAllByRole("button")).toHaveLength(4);
-    await user.click(suggestions.getByRole("button", { name: /Reset my password/ }));
+    const issues = within(screen.getByRole("group", { name: "Common issues" }));
+    expect(issues.getAllByRole("button")).toHaveLength(6);
+    await user.click(issues.getByRole("button", { name: /Connect to the VPN/ }));
 
-    expect(screen.getByLabelText("Your question")).toHaveValue("How do I reset my password?");
-    expect(screen.getByLabelText("Your question")).toHaveFocus();
-    expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
+    expect(await screen.findByText("Have you already installed the VPN client, Halcyon Connect?")).toBeVisible();
+    expect(screen.getByLabelText("Your question")).toHaveValue("");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("hides the starter questions once a conversation has begun", async () => {
+  it("hides the common issues once a conversation has begun", async () => {
     stubFetch(json(reply("Use the self-service portal.")));
     render(<AssistantPage />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: /Connect to the VPN/ }));
+    await user.type(screen.getByLabelText("Your question"), "Where do I start?");
     await user.click(screen.getByRole("button", { name: "Send" }));
 
     expect(await screen.findByText("Use the self-service portal.")).toBeVisible();
-    expect(screen.queryByRole("group", { name: "Suggested questions" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Common issues" })).not.toBeInTheDocument();
   });
 
-  it("is honest that the assistant only gives guidance", () => {
+  it("is honest that the assistant only gives guidance, and keeps the demo status and credential warning visible", () => {
     render(<AssistantPage />);
     expect(screen.getByText(/cannot reset a password, raise a ticket or change anything for you/)).toBeVisible();
+    expect(screen.getByText("Synthetic demo")).toBeVisible();
+    expect(screen.getByText(/Never type passwords or one-time codes/)).toBeVisible();
+  });
+
+  it("is branded ResolveIT Assistant and links to the ResolveIT Admin Centre", () => {
+    render(<AssistantPage />);
+    expect(screen.getByRole("heading", { level: 1, name: "ResolveIT Assistant" })).toBeVisible();
+    expect(screen.getByRole("link", { name: /Admin Centre/ })).toHaveAttribute("href", "/admin");
+    expect(document.title).toBe("ResolveIT Assistant");
   });
 });
 

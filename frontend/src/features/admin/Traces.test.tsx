@@ -109,7 +109,7 @@ it("searches the last hour by default and lists executions with their source and
   expect(Date.parse(query.end) - Date.parse(query.start)).toBe(60 * 60 * 1000);
   expect(query).toMatchObject({ limit: 20 });
   expect(query).not.toHaveProperty("outcome");
-  expect(table.getByText("Employee assistant")).toBeVisible();
+  expect(table.getByText("ResolveIT Assistant")).toBeVisible();
   expect(table.getByText("Admin playground")).toBeVisible();
   expect(table.getByText("Failed")).toBeVisible();
   expect(table.getByText("ai_backend_timeout")).toBeVisible();

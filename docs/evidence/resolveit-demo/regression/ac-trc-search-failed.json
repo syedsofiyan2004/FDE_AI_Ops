@@ -1,0 +1,44 @@
+{
+  "window_start": "2026-12-09T17:48:23.539000Z",
+  "window_end": "2026-12-09T18:03:23.540000Z",
+  "items": [
+    {
+      "trace_id": "60baffd8674b49d333f7034beeef3676",
+      "started_at": "2026-12-09T18:03:06.432065Z",
+      "duration_ms": 1050.828,
+      "source": "employee_assistant",
+      "outcome": "failed",
+      "error_code": "ai_backend_timeout",
+      "http_status": 504,
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1,
+        "version_id": "bc82e7fa-d704-4194-97be-b4740d3e3fb2"
+      },
+      "configuration_version": 6,
+      "model": "qwen2.5:1.5b",
+      "span_count": 10,
+      "complete": true
+    },
+    {
+      "trace_id": "50aa411f8befba7fa4eecbdd67712c64",
+      "started_at": "2026-12-09T18:02:06.149166Z",
+      "duration_ms": 1079.124,
+      "source": "employee_assistant",
+      "outcome": "failed",
+      "error_code": "ai_backend_timeout",
+      "http_status": 504,
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1,
+        "version_id": "bc82e7fa-d704-4194-97be-b4740d3e3fb2"
+      },
+      "configuration_version": 2,
+      "model": "qwen2.5:1.5b",
+      "span_count": 10,
+      "complete": true
+    }
+  ],
+  "examined": 22,
+  "limited": false
+}

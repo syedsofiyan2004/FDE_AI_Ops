@@ -1,0 +1,7 @@
+$ uv run --frozen --no-sync ruff format --check .
+# cwd: backend
+# started (UTC): 2026-12-09T18:08:20+00:00
+
+96 files already formatted
+
+# exit code: 0
