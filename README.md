@@ -15,6 +15,9 @@ The admin workspace includes prompt lifecycle, versioned runtime configuration, 
 playground, role-based user access, a Trace Explorer for genuine Jaeger traces and read-only
 audit history. Start with the [customer runbook](docs/RUNBOOK.md) and try the
 [connected recovery demonstration](docs/DEMO.md) on a disposable local stack.
+A customer-facing UI/UX refinement (9 December 2026) reworked the employee assistant and every
+admin screen without changing any API; see ADR-026 and its
+[evidence and report](docs/evidence/ui-refresh/REPORT.md). It awaits the UI/UX completion gate.
 The latest evidence is in the [Phase 5 delivery report](docs/evidence/phase5/REPORT.md);
 previous results are in the [Phase 4](docs/evidence/phase4/REPORT.md),
 [Phase 1](docs/evidence/phase1/REPORT.md), [Phase 2](docs/evidence/phase2/REPORT.md) and

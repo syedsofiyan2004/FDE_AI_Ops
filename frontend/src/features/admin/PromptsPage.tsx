@@ -1,13 +1,16 @@
-import { ArrowLeft, ArrowRight, CopyPlus, FileText, GitCompare, Plus, RotateCcw, Send } from "lucide-react";
-import { useCallback, useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, CopyPlus, FileText, FlaskConical, GitCompare, Plus, RotateCcw, Send } from "lucide-react";
+import { useCallback, useId, useMemo, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/ui/notice";
+import { StatusPill, type Tone } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { adminApi, type CurrentUser, type PromptSummary, type Version } from "@/features/admin/api";
+import { diffLines, type DiffLine } from "@/features/admin/prompt-diff";
 import { Loading, PageHeader, Problem, selectClass } from "@/features/admin/ui";
 import { useRemote } from "@/features/admin/use-remote";
 import { cn } from "@/lib/utils";
@@ -16,13 +19,22 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", tim
 const formatDate = (date: string) => dateFormat.format(new Date(date));
 const promptPath = (key: string) => `/admin/prompts/${encodeURIComponent(key)}`;
 
+const statusTone: Record<Version["status"], Tone> = { active: "success", draft: "warning", archived: "neutral" };
+
 function Status({ status }: { status: Version["status"] }) {
-  const styles = {
-    active: "bg-emerald-100 text-emerald-900",
-    draft: "bg-amber-100 text-amber-900",
-    archived: "bg-slate-100 text-slate-700",
-  };
-  return <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium capitalize", styles[status])}>{status}</span>;
+  return <StatusPill tone={statusTone[status]} className="capitalize">{status}</StatusPill>;
+}
+
+/** Shown wherever a prompt can change what employees receive. It is a fact about the project, not a metric. */
+function EvaluationLimits() {
+  return (
+    <Notice tone="warning" title="Not approved for unrestricted employee use">
+      <p>
+        No prompt and model combination has been approved for unrestricted employee use. Test drafts with synthetic
+        questions, and publish only after reviewing the evaluation evidence. A successful test does not show the advice is correct.
+      </p>
+    </Notice>
+  );
 }
 
 function CreatePromptDialog({ close }: { close: () => void }) {
@@ -81,34 +93,36 @@ export function PromptListPage({ user }: { user: CurrentUser }) {
   return (
     <>
       <PageHeader section="Prompt registry" title="Prompts"
-        description="Review the instructions your assistants use. Create a draft, compare revisions, and publish when ready."
+        description="Review the instructions your assistants use. Create a draft, compare revisions, test it, and publish when ready."
         actions={user.permissions.includes("prompts:write") &&
           <Button onClick={() => setCreating(true)}><Plus aria-hidden="true" /> New prompt</Button>} />
+      <EvaluationLimits />
       {remote.state === "loading" && <Loading label="Loading prompts…" />}
       {remote.state === "error" && <Problem error={remote.error} retry={retry} />}
       {remote.state === "ready" && (
         <Card className="gap-0 overflow-hidden py-0">
           {remote.data.length ? (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Prompt registry">
               <table className="w-full min-w-[35rem] text-left text-sm">
                 <caption className="sr-only">Prompt registry</caption>
                 <thead className="bg-muted text-xs text-muted-foreground">
                   <tr>{["Prompt", "Active version", "Latest version", "Last change"].map((label) =>
-                    <th key={label} scope="col" className="px-5 py-3 font-semibold">{label}</th>)}</tr>
+                    <th key={label} scope="col" className="px-4 py-2.5 font-semibold">{label}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y">
                   {remote.data.map((prompt) => (
-                    <tr key={prompt.id} className="hover:bg-muted/50">
-                      <td className="px-5 py-4">
-                        <a className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2"
+                    <tr key={prompt.id} className="transition-colors duration-150 hover:bg-muted/50">
+                      <td className="px-4 py-3">
+                        <a className="font-semibold text-primary underline-offset-4 hover:underline"
                           href={promptPath(prompt.key)}>{prompt.name}</a>
-                        <p className="mt-1 text-xs break-all text-muted-foreground">{prompt.key}</p>
+                        <p className="mt-0.5 text-xs break-all text-muted-foreground">{prompt.key}</p>
                       </td>
-                      <td className="px-5 py-4">
-                        {prompt.active_version === null ? "Not published" : `v${prompt.active_version}`}
+                      <td className="px-4 py-3">
+                        {prompt.active_version === null ? <span className="text-muted-foreground">Not published</span>
+                          : <StatusPill tone="success">v{prompt.active_version} active</StatusPill>}
                       </td>
-                      <td className="px-5 py-4">{prompt.latest_version === null ? "—" : `v${prompt.latest_version}`}</td>
-                      <td className="px-5 py-4 whitespace-nowrap text-muted-foreground">
+                      <td className="px-4 py-3">{prompt.latest_version === null ? "—" : `v${prompt.latest_version}`}</td>
+                      <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
                         <time dateTime={prompt.updated_at}>{formatDate(prompt.updated_at)}</time>
                       </td>
                     </tr>
@@ -150,7 +164,7 @@ function VersionEditor({ promptKey, source, close, saved }: {
     <Card>
       <CardContent>
         <h2 className="text-lg font-semibold">New draft{source && ` from v${source.version}`}</h2>
-        <p className="mt-1 mb-5 text-sm text-muted-foreground">Once saved, this version cannot be edited.</p>
+        <p className="mt-1 mb-5 text-sm text-muted-foreground">Once saved, this version cannot be edited. A draft is not used by employees until it is published.</p>
         <form className="space-y-4" onSubmit={(event) => { void submit(event); }}>
           {error !== null && <Problem error={error} />}
           <div className="space-y-2">
@@ -173,8 +187,8 @@ function VersionEditor({ promptKey, source, close, saved }: {
   );
 }
 
-function PublishDialog({ promptKey, version, close, saved }: {
-  promptKey: string; version: Version; close: () => void; saved: (version: Version) => void;
+function PublishDialog({ promptKey, version, active, close, saved }: {
+  promptKey: string; version: Version; active: Version | undefined; close: () => void; saved: (version: Version) => void;
 }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -202,10 +216,19 @@ function PublishDialog({ promptKey, version, close, saved }: {
       description="This becomes the active version immediately. The next assistant request for this prompt uses it.">
       <form className="space-y-4" onSubmit={(event) => { void submit(event); }}>
         {error !== null && <Problem error={error} />}
+        <div className="rounded-md border bg-muted/60 p-3 text-sm">
+          <p className="font-medium">
+            {active ? `Version ${version.version} will replace version ${active.version} for employees.`
+              : `Version ${version.version} will become the first active version for employees.`}
+          </p>
+          <p className="mt-1 text-muted-foreground">There is no staged rollout. {active ? `Version ${active.version} stays in the history and can be rolled back to.` : ""}</p>
+        </div>
+        <EvaluationLimits />
         <div className="space-y-2">
           <Label htmlFor="publish-note">Change note</Label>
-          <Textarea id="publish-note" required maxLength={1000} value={note}
+          <Textarea id="publish-note" required maxLength={1000} value={note} aria-describedby="publish-note-help"
             onChange={(event) => setNote(event.target.value)} />
+          <p id="publish-note-help" className="text-xs text-muted-foreground">Recorded as plain text in the audit history. Do not include confidential information.</p>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button>
@@ -216,9 +239,30 @@ function PublishDialog({ promptKey, version, close, saved }: {
   );
 }
 
-function CompareVersions({ versions, close }: { versions: Version[]; close: () => void }) {
-  const [left, setLeft] = useState(versions[1]?.version);
-  const [right, setRight] = useState(versions[0]?.version);
+function DiffBlock({ lines, side }: { lines: DiffLine[]; side: "left" | "right" }) {
+  return (
+    <ol tabIndex={0} aria-label={`Prompt text, ${side} column`}
+      className="max-h-[30rem] overflow-auto rounded-md border bg-muted/50 py-2 font-mono text-[0.8125rem] leading-6">
+      {lines.map((line, index) => (
+        <li key={index} className={cn("flex gap-2 px-3", line.changed && "bg-warning-soft")}>
+          <span aria-hidden="true" className="w-3 shrink-0 text-muted-foreground select-none">{line.changed ? (side === "left" ? "−" : "+") : ""}</span>
+          {line.changed && <span className="sr-only">Only in this version: </span>}
+          <span className="min-w-0 break-words whitespace-pre-wrap">{line.text || " "}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function CompareVersions({ versions, initial, close }: {
+  versions: Version[]; initial: [number | undefined, number | undefined]; close: () => void;
+}) {
+  const [left, setLeft] = useState(initial[0]);
+  const [right, setRight] = useState(initial[1]);
+  const first = versions.find((version) => version.version === left);
+  const second = versions.find((version) => version.version === right);
+  const diff = useMemo(() => first && second ? diffLines(first.system_prompt, second.system_prompt) : null, [first, second]);
+  const id = useId();
   return (
     <Card>
       <CardContent className="space-y-4">
@@ -228,44 +272,62 @@ function CompareVersions({ versions, close }: { versions: Version[]; close: () =
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           {([
-            ["First version", left, setLeft],
-            ["Second version", right, setRight],
-          ] as const).map(([label, number, change], index) => {
-            const display = versions.find((version) => version.version === number);
-            return (
-              <section key={label} className="min-w-0 space-y-3">
-                <Label htmlFor={`compare-version-${index}`}>{label}</Label>
-                <select className={selectClass} id={`compare-version-${index}`} value={number}
-                  onChange={(event) => change(Number(event.target.value))}>
-                  {versions.map((version) => <option key={version.id} value={version.version}>v{version.version} · {version.status}</option>)}
-                </select>
-                <pre className="min-h-40 rounded-md border bg-muted p-4 text-sm leading-6 whitespace-pre-wrap break-words">{display?.system_prompt}</pre>
-              </section>
-            );
-          })}
+            ["First version", left, setLeft, first, diff?.left, "left"],
+            ["Second version", right, setRight, second, diff?.right, "right"],
+          ] as const).map(([label, number, change, display, lines, side], index) => (
+            <section key={label} className="min-w-0 space-y-3">
+              <Label htmlFor={`${id}-compare-${index}`}>{label}</Label>
+              <select className={selectClass} id={`${id}-compare-${index}`} value={number}
+                onChange={(event) => change(Number(event.target.value))}>
+                {versions.map((version) => <option key={version.id} value={version.version}>v{version.version} · {version.status}</option>)}
+              </select>
+              {display && lines ? <DiffBlock lines={lines} side={side} />
+                : <p className="text-sm text-muted-foreground">Choose a version.</p>}
+            </section>
+          ))}
         </div>
+        {diff && (
+          <p className="text-sm text-muted-foreground">
+            {diff.removed === 0 && diff.added === 0 ? "These two versions have identical text."
+              : `Lines only in the first version: ${diff.removed}. Lines only in the second version: ${diff.added}. Changed lines are marked − and +.`}
+          </p>
+        )}
       </CardContent>
     </Card>
   );
+}
+
+function selectionHint(version: Version, active: Version | undefined): string {
+  if (version.status === "active") return "Employees currently receive this version.";
+  if (version.status === "draft") {
+    return `Draft: saved, but not used by employees${active ? ` (they receive v${active.version})` : ""}. Testing it in the playground does not publish it or change the active version.`;
+  }
+  return `Archived: it was active earlier${active ? ` and employees now receive v${active.version}` : ""}. It can be restored with a note.`;
 }
 
 function PromptDetails({ prompt, initialVersions, user }: {
   prompt: PromptSummary; initialVersions: Version[]; user: CurrentUser;
 }) {
   const [versions, setVersions] = useState(initialVersions);
-  const [selection, select] = useState(() => {
+  const [selection, setSelection] = useState(() => {
     const requested = Number(new URLSearchParams(window.location.search).get("version"));
     return initialVersions.find(({ version }) => version === requested)?.version
       ?? initialVersions.find((value) => value.status === "active")?.version ?? initialVersions[0]?.version;
   });
   const [editor, setEditor] = useState<{ source: Version | null } | null>(null);
   const [publishing, setPublishing] = useState<Version | null>(null);
-  const [showCompare, setCompare] = useState(false);
+  const [compare, setCompare] = useState<[number | undefined, number | undefined] | null>(null);
   const [notice, setNotice] = useState("");
   const selected = versions.find(({ version }) => version === selection);
   const canWrite = user.permissions.includes("prompts:write");
   const canPublish = user.permissions.includes("prompts:publish");
+  const canTest = user.permissions.includes("playground:run");
   const active = versions.find(({ status }) => status === "active");
+
+  function select(version: number) {
+    setSelection(version);
+    window.history.replaceState(null, "", `${promptPath(prompt.key)}?version=${version}`);
+  }
 
   function added(version: Version) {
     setVersions((current) => [version, ...current]);
@@ -282,43 +344,58 @@ function PromptDetails({ prompt, initialVersions, user }: {
     setNotice(`Version ${version.version} is now active.`);
   }
 
+  function testInPlayground(version: Version) {
+    window.location.assign(`/admin/playground?prompt=${encodeURIComponent(prompt.key)}&version=${version.version}`);
+  }
+
   return (
     <>
-      <Button variant="ghost" size="sm" asChild><a href="/admin/prompts"><ArrowLeft aria-hidden="true" /> All prompts</a></Button>
+      <Button variant="ghost" size="sm" className="-ml-2 w-fit" asChild><a href="/admin/prompts"><ArrowLeft aria-hidden="true" /> All prompts</a></Button>
       <PageHeader section="Prompt registry" title={prompt.name}
         description={prompt.description || "Manage immutable versions of this prompt."}
         actions={canWrite && !editor &&
-          <Button onClick={() => { setEditor({ source: null }); setCompare(false); }}>
+          <Button onClick={() => { setEditor({ source: null }); setCompare(null); }}>
             <Plus aria-hidden="true" /> New blank draft
           </Button>} />
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <code className="rounded border bg-card px-2 py-1 break-all">{prompt.key}</code>
         <span className="text-muted-foreground">{active ? `Active: v${active.version}` : "No active version"}</span>
       </div>
-      {notice && <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-900">{notice}</p>}
+      <EvaluationLimits />
+      {notice && <p role="status" className="rounded-md border border-success-border bg-success-soft p-3 text-sm font-medium text-success">{notice}</p>}
       {editor && <VersionEditor promptKey={prompt.key} source={editor.source} close={() => setEditor(null)} saved={added} />}
-      {showCompare && <CompareVersions versions={versions} close={() => setCompare(false)} />}
-      <div className="grid gap-4 xl:grid-cols-[minmax(14rem,0.65fr)_minmax(0,1.35fr)]">
+      {compare && <CompareVersions versions={versions} initial={compare} close={() => setCompare(null)} />}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <Card className="gap-4">
           <CardContent>
-            <h2 className="text-lg font-semibold">Version history</h2>
-            <p className="mt-1 mb-4 text-sm text-muted-foreground">Revisions are listed newest first.</p>
+            <h2 className="text-base font-semibold">Version history</h2>
+            <p className="mt-0.5 mb-3 text-xs text-muted-foreground">Newest first. The highlighted row is the one shown on the right.</p>
             {versions.length < 1 ? <p className="text-sm text-muted-foreground">No versions yet.</p> : (
-              <ul className="space-y-2">
-                {versions.map((version) => (
-                  <li key={version.id}>
-                    <button type="button" aria-pressed={version.version === selection}
-                      className={cn("flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
-                        version.version === selection && "border-primary/40 bg-secondary text-secondary-foreground")}
-                      onClick={() => select(version.version)}>
-                      Version {version.version} <Status status={version.status} />
-                    </button>
-                  </li>
-                ))}
+              <ul className="space-y-1.5">
+                {versions.map((version) => {
+                  const isSelected = version.version === selection;
+                  const base = `version-${version.id}`;
+                  return (
+                    <li key={version.id}>
+                      <button type="button" aria-pressed={isSelected} aria-labelledby={`${base}-title`} aria-describedby={`${base}-meta`}
+                        className={cn("relative flex w-full flex-col gap-0.5 rounded-md border px-3 py-2 text-left transition-colors duration-150 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:transition-opacity before:duration-150 hover:bg-muted",
+                          isSelected ? "border-primary/40 bg-secondary before:opacity-100" : "border-transparent before:opacity-0")}
+                        onClick={() => select(version.version)}>
+                        <span id={`${base}-title`} className="flex items-center justify-between gap-2 text-sm font-medium">
+                          Version {version.version} <Status status={version.status} />
+                        </span>
+                        <span id={`${base}-meta`} className="line-clamp-2 text-xs text-muted-foreground">
+                          {version.change_note || "No note"} · {formatDate(version.created_at)}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
-            {versions.length > 1 && !editor && !showCompare && (
-              <Button variant="outline" className="mt-4" size="sm" onClick={() => setCompare(true)}>
+            {versions.length > 1 && !editor && !compare && (
+              <Button variant="outline" className="mt-4" size="sm"
+                onClick={() => setCompare([versions[1]?.version, versions[0]?.version])}>
                 <GitCompare aria-hidden="true" /> Compare versions
               </Button>
             )}
@@ -329,29 +406,42 @@ function PromptDetails({ prompt, initialVersions, user }: {
             {selected ? (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="flex items-center gap-2 text-lg font-semibold">Version {selected.version} <Status status={selected.status} /></h2>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">Selected version</p>
+                    <h2 className="mt-1 flex flex-wrap items-center gap-2 text-lg font-semibold">Version {selected.version} <Status status={selected.status} /></h2>
                     <p className="mt-1 text-xs text-muted-foreground">
                       Saved <time dateTime={selected.created_at}>{formatDate(selected.created_at)}</time>
                       {selected.activated_at && <> · Last activated <time dateTime={selected.activated_at}>{formatDate(selected.activated_at)}</time></>}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {canWrite && !editor && <Button variant="outline" size="sm"
-                      onClick={() => { setCompare(false); setEditor({ source: selected }); }}>
-                      <CopyPlus aria-hidden="true" /> Copy to draft
-                    </Button>}
-                    {canPublish && selected.status !== "active" && (
-                      <Button size="sm" onClick={() => setPublishing(selected)}>
-                        {selected.status === "archived" ? <><RotateCcw aria-hidden="true" /> Roll back</> :
-                          <><Send aria-hidden="true" /> Publish version</>}
-                      </Button>
-                    )}
-                  </div>
+                  {active && selected.status !== "active" &&
+                    <StatusPill tone="success">Employees receive v{active.version}</StatusPill>}
+                </div>
+                <p className="mt-3 text-sm text-muted-foreground">{selectionHint(selected, active)}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {canTest && <Button size="sm" onClick={() => testInPlayground(selected)}>
+                    <FlaskConical aria-hidden="true" /> Test in playground
+                  </Button>}
+                  {active && selected.status !== "active" && versions.length > 1 && !editor && (
+                    <Button variant="outline" size="sm" onClick={() => setCompare([active.version, selected.version])}>
+                      <GitCompare aria-hidden="true" /> Compare with active
+                    </Button>
+                  )}
+                  {canWrite && !editor && <Button variant="outline" size="sm"
+                    onClick={() => { setCompare(null); setEditor({ source: selected }); }}>
+                    <CopyPlus aria-hidden="true" /> Copy to draft
+                  </Button>}
+                  {canPublish && selected.status !== "active" && (
+                    <Button variant={canTest ? "outline" : "default"} size="sm" onClick={() => setPublishing(selected)}>
+                      {selected.status === "archived" ? <><RotateCcw aria-hidden="true" /> Roll back</> :
+                        <><Send aria-hidden="true" /> Publish version</>}
+                    </Button>
+                  )}
                 </div>
                 {selected.change_note && <p className="mt-4 text-sm break-words text-muted-foreground">Draft note: {selected.change_note}</p>}
                 <h3 className="mt-5 mb-2 text-sm font-semibold">Business instructions</h3>
-                <pre className="rounded-md border bg-muted p-4 text-sm leading-6 whitespace-pre-wrap break-words">{selected.system_prompt}</pre>
+                <pre tabIndex={0} aria-label="Saved prompt text"
+                  className="max-h-[34rem] overflow-auto rounded-md border bg-muted p-4 text-sm leading-6 whitespace-pre-wrap break-words">{selected.system_prompt}</pre>
               </>
             ) : (
               <div className="space-y-2 text-muted-foreground">
@@ -362,7 +452,7 @@ function PromptDetails({ prompt, initialVersions, user }: {
           </CardContent>
         </Card>
       </div>
-      {publishing && <PublishDialog promptKey={prompt.key} version={publishing}
+      {publishing && <PublishDialog promptKey={prompt.key} version={publishing} active={active}
         close={() => setPublishing(null)} saved={activated} />}
     </>
   );

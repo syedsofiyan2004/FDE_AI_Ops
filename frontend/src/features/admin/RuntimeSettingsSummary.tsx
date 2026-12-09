@@ -1,21 +1,10 @@
 import type { RuntimeSettings } from "@/features/admin/api";
+import { formatSetting, settingFields } from "@/features/admin/runtime-format";
+import { Facts } from "@/features/admin/ui";
 
-export function RuntimeSettingsSummary({ settings }: { settings: RuntimeSettings }) {
-  const entries = [
-    ["Model", settings.model],
-    ["Temperature", settings.temperature],
-    ["Maximum output tokens", settings.max_output_tokens],
-    ["Request timeout", `${settings.timeout_seconds} s`],
-    ["Keep-alive", settings.keep_alive === "-1" ? "Indefinite" : settings.keep_alive],
-  ] as const;
+export function RuntimeSettingsSummary({ settings, columns = 2 }: { settings: RuntimeSettings; columns?: 2 | 3 }) {
   return (
-    <dl className="grid gap-3 sm:grid-cols-2">
-      {entries.map(([label, value]) => (
-        <div key={label} className="min-w-0 rounded-md bg-muted px-3 py-2">
-          <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="text-sm font-medium break-words">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <Facts columns={columns}
+      items={settingFields.map(({ key, label }) => [label, formatSetting(key, settings)] as const)} />
   );
 }

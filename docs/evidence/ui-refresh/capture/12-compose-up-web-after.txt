@@ -1,0 +1,12 @@
+$ docker compose -p aiops-ui up -d --no-build --wait --no-deps web
+# cwd: .
+# started (UTC): 2026-12-09T08:46:29
+
+ Container aiops-ui-web-1  Recreate
+ Container aiops-ui-web-1  Recreated
+ Container aiops-ui-web-1  Starting
+ Container aiops-ui-web-1  Started
+ Container aiops-ui-web-1  Waiting
+ Container aiops-ui-web-1  Healthy
+
+# exit code: 0

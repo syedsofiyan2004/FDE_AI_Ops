@@ -98,6 +98,10 @@ const urlNames: Record<keyof TraceFilters, string> = {
   configVersion: "config_version", limit: "limit",
 };
 
+export const outcomeLabels: Record<TraceOutcome, string> = {
+  failed: "Failed", succeeded: "Succeeded", unknown: "Unknown",
+};
+
 function oneOf<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T {
   return allowed.find((entry) => entry === value) ?? fallback;
 }
@@ -127,6 +131,50 @@ export function filtersToUrl(filters: TraceFilters): string {
   }
   const query = params.toString();
   return query ? `?${query}` : "";
+}
+
+/** Filters that live in the collapsible "More filters" panel rather than the primary row. */
+export function advancedFilterCount(filters: TraceFilters): number {
+  return [filters.minDuration, filters.maxDuration, filters.promptKey, filters.promptVersion, filters.configVersion]
+    .filter((value) => value.trim() !== "").length + (filters.limit !== defaultFilters.limit ? 1 : 0);
+}
+
+/** A plain-language list of the filters in force, so an applied value is never hidden in a closed panel. */
+export function describeFilters(filters: TraceFilters): string[] {
+  const parts: string[] = [];
+  if (filters.range === "custom") {
+    parts.push(`From ${filters.from.replace("T", " ") || "?"} to ${filters.to.replace("T", " ") || "?"}`);
+  } else {
+    parts.push(timeRanges.find(({ id }) => id === filters.range)?.label ?? "Last hour");
+  }
+  parts.push(filters.outcome ? `Outcome: ${outcomeLabels[filters.outcome]}` : "Any outcome");
+  parts.push(filters.source ? `Source: ${sourceLabels[filters.source]}` : "Any source");
+  if (filters.minDuration.trim()) parts.push(`Latency at least ${filters.minDuration.trim()} ms`);
+  if (filters.maxDuration.trim()) parts.push(`Latency at most ${filters.maxDuration.trim()} ms`);
+  if (filters.promptKey.trim()) parts.push(`Prompt: ${filters.promptKey.trim()}`);
+  if (filters.promptVersion.trim()) parts.push(`Prompt version: v${filters.promptVersion.trim()}`);
+  if (filters.configVersion.trim()) parts.push(`Configuration: v${filters.configVersion.trim()}`);
+  parts.push(`Up to ${filters.limit} results`);
+  return parts;
+}
+
+const SEARCH_KEY = "aiops.trace-search";
+
+/** Remembers the last search (filter settings only, never content) so "Back to results" can restore it. */
+export function rememberSearch(filters: TraceFilters): void {
+  try {
+    window.sessionStorage.setItem(SEARCH_KEY, filtersToUrl(filters));
+  } catch {
+    // Storage can be unavailable; the back link then opens the default search.
+  }
+}
+
+export function resultsPath(): string {
+  try {
+    return `/admin/traces${filtersToUrl(filtersFromUrl(window.sessionStorage.getItem(SEARCH_KEY) ?? ""))}`;
+  } catch {
+    return "/admin/traces";
+  }
 }
 
 function wholeNumber(value: string, min: number, max: number): number | null | undefined {

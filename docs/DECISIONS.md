@@ -24,6 +24,7 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | 8 Dec 2026 | Phase 1 technical implementation accepted for progression on merged `main`. Tasks 2.1–2.6 authorised with the documented role bundles. Governance approvals remain outstanding; stop at the Phase 2 gate. | Project owner |
 | 8 Dec 2026 | Phase 3 technical implementation accepted for progression, subject to the documented governance approvals. Tasks 4.1–4.3 authorised as a customer-facing Trace Explorer on genuine Jaeger API v3 data, with filters for time range, status, latency, execution source, prompt version and configuration version; links to prompt and configuration history; a synthetic demonstration workload; no AWS, RAG or unrelated ITSM features. Stop at the Phase 4 gate; no push without approval. | Project owner |
 | 8 Dec 2026 | Phase 4 technical implementation accepted for progression, subject to outstanding governance approvals. Phase 5 authorised for audit history, hardening, trace outcome review, local handover, a connected timeout-recovery demo and technical delivery. No streaming, response-quality evaluation, broad UI redesign or remote push. | Project owner |
+| 9 Dec 2026 | A UI/UX refinement (FDE Project 12) is authorised on the existing React, TypeScript, Vite and shadcn application and its real APIs: Linear-like information density, a Langfuse-like prompt and trace workflow, restrained CSS micro-interactions and the existing blue theme. P0 first, then P1 where feasible; no new dependency, no new backend functionality, no push or merge without approval; stop at the UI/UX completion gate. See ADR-026. | Project owner |
 
 ## ADR index
 
@@ -54,6 +55,7 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | [ADR-023](#adr-023-phase-2-local-admin-security) | Phase 2 local admin security | Implemented for the local training MVP |
 | [ADR-024](#adr-024-bounded-metadata-only-trace-explorer) | Bounded, metadata-only Trace Explorer | Implemented for the local training MVP (Phase 4) |
 | [ADR-025](#adr-025-phase-5-local-handover-and-audit) | Local handover, admission control and audit review | Implemented; awaiting gate review (Phase 5) |
+| [ADR-026](#adr-026-customer-ui-refinement) | Customer UI refinement | Implemented; awaiting the UI/UX completion gate |
 
 ---
 
@@ -386,6 +388,54 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 
 ---
 
+## ADR-026: Customer UI refinement
+
+Context: the owner authorised a UI/UX refinement on 9 December 2026. The customer's outcome is
+operating and recovering their own AI application; the employee IT Help Desk is the supporting
+use case. The work changes presentation and client-side behaviour only.
+
+- **Scope and limits.** The existing React, TypeScript, Vite and shadcn application and its
+  existing APIs. No backend endpoint, schema, permission or telemetry change; no new package
+  (the dependency register is unchanged); no remote font, image, script or telemetry; the strict
+  Content Security Policy is unchanged. Every control calls a supported API or navigates to an
+  existing route; there are no placeholder controls and no sample data in application code.
+- **One theme.** The employee assistant adopts the admin workspace's blue tokens, with semantic
+  success, warning, danger and info tokens defined once in `index.css`. System fonts only. Status is
+  always text plus an icon or label, never colour alone. Transitions are CSS, 150 ms, and
+  `prefers-reduced-motion` removes them.
+- **Navigation and access.** Sections are grouped Manage, Investigate and Govern and shown only
+  when the account holds the permission; the server remains the authority. A direct link to a
+  section the account cannot use shows "Access not available" and loads nothing. A 401 on a
+  signed-in request raises a `window` event that returns the user to sign-in with an explanation.
+  The first visible section is still the landing page.
+- **Mobile navigation is a modal drawer built from `inert` and a Tab wrap, not Radix Dialog.**
+  Radix's scroll lock injects an inline `<style>` element that `style-src 'self'` blocks. The
+  existing confirmation dialogs still use Radix and still log that one CSP violation when they open
+  (a pre-existing defect that does not stop them working); replacing the dialog primitive is a
+  separate decision.
+- **No Overview route.** The brief makes it optional; the acceptance tests fix the first visible
+  section as the landing page, and there is no genuine aggregate data source. Direct reference-ID
+  lookup stays at the top of Traces.
+- **Trace inspector without tabs.** Summary and recorded metadata are shown together, because the
+  acceptance tests require a selected operation's recorded metadata to be visible by default.
+- **Back to results.** The last applied trace search (filter settings only, never content) is kept
+  in `sessionStorage` and sanitised when read. A referrer cannot be used: nginx sends
+  `Referrer-Policy: no-referrer`.
+- **Employee starter questions** are static text for the seeded policy topics (VPN, password reset,
+  laptop faults, software requests). Choosing one only fills the question box. They are not read
+  from the active prompt, so a customer who replaces the policy should review them. No limitation of
+  the assistant is hidden: the page says it gives guidance only and cannot act.
+- **Evaluation findings are not concealed.** Prompt screens state that no prompt and model
+  combination has been approved for unrestricted employee use. The statement is project policy, not
+  a computed status.
+- **Verification.** Browser journeys J1 to J4 and the cross-cutting UI checks
+  (`frontend/e2e/journeys.spec.ts`, `ui-quality.spec.ts`) run against real services. Screenshot and
+  capture tooling is in `frontend/e2e/tools/`. Evidence: `docs/evidence/ui-refresh/`.
+- **Requirements:** FR-AST-04 to FR-AST-09, FR-PRM, FR-CFG, FR-TRC, FR-AUD, FR-IAM, NFR-ACC-01/02,
+  NFR-SEC-07 and AC-UX.
+
+---
+
 ## Dependency and licence register
 
 All versions were checked against the public registries on 8 December 2026 **[V]**. Copyleft or unknown licences are flagged. In P1 the full transitive dependency trees of `uv.lock` and `package-lock.json` must be scanned and any flagged licence added below before merge (NFR-SEC-06).
@@ -396,6 +446,10 @@ All versions were checked against the public registries on 8 December 2026 **[V]
 
 **Phase 5.** No Python or npm dependency version was added or changed. The import gate uses
 the Python standard library. The existing external images now have manifest pins.
+
+**UI refinement (9 December 2026, ADR-026).** No dependency was added, removed or upgraded; neither
+`package.json` nor `package-lock.json` changed. React Bits, MotionSites and other reference products
+were used as visual inspiration only; no third-party source code or asset was copied.
 
 ### Backend runtime (Python 3.12)
 

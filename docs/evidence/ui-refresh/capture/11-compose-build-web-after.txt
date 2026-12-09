@@ -1,0 +1,106 @@
+$ docker compose -p aiops-ui build web  (project-scoped image tag aiops-hub-web:ui-after)
+# cwd: .
+# started (UTC): 2026-12-09T08:46:09
+
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.31kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 646B 0.1s done
+#2 DONE 0.1s
+
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 DONE 1.9s
+
+#4 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#4 CACHED
+
+#5 [internal] load metadata for docker.io/library/nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+#5 ...
+
+#6 [internal] load metadata for docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+#6 DONE 1.6s
+
+#5 [internal] load metadata for docker.io/library/nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+#5 DONE 1.6s
+
+#7 [internal] load .dockerignore
+#7 transferring context: 125B done
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 DONE 0.0s
+
+#9 [runtime 1/4] FROM docker.io/library/nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+#9 resolve docker.io/library/nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3 0.1s done
+#9 DONE 0.1s
+
+#10 [build 1/6] FROM docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+#10 resolve docker.io/library/node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb 0.1s done
+#10 DONE 0.1s
+
+#8 [internal] load build context
+#8 transferring context: 82.46kB 0.0s done
+#8 DONE 0.1s
+
+#11 [build 2/6] WORKDIR /app
+#11 CACHED
+
+#12 [build 3/6] COPY package.json package-lock.json ./
+#12 CACHED
+
+#13 [build 4/6] RUN npm ci --ignore-scripts --no-audit --no-fund
+#13 CACHED
+
+#14 [build 5/6] COPY . .
+#14 DONE 0.1s
+
+#15 [build 6/6] RUN npm run build
+#15 0.634 
+#15 0.634 > aiops-hub-web@0.1.0 build
+#15 0.634 > npm run typecheck && vite build
+#15 0.634 
+#15 0.792 
+#15 0.792 > aiops-hub-web@0.1.0 typecheck
+#15 0.792 > tsc -p tsconfig.json && tsc -p tsconfig.node.json
+#15 0.792 
+#15 8.870 vite v8.4.1 building client environment for production...
+#15 8.897 transforming...
+#15 9.790 ✓ 2348 modules transformed.
+#15 9.957 rendering chunks...
+#15 10.12 computing gzip size...
+#15 10.13 dist/index.html                   0.45 kB │ gzip:   0.30 kB
+#15 10.13 dist/assets/index-CPaOdWOL.css   45.62 kB │ gzip:   8.77 kB
+#15 10.13 dist/assets/index-BBIXvwk4.js   438.86 kB │ gzip: 130.38 kB
+#15 10.13 
+#15 10.15 ✓ built in 1.28s
+#15 DONE 10.3s
+
+#16 [runtime 2/4] RUN rm /etc/nginx/conf.d/default.conf
+#16 CACHED
+
+#17 [runtime 3/4] COPY nginx.conf /etc/nginx/nginx.conf
+#17 CACHED
+
+#18 [runtime 4/4] COPY --from=build /app/dist /usr/share/nginx/html
+#18 DONE 0.1s
+
+#19 exporting to image
+#19 exporting layers
+#19 exporting layers 0.3s done
+#19 exporting manifest sha256:c5981479f05a3dd63592879379cfcd763dae12887f148221aa82099abf10badc 0.1s done
+#19 exporting config sha256:3558bcd16d733f31d9ffc116f9a851f39f4d94b95b06e36ba8c284df1d1963a9 0.1s done
+#19 exporting attestation manifest sha256:a194d7e8efebb2885a05f0b2bc283c839d8cd2be1a0c1d7dec1ca6f0b24cacd2 0.1s done
+#19 exporting manifest list sha256:13023fc4ff58088806121a03bdebd372a7c0b02280dbb39dc27a05492d58107b
+#19 exporting manifest list sha256:13023fc4ff58088806121a03bdebd372a7c0b02280dbb39dc27a05492d58107b 0.0s done
+#19 naming to docker.io/library/aiops-hub-web:ui-after done
+#19 unpacking to docker.io/library/aiops-hub-web:ui-after 0.1s done
+#19 DONE 0.7s
+
+#20 resolving provenance for metadata file
+#20 DONE 0.1s
+ aiops-hub-web:ui-after  Built
+
+# exit code: 0

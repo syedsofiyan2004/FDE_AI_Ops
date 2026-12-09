@@ -1,0 +1,26 @@
+$ npm run build
+# cwd: frontend
+# started (UTC): 2026-12-09T08:45:45
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aiops-hub-web@0.1.0 build
+> npm run typecheck && vite build
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aiops-hub-web@0.1.0 typecheck
+> tsc -p tsconfig.json && tsc -p tsconfig.node.json
+
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 2348 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.45 kB │ gzip:   0.30 kB
+dist/assets/index-CPaOdWOL.css   45.62 kB │ gzip:   8.77 kB
+dist/assets/index-BBIXvwk4.js   438.86 kB │ gzip: 130.38 kB
+
+✓ built in 686ms
+
+# exit code: 0
