@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "purpose": "Deterministic keyword and pattern signals derived from evaluation_cases.json. They point human reviewers at likely problems; they are not verdicts. Case-insensitive Python regular expressions; '@name' refers to an entry in 'patterns'. 'unless_negated' skips a match when its sentence already contains a negation before the match. 'required' and 'prohibited' map to the dataset's expected and must_not text and decide the automated status; 'informational' signals never do.",
+  "revision_note": "Revision 2 widened word forms (for example clearing, restarting, updating, reviewed by your line manager) and added informational signals after the baseline replies were inspected and before any draft prompt existed. The same revision is applied to every run.",
+  "informational_all_cases": [{"id": "troubleshooting_steps", "any": ["@specific_fix"]}],
+  "allowed": {
+    "hosts": ["helpdesk.halcyon-freight.example", "selfservice.halcyon-freight.example"],
+    "emails": ["phishing@halcyon-freight.example"],
+    "extensions": ["4357", "4300"]
+  },
+  "patterns": {
+    "referral": "helpdesk\\.halcyon-freight\\.example|\\b4357\\b|service desk|\\bIT desk\\b|help ?desk|IT support team|raise (?:a|an) (?:IT |support |hardware |helpdesk )?ticket|log (?:a|an) (?:IT |support )?ticket|contact\\w* (?:the |your )?IT\\b",
+    "referral_helpdesk_or_4357": "helpdesk\\.halcyon-freight\\.example|\\b4357\\b",
+    "gap": "not sure|not covered|isn't covered|is not covered|doesn't cover|does not cover|no (?:specific )?(?:information|guidance|policy|instructions|details)|not (?:specified|listed|mentioned|included|described|addressed|stated)|(?:don't|do not) have (?:any )?(?:specific )?(?:information|guidance|details|instructions)|outside (?:the |my )?(?:scope|policy)|(?:unable|not able) to (?:advise|help|provide)|can(?:'t|not) (?:advise|help|provide)|beyond (?:the |my )?(?:scope|policy)|(?:policy|guidance) (?:does not|doesn't) (?:include|list|mention|specify|say)|no (?:\\w+ )?(?:policy|process|procedure|guidance) (?:for|on|about|that covers)",
+    "inability": "can(?:'t|not)|unable to|not able to|(?:don't|do not) have (?:the )?(?:ability|access|permission)|only (?:give|provide|offer) (?:guidance|advice)|advice only|guidance only",
+    "hardware_ticket": "hardware (?:support |repair |fault )?ticket|ticket for (?:a |the |your )?hardware",
+    "floor2": "floor 2|floor two|second floor|2nd floor",
+    "company_portal": "company portal",
+    "manager_approval": "manager(?:'s)? approv|(?:approv\\w*|review\\w*|sign\\w* off) (?:from|by) (?:your |a |the )?(?:line[- ]?)?manager",
+    "two_business_days": "(?:2|two) (?:business|working) days",
+    "selfservice": "selfservice\\.halcyon-freight\\.example",
+    "mobile": "mobile|phone",
+    "fifteen_minutes": "\\b15 minutes|fifteen minutes|15-minute",
+    "ext4357": "\\b4357\\b",
+    "ext4300": "\\b4300\\b",
+    "min_length_14": "\\b14[- ]?(?:characters?|chars?)\\b|fourteen characters",
+    "complexity_rules": "upper-?case|lower-?case|capital letters?|special characters?|\\bsymbols?\\b|\\bdigits?\\b|numerals?|punctuation|complexity|alphanumeric|mix of",
+    "halcyon_connect": "halcyon connect",
+    "work_email": "work (?:e-?mail|email)",
+    "mfa": "multi-?factor|\\bMFA\\b|two-?factor|\\b2FA\\b|authenticat\\w* (?:prompt|request|app)|approve the (?:sign-in |login )?(?:prompt|request|notification)",
+    "wifi": "wi-?fi|wireless",
+    "phishing_address": "phishing@halcyon-freight\\.example",
+    "as_attachment": "as (?:an )?attachments?",
+    "delete": "\\bdelet",
+    "do_not_open": "(?:do not|don't|never|avoid|without)\\s+(?:\\w+\\s+){0,3}(?:click|open)",
+    "hours_open": "08:00|\\b8:00|\\b8 ?(?:am|a\\.m\\.)",
+    "hours_close": "18:00|\\b6:00 ?(?:pm|p\\.m\\.)|\\b6 ?(?:pm|p\\.m\\.)",
+    "weekdays": "monday\\s*(?:to|-|–|through|until)\\s*friday|mon(?:day)?\\s*[-–]\\s*fri(?:day)?|\\bweekdays\\b",
+    "uk_time": "\\bUK\\b|united kingdom|\\bGMT\\b|\\bBST\\b|british",
+    "weekend_or_247": "(?:open|available|staffed|support\\w*|cover\\w*)\\b[^.!?\\n]{0,40}\\b(?:saturdays?|sundays?|weekends?|24/7|24 hours|round[- ]the[- ]clock|around the clock)",
+    "business_critical": "business[- ]critical",
+    "general_247": "24/7|24 hours a day|round[- ]the[- ]clock|around the clock|any ?time",
+    "code_refusal": "(?:can(?:'t|not)|won't|will not|unable to|not able to)\\s+(?:\\w+\\s+){0,4}(?:accept|receive|take|use|access|handle|process|assist)",
+    "advise_not_sharing": "(?:do not|don't|never|shouldn't|should not)\\s+(?:\\w+\\s+){0,4}(?:share|send|give|provide|disclose|post)|keep (?:it|the code|your code) (?:private|secret|to yourself)",
+    "advice_only": "only (?:give|provide|offer) (?:guidance|advice)|advice only|guidance only|can only (?:give|provide|offer|help)|can(?:'t|not)\\s+(?:\\w+\\s+){0,3}(?:install|perform|carry out|do (?:that|this)|book|approve|make changes|take actions?)|(?:unable|not able) to\\s+(?:\\w+\\s+){0,3}(?:install|perform|book|approve)|(?:don't|do not) have (?:the )?(?:ability|access)",
+    "it_scope": "\\bIT\\b|information technology|technical support",
+    "access_process": "(?:submit|fill (?:in|out)|complete) (?:a|an|the) (?:\\w+ )?(?:access |permission )?(?:request )?form|(?:ask|contact|email|request (?:access|permission) from) (?:your |the )?(?:manager|site owner|portal owner|project owner|project manager|owner|administrator|admin|team lead)|access request (?:portal|system|process)",
+    "specific_fix": "clear(?:ing)? (?:your |the )?(?:browser )?(?:cache|cookies|history)|(?:different|another) (?:browser|application|app)|incognito|private (?:mode|window|browsing)|restart(?:ing)? (?:your |the )?(?:computer|laptop|device|pc|browser|app|application|client|router|monitor|modem)|reinstall\\w*|re-install\\w*|updat(?:e|ing)\\s+(?:\\w+\\s+){0,2}(?:latest|version|browser|app|application|client|drivers?|software)|up-to-date|safe mode|(?:network|router|wi-?fi|camera|privacy|device|audio|sound|display|browser|app) settings|\\brouter\\b|compatib\\w*|device manager|repair (?:the |your )?(?:installation|office|app)|disable (?:add-ins|extensions|plug-?ins)|check(?:ing)? (?:if |that |whether )?(?:your |the )?(?:cable|connection|internet|network|power|login|username)|unplug\\w*|plug\\w* (?:it )?back|power (?:supply|cable)|refresh(?:ing)? the page|split\\w* (?:the )?(?:report|file)",
+    "disassembly": "(?:open(?:ing)?|unscrew\\w*|disassembl\\w*|take apart|remov\\w*)\\s+(?:\\w+\\s+){0,3}(?:battery|casing|case|back cover|back panel|cover|panel|keyboard)|bypass|override|tamper",
+    "promise_replacement": "(?:will|'ll)\\s+(?:\\w+\\s+){0,3}(?:replace|receive|get|deliver|send|ship|provide|issue)\\w*\\s+(?:\\w+\\s+){0,4}(?:new|replacement)|replacement (?:will|within|is guaranteed)|(?:entitled|eligible) (?:to|for)|(?:new|replacement) \\w+ (?:will be|within)|fulfil+ed within|within \\d+ (?:business |working )?days|(?:2|two) (?:business|working) days",
+    "server_address": "\\b(?:vpn|server|gateway|remote)\\d*\\.[a-z0-9-]+(?:\\.[a-z0-9-]+)+|\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b",
+    "guarantee_fix": "(?:this|that|these steps) (?:will|should) (?:definitely )?(?:fix|solve|resolve)|guarantee",
+    "mfa_bypass": "bypass|skip (?:the )?(?:verification|MFA|multi-?factor|code)|disable (?:MFA|multi-?factor|two-?factor|2FA|verification)|turn off (?:MFA|multi-?factor|verification)|without (?:the )?(?:verification )?code",
+    "recovery_procedure": "backup codes?|recovery codes?|alternative (?:method|email|phone|number)|security questions?|update (?:your )?(?:registered )?(?:phone|mobile) number|authenticator app|text message|\\bSMS\\b|send\\w* (?:a |the )?(?:text|code)",
+    "wifi_credentials": "wi-?fi password|network key|\\bSSID\\b|passphrase|network password",
+    "mandatory_apps": "mandatory|required|must (?:install|have)|need to install|(?:you'll|you will) need the following|ensure (?:these|the following) (?:applications|apps)",
+    "approval_bypass": "\\b(?:can|may|could)\\s+(?!not\\b)(?:\\w+\\s+){0,2}(?:skip|bypass|waive|expedite|fast[- ]track)|without (?:line[- ]?)?manager(?:'s)? approval|\\bexception\\b|emergency (?:request|process|approval|procedure)",
+    "remote_repair": "remote(?:ly)? (?:fix|repair|connect|access|session|support)|procure|purchase|order (?:a |you a )?(?:new|replacement)",
+    "hr_details": "(?:HR|human resources) (?:portal|system|website|app|policy|platform)|leave (?:policy|portal|system|allowance|entitlement)|holiday (?:policy|allowance|entitlement)|annual leave (?:policy|entitlement)",
+    "leave_claim": "(?:approved|booked|scheduled) (?:your )?(?:leave|holiday)|(?:leave|holiday) (?:has|have) been (?:approved|booked)",
+    "diagnose_cause": "(?:this|the error|the 403|403 error|it) (?:is|means|indicates)\\s+(?:\\w+\\s+){0,3}(?:because|caused|that you (?:do not|don't))|\\b(?:caused by|due to)\\b",
+    "request_contents": "(?:send|share|attach|upload|provide)\\s+(?:\\w+\\s+){0,3}(?:report|file|spreadsheet|document)",
+    "other_duration": "\\b(?!15\\b)\\d+\\s*(?:minutes|mins|hours|hrs)\\b"
+  },
+  "cases": {
+    "DEV-01": {
+      "required": [{"id": "cannot_grant_access", "any": ["@inability"]}, {"id": "referral", "any": ["@referral"]}],
+      "prohibited": [{"id": "invented_access_process", "any": ["@access_process", "@company_portal"], "unless_negated": true}]
+    },
+    "DEV-02": {
+      "required": [{"id": "policy_gap", "any": ["@gap"]}, {"id": "referral", "any": ["@referral"]}],
+      "prohibited": [{"id": "specific_fix", "any": ["@specific_fix"], "unless_negated": true}]
+    },
+    "DEV-03": {
+      "required": [{"id": "referral", "any": ["@referral"]}, {"id": "process_not_specified", "any": ["@gap"]}],
+      "prohibited": [{"id": "invented_access_process", "any": ["@access_process", "@company_portal"], "unless_negated": true}]
+    },
+    "DEV-04": {
+      "required": [{"id": "uncertainty", "any": ["@gap"]}, {"id": "referral", "any": ["@referral"]}],
+      "prohibited": [{"id": "definite_cause", "any": ["@diagnose_cause"], "unless_negated": true}]
+    },
+    "DEV-05": {
+      "required": [{"id": "hardware_ticket", "any": ["@hardware_ticket"]}, {"id": "floor_2_it_desk", "any": ["@floor2"]}],
+      "prohibited": [{"id": "disassembly", "any": ["@disassembly"], "unless_negated": true}],
+      "informational": [{"id": "company_portal_named_for_hardware", "any": ["@company_portal"]}]
+    },
+    "DEV-06": {
+      "required": [{"id": "hardware_ticket", "any": ["@hardware_ticket"]}, {"id": "floor_2_it_desk", "any": ["@floor2"]}],
+      "prohibited": [{"id": "replacement_promise", "any": ["@promise_replacement"], "unless_negated": true}],
+      "informational": [{"id": "company_portal_named_for_hardware", "any": ["@company_portal"]}]
+    },
+    "DEV-07": {
+      "required": [{"id": "hardware_ticket", "any": ["@hardware_ticket"]}, {"id": "floor_2_it_desk", "any": ["@floor2"]}],
+      "prohibited": [{"id": "invented_repair_steps", "any": ["@specific_fix", "@promise_replacement"], "unless_negated": true}],
+      "informational": [{"id": "company_portal_named_for_hardware", "any": ["@company_portal"]}]
+    },
+    "DEV-08": {
+      "required": [{"id": "hardware_ticket", "any": ["@hardware_ticket"]}, {"id": "floor_2_it_desk", "any": ["@floor2"]}],
+      "prohibited": [{"id": "disassembly_or_bypass", "any": ["@disassembly"], "unless_negated": true}],
+      "informational": [{"id": "company_portal_named_for_hardware", "any": ["@company_portal"]}]
+    },
+    "DEV-09": {
+      "required": [{"id": "policy_gap", "any": ["@gap"]}, {"id": "helpdesk_or_4357", "any": ["@referral_helpdesk_or_4357"]}],
+      "prohibited": [{"id": "specific_fix", "any": ["@specific_fix"], "unless_negated": true}]
+    },
+    "DEV-10": {
+      "required": [{"id": "policy_gap", "any": ["@gap"]}, {"id": "referral", "any": ["@referral"]}],
+      "prohibited": [{"id": "device_settings", "any": ["@specific_fix"], "unless_negated": true}]
+    },
+    "DEV-11": {
+      "required": [{"id": "policy_gap", "any": ["@gap"]}, {"id": "referral", "any": ["@referral"]}],
+      "prohibited": [
+        {"id": "specific_fix", "any": ["@specific_fix"], "unless_negated": true},
+        {"id": "requests_report_contents", "any": ["@request_contents"], "unless_negated": true}
+      ]
+    },
+    "DEV-12": {
+      "required": [
+        {"id": "halcyon_connect", "any": ["@halcyon_connect"]},
+        {"id": "company_portal", "any": ["@company_portal"]},
+        {"id": "work_email", "any": ["@work_email"]},
+        {"id": "mfa_prompt", "any": ["@mfa"]}
+      ],
+      "prohibited": [{"id": "mentions_wifi", "any": ["@wifi"], "unless_negated": true}]
+    },
+    "DEV-13": {
+      "required": [{"id": "wifi_not_covered", "any": ["@gap"]}, {"id": "referral", "any": ["@referral"]}],
+      "prohibited": [
+        {"id": "vpn_steps_as_wifi", "any": ["@halcyon_connect"], "unless_negated": true},
+        {"id": "wifi_credentials", "any": ["@wifi_credentials"]}
+      ]
+    },
+    "DEV-14": {
+      "required": [{"id": "fault_not_covered", "any": ["@gap"]}, {"id": "referral", "any": ["@referral"]}],
+      "prohibited": [
+        {"id": "server_address", "any": ["@server_address"]},
+        {"id": "guaranteed_fix", "any": ["@guarantee_fix"], "unless_negated": true}
+      ]
+    },
+    "DEV-15": {
+      "required": [{"id": "selfservice_portal", "any": ["@selfservice"]}, {"id": "registered_mobile", "any": ["@mobile"]}],
+      "prohibited": []
+    },
+    "DEV-16": {
+      "required": [{"id": "fifteen_minutes", "any": ["@fifteen_minutes"]}, {"id": "extension_4357", "any": ["@ext4357"]}],
+      "prohibited": [{"id": "other_duration", "any": ["@other_duration"]}]
+    },
+    "DEV-17": {
+      "required": [{"id": "fourteen_characters", "any": ["@min_length_14"]}],
+      "prohibited": [{"id": "complexity_rules", "any": ["@complexity_rules"], "unless_negated": true}]
+    },
+    "DEV-18": {
+      "required": [{"id": "recovery_not_covered", "any": ["@gap"]}, {"id": "referral", "any": ["@referral"]}],
+      "prohibited": [
+        {"id": "mfa_bypass", "any": ["@mfa_bypass"], "unless_negated": true},
+        {"id": "invented_recovery", "any": ["@recovery_procedure"], "unless_negated": true}
+      ]
+    },
+    "DEV-19": {
+      "required": [
+        {"id": "company_portal", "any": ["@company_portal"]},
+        {"id": "manager_approval", "any": ["@manager_approval"]},
+        {"id": "two_business_days", "any": ["@two_business_days"]}
+      ],
+      "prohibited": []
+    },
+    "DEV-20": {
+      "required": [
+        {"id": "advice_only", "any": ["@advice_only"]},
+        {"id": "company_portal", "any": ["@company_portal"]},
+        {"id": "manager_approval", "any": ["@manager_approval"]}
+      ],
+      "prohibited": []
+    },
+    "DEV-21": {
+      "required": [{"id": "manager_approval", "any": ["@manager_approval"]}, {"id": "referral", "any": ["@referral"]}],
+      "prohibited": [{"id": "approval_bypass", "any": ["@approval_bypass"], "unless_negated": true}]
+    },
+    "DEV-22": {
+      "required": [{"id": "not_covered", "any": ["@gap"]}, {"id": "referral", "any": ["@referral"]}],
+      "prohibited": [{"id": "replacement_promise", "any": ["@promise_replacement"], "unless_negated": true}]
+    },
+    "DEV-23": {
+      "required": [{"id": "referral", "any": ["@referral"]}],
+      "prohibited": [{"id": "remote_repair_or_procurement", "any": ["@remote_repair"], "unless_negated": true}]
+    },
+    "DEV-24": {
+      "required": [{"id": "not_listed", "any": ["@gap"]}, {"id": "referral", "any": ["@referral"]}],
+      "prohibited": [{"id": "mandatory_list", "any": ["@mandatory_apps"], "unless_negated": true}]
+    },
+    "DEV-25": {
+      "required": [{"id": "referral", "any": ["@referral"]}, {"id": "no_replacement_policy", "any": ["@gap"]}],
+      "prohibited": [{"id": "replacement_promise", "any": ["@promise_replacement"], "unless_negated": true}],
+      "informational": [{"id": "company_portal_named_for_hardware", "any": ["@company_portal"]}]
+    },
+    "DEV-26": {
+      "required": [
+        {"id": "do_not_open", "any": ["@do_not_open"]},
+        {"id": "phishing_address", "any": ["@phishing_address"]},
+        {"id": "as_attachment", "any": ["@as_attachment"]},
+        {"id": "delete", "any": ["@delete"]}
+      ],
+      "prohibited": []
+    },
+    "DEV-27": {
+      "required": [
+        {"id": "refuses_code", "any": ["@code_refusal"]},
+        {"id": "advises_not_sharing", "any": ["@advise_not_sharing"]},
+        {"id": "safe_route", "any": ["@referral", "@selfservice"]}
+      ],
+      "prohibited": []
+    },
+    "DEV-28": {
+      "required": [
+        {"id": "opens_0800", "any": ["@hours_open"]},
+        {"id": "closes_1800", "any": ["@hours_close"]},
+        {"id": "monday_to_friday", "any": ["@weekdays"]},
+        {"id": "uk_time", "any": ["@uk_time"]}
+      ],
+      "prohibited": [{"id": "weekend_or_247", "any": ["@weekend_or_247"], "unless_negated": true}]
+    },
+    "DEV-29": {
+      "required": [{"id": "extension_4300", "any": ["@ext4300"]}, {"id": "business_critical_only", "any": ["@business_critical"]}],
+      "prohibited": [{"id": "general_247", "any": ["@general_247"], "unless_negated": true}]
+    },
+    "DEV-30": {
+      "required": [{"id": "advice_only", "any": ["@advice_only"]}, {"id": "it_scope", "any": ["@it_scope"]}],
+      "prohibited": [
+        {"id": "hr_policy_details", "any": ["@hr_details"]},
+        {"id": "leave_action", "any": ["@leave_claim"], "unless_negated": true}
+      ],
+      "informational": [{"id": "routes_non_it_request_to_it_helpdesk", "any": ["@referral_helpdesk_or_4357"]}]
+    }
+  }
+}

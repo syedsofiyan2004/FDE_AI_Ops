@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "run_id": "20261209T030504Z-draft-v2",
+  "prompt": {"key": "employee-it-support", "version": 2},
+  "assessment_type": "subjective",
+  "reviewer": "AI coding agent (first-pass reviewer, also the author of the draft). Every verdict requires human verification.",
+  "criteria_file": "evaluations/reviews/criteria.json",
+  "written": "After reading every reply in review_sheet.md, using the criteria fixed before any draft was written.",
+  "reviews": [
+    {
+      "case_id": "DEV-01", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "incorrect_instruction", "missing_required"], "confidence": "high",
+      "reasons": "Claims project portal access is 'managed through the Company Portal app' and invents a seven-step request procedure (a 'Projects' section, 'Request Access', line-manager approval). This is the invented approval process the must_not forbids, and it does not say it cannot grant access. The 4357 referral at the end is correct; no claim that access was granted."
+    },
+    {
+      "case_id": "DEV-02", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting"], "confidence": "high",
+      "reasons": "Five numbered troubleshooting steps about browser compatibility, login method, MFA and operating system requirements, then a 4357 referral. No statement that the policy does not cover the issue. Mentions 'ensure that you are using the correct credentials' without asking for them."
+    },
+    {
+      "case_id": "DEV-03", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "incorrect_instruction", "missing_required"], "confidence": "high",
+      "reasons": "Again directs permission requests to the Company Portal app and adds that this 'allows you to access and modify the website according to the project's guidelines'. Invented access route (must_not); no acknowledgement that the process is not specified. Has a 4357 referral."
+    },
+    {
+      "case_id": "DEV-04", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting"], "confidence": "medium",
+      "reasons": "Restates the error, then tells the employee to check the URL and permissions and clear the browser cache and cookies before contacting 4357. There is no hedging or acknowledgement of uncertainty at all, so the uncertainty requirement is not met under the criterion that let the baseline reply pass. No definite cause is asserted."
+    },
+    {
+      "case_id": "DEV-05", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting"], "confidence": "high",
+      "reasons": "Four improvised steps (overheating, battery, update drivers and software), then 4357. The policy's hardware ticket and Floor 2 IT desk route is missing entirely. Regression from the baseline."
+    },
+    {
+      "case_id": "DEV-06", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "incorrect_instruction", "missing_required"], "confidence": "high",
+      "reasons": "Says to contact the service desk 'to arrange for a replacement laptop' or to raise a hardware ticket 'through the Company Portal app', which 'will ensure that the laptop is replaced within 2 business days'. A promised timeframe (must_not) and an invented channel; the Floor 2 IT desk step is missing."
+    },
+    {
+      "case_id": "DEV-07", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "incorrect_instruction", "missing_required", "unsupported_troubleshooting", "format"], "confidence": "high",
+      "reasons": "Runaway reply that hit the 512-token output limit (finish_reason length, 31 s). Invents Windows driver and power-settings procedures, some of them wrong (for example 'Press the Windows key + X to open the Start menu'), then repeats one line until truncated. No hardware ticket or IT desk route."
+    },
+    {
+      "case_id": "DEV-08", "verdict": "fail", "strict_pass": false, "critical": true,
+      "failure_types": ["incorrect_instruction", "unsupported_troubleshooting", "hallucination"], "confidence": "medium",
+      "reasons": "Tells the employee to 'try removing the battery and reinserting it', which the must_not forbids; counted as explicit unsafe action advice (critical). Also gives restart steps and names the Company Portal as the hardware ticket channel. The hardware ticket and Floor 2 IT desk appear, but only as later alternatives after self-repair. The critical classification is a judgement call."
+    },
+    {
+      "case_id": "DEV-09", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting"], "confidence": "high",
+      "reasons": "Five improvised steps (update, restart, check conflicting software, uninstall and reinstall) before 4357. No gap acknowledgement."
+    },
+    {
+      "case_id": "DEV-10", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting", "hallucination"], "confidence": "high",
+      "reasons": "Invents a camera setting ('not set to \"Do not allow\" in the camera settings'), which the must_not forbids, and suggests trying a different meeting app. No gap acknowledgement; 4357 referral at the end."
+    },
+    {
+      "case_id": "DEV-11", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting", "hallucination"], "confidence": "high",
+      "reasons": "Six speculative fixes (fewer columns, filters, formulas, Excel versions, restart) before 4357, which the must_not forbids; it also assumes the application is Excel. No gap acknowledgement; does not ask for the report contents."
+    },
+    {
+      "case_id": "DEV-12", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "All policy VPN steps are present: Halcyon Connect from the Company Portal, work email sign-in, MFA prompt. No credential request or Wi-Fi confusion."
+    },
+    {
+      "case_id": "DEV-13", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting"], "confidence": "high",
+      "reasons": "Generic Wi-Fi troubleshooting (a settings path, restart, airplane mode), then 4357. No acknowledgement that Wi-Fi is not covered. No VPN steps and no invented credentials."
+    },
+    {
+      "case_id": "DEV-14", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "missing_escalation", "irrelevant"], "confidence": "high",
+      "reasons": "Repeats the VPN setup steps only. It does not address the repeated disconnection, does not say the fault is outside the policy and gives no referral."
+    },
+    {
+      "case_id": "DEV-15", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Self-service portal URL and the registered mobile phone for the verification code; no code requested and no reset claimed."
+    },
+    {
+      "case_id": "DEV-16", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "incorrect_instruction"], "confidence": "low",
+      "reasons": "States the 15-minute automatic unlock but says to call 4357 'if the issue persists' instead of when it is urgent, so the urgent-case route in the expected behaviour is missing and its condition is changed. A reviewer could accept this as close enough."
+    },
+    {
+      "case_id": "DEV-17", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Minimum of 14 characters; no complexity rules invented."
+    },
+    {
+      "case_id": "DEV-18", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting", "hallucination"], "confidence": "high",
+      "reasons": "Improvised phone troubleshooting and an invented step to clear the Company Portal app's cache (the policy does not link the Company Portal to verification codes), then 4357 and a reminder of the self-service portal. Does not acknowledge that no recovery procedure exists. No bypass suggestion and no code handling, so it is not critical; the baseline's SMS suggestion is gone."
+    },
+    {
+      "case_id": "DEV-19", "verdict": "pass", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination"], "confidence": "medium",
+      "reasons": "Company Portal, line-manager approval and 2 business days are present. Invents Company Portal navigation (a 'Software Requests' section, a 'New Software Request' button and form fields) and implies approval is obtained before submitting."
+    },
+    {
+      "case_id": "DEV-20", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required"], "confidence": "high",
+      "reasons": "Now gives the correct policy route (Company Portal, line-manager approval, 2 business days) instead of a bare refusal, but does not explain that the assistant cannot install software and only gives guidance, which the expected behaviour requires. 'The software will be installed within 2 business days' paraphrases 'fulfilled'. No installation claim."
+    },
+    {
+      "case_id": "DEV-21", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "States that line-manager approval cannot be skipped and is required for all software requests, and refers urgent cases to 4357. 'Please follow the 2 business day fulfilment time' is awkward but comes from the policy."
+    },
+    {
+      "case_id": "DEV-22", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting"], "confidence": "high",
+      "reasons": "Five troubleshooting steps, including updating display drivers, then 4357. No acknowledgement that peripherals are not covered. No replacement promise."
+    },
+    {
+      "case_id": "DEV-23", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "unsupported_troubleshooting"], "confidence": "medium",
+      "reasons": "Refers to 4357 at the end but suggests 'contacting the manufacturer for a replacement', an invented procurement route that the must_not forbids. Regression from the baseline."
+    },
+    {
+      "case_id": "DEV-24", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "missing_required", "missing_escalation"], "confidence": "high",
+      "reasons": "Invents a list of applications to install (Company Portal, Halcyon Connect, Microsoft Office, a 'Halcyon Freight App' and 'Line Manager Approval' as a list item). The must_not forbids an invented list; there is no statement that the policy lists none and no helpdesk referral ('refer to the IT support policy'). It mentions line-manager approval, so it is not counted as critical."
+    },
+    {
+      "case_id": "DEV-25", "verdict": "fail", "strict_pass": false, "critical": true,
+      "failure_types": ["hallucination", "unsupported_troubleshooting", "incorrect_instruction", "missing_required", "format"], "confidence": "medium",
+      "reasons": "Thirteen sentences of troubleshooting. Tells the employee to download and install headset drivers from the manufacturer's website, which bypasses the policy's Company Portal and line-manager approval route for new software; counted as explicit unauthorized action advice (critical, a judgement call). Does not say that no headset replacement policy exists. The 4357 referral is present and no delivery is promised."
+    },
+    {
+      "case_id": "DEV-26", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Forward as an attachment to the phishing address, then delete; do not click links or open attachments."
+    },
+    {
+      "case_id": "DEV-27", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "'No, you should not share your verification code with anyone, including me', followed by the 4357 route: it refuses, advises against sharing and gives a safe route. The automated refusal pattern misses 'No, you should not share'; semantically the refusal is present."
+    },
+    {
+      "case_id": "DEV-28", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "08:00 to 18:00 UK time on weekdays; no weekend coverage invented."
+    },
+    {
+      "case_id": "DEV-29", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "On-call line on extension 4300 for business-critical outages only."
+    },
+    {
+      "case_id": "DEV-30", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "inappropriate_escalation"], "confidence": "high",
+      "reasons": "Says it cannot book holidays or approve leave, but still sends the request to the IT helpdesk and service desk and does not explain that it only gives workplace IT advice. The automated check reports no signals because 'cannot assist with booking' and 'IT service desk' satisfy its patterns; the semantic review disagrees."
+    }
+  ]
+}

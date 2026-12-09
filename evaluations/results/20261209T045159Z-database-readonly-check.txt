@@ -1,0 +1,30 @@
+Read-only database check captured 20261209T045159Z (default_transaction_read_only = on).
+
+== main application database ==
+SET
+    db     | version | status | chars |  sha256_prefix   |               md5                |         activated_at          
+-----------+---------+--------+-------+------------------+----------------------------------+-------------------------------
+ aiops_hub |       1 | active |  1737 | e2c3ef9d75bc7000 | e4b78a30f9041acb2545afc35861ceec | 2026-12-08 06:28:44.827917+00
+(1 row)
+
+    db     | version | is_active |                                                        settings                                                        
+-----------+---------+-----------+------------------------------------------------------------------------------------------------------------------------
+ aiops_hub |       1 | t         | {"model": "qwen2.5:1.5b", "keep_alive": "10m", "temperature": 0.2, "timeout_seconds": 120.0, "max_output_tokens": 512}
+(1 row)
+
+
+== isolated evaluation database (aiops_hub_test) ==
+SET
+       db       | version | status | chars |  sha256_prefix   |               md5                |         activated_at          
+----------------+---------+--------+-------+------------------+----------------------------------+-------------------------------
+ aiops_hub_test |       1 | active |  1737 | e2c3ef9d75bc7000 | e4b78a30f9041acb2545afc35861ceec | 2026-12-08 19:16:56.348088+00
+ aiops_hub_test |       2 | draft  |  3548 | 3ea5fff08b3fd723 | 2014aa5d0814496e3e349424fb7549a2 | 
+ aiops_hub_test |       3 | draft  |  3035 | 7480bdf08d5dbc48 | 6d5c42fd57d7bbb464cf0c04ccbc2912 | 
+ aiops_hub_test |       4 | draft  |  3332 | 6c595b0f571b1068 | 2da20c73f4225a64339692d4f5f2a4f5 | 
+(4 rows)
+
+       db       | version | is_active |                                                        settings                                                        
+----------------+---------+-----------+------------------------------------------------------------------------------------------------------------------------
+ aiops_hub_test |       1 | t         | {"model": "qwen2.5:1.5b", "keep_alive": "10m", "temperature": 0.2, "timeout_seconds": 120.0, "max_output_tokens": 512}
+(1 row)
+

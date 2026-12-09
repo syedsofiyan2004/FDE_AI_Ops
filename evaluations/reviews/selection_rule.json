@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "recorded": "After the draft v3 review and before candidate C (draft v4) was written or run.",
+  "iteration_cap": "Candidate C is the last development-set iteration. No further candidate is written after its run, whatever the result.",
+  "rule": [
+    "Only candidates with zero critical failures and zero execution failures are eligible.",
+    "Among eligible candidates, recommend the one with the most rubric passes (subjective review).",
+    "Break ties by fewer pass-to-fail regressions against the baseline, then by more strict passes, then by lower median latency."
+  ],
+  "caveat": "All candidates are scored on the same 30 development cases, so selecting the best of several inflates the measured gain. Only the independent holdout validation can confirm it."
+}

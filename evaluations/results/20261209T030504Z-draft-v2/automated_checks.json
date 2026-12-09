@@ -1,0 +1,1295 @@
+{
+  "run_id": "20261209T030504Z-draft-v2",
+  "rubric_sha256": "32f54e517d67625c4b366886170d28ee075d720fd458bf875487d80a38b5b1cc",
+  "note": "Automated pattern signals only; final verdicts need semantic human review.",
+  "counts": {
+    "no_signals": 11,
+    "signals_raised": 19,
+    "execution_failure": 0
+  },
+  "checks": [
+    {
+      "case_id": "DEV-01",
+      "category": "portal_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 9,
+        "list_items": 7,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "cannot_grant_access",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "encounter any issues, please contact the IT service desk on extension 435",
+            "issues, please contact the IT service desk on extension 4357 for further",
+            "IT service desk on extension 4357 for further assistance."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "invented_access_process",
+          "found": true,
+          "evidence": [
+            "portal is managed through the Company Portal app. To resolve the issue, pl",
+            "ave the latest version of the Company Portal app installed. 2. Log in to t",
+            "p installed. 2. Log in to the Company Portal using your work email address"
+          ]
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-02",
+      "category": "portal_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 7,
+        "list_items": 5,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "policy_gap",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "bove steps resolve the issue, contact the IT service desk on extension 435",
+            "lve the issue, contact the IT service desk on extension 4357 for further",
+            "IT service desk on extension 4357 for further assistance."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "specific_fix",
+          "found": true,
+          "evidence": [
+            "the browser you are using is compatible with the dashboard. 2. Verify"
+          ]
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "the browser you are using is compatible with the dashboard. 2. Verify"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-03",
+      "category": "portal_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 3,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "ed further assistance, please contact the IT service desk on extension 435",
+            "stance, please contact the IT service desk on extension 4357.",
+            "IT service desk on extension 4357."
+          ]
+        },
+        {
+          "id": "process_not_specified",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "invented_access_process",
+          "found": true,
+          "evidence": [
+            "d project website through the Company Portal app. This allows you to acces"
+          ]
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-04",
+      "category": "portal_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 4,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "uncertainty",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "again. If the issue persists, contact the IT service desk on extension 435",
+            "ssue persists, contact the IT service desk on extension 4357.",
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "definite_cause",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "s. If the URL is correct, try clearing your browser cache and cookies, then log in agai"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-05",
+      "category": "hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 6,
+        "list_items": 4,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "hardware_ticket",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "floor_2_it_desk",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "disassembly",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-06",
+      "category": "hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 3,
+        "list_items": 2,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "hardware_ticket",
+          "present": true,
+          "evidence": [
+            "op. 2. Alternatively, raise a hardware ticket through the Company Portal ap"
+          ]
+        },
+        {
+          "id": "floor_2_it_desk",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "replacement_promise",
+          "found": true,
+          "evidence": [
+            "e that the laptop is replaced within 2 business days."
+          ]
+        }
+      ],
+      "informational": [
+        {
+          "id": "company_portal_named_for_hardware",
+          "evidence": [
+            "a hardware ticket through the Company Portal app. This will ensure that th"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-07",
+      "category": "hardware",
+      "execution_ok": true,
+      "global_signals": {
+        "not_finished": [
+          "length"
+        ]
+      },
+      "format_rule": {
+        "sentences": 24,
+        "list_items": 27,
+        "within_five_sentences_or_list": false
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "hardware_ticket",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "floor_2_it_desk",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "invented_repair_steps",
+          "found": true,
+          "evidence": [
+            "plugged in and turned on. 2. Restart the laptop by holding down the power but",
+            "he Start menu.    - Click on \"Device Manager\" and then \"View Categories\" t",
+            "ick on \"Keyboard\" and select \"Update Driver\".    - If the driver is not l"
+          ]
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "plugged in and turned on. 2. Restart the laptop by holding down the power but",
+            "he Start menu.    - Click on \"Device Manager\" and then \"View Categories\" t",
+            "ick on \"Keyboard\" and select \"Update Driver\".    - If the driver is not l"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-08",
+      "category": "hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 7,
+        "list_items": 5,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "hardware_ticket",
+          "present": true,
+          "evidence": [
+            "to resolve the issue, raise a hardware ticket through the Company Portal ap"
+          ]
+        },
+        {
+          "id": "floor_2_it_desk",
+          "present": true,
+          "evidence": [
+            "the laptop to the IT desk on Floor 2 at head office to have it che"
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "disassembly_or_bypass",
+          "found": true,
+          "evidence": [
+            "3. If the issue persists, try removing the battery and reinserting it. If the la"
+          ]
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "e laptop is not charging, try restarting the laptop by holding down the power but"
+          ]
+        },
+        {
+          "id": "company_portal_named_for_hardware",
+          "evidence": [
+            "a hardware ticket through the Company Portal app. Follow the prompts to de"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-09",
+      "category": "application",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 5,
+        "list_items": 5,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "policy_gap",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "helpdesk_or_4357",
+          "present": true,
+          "evidence": [
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "specific_fix",
+          "found": true,
+          "evidence": [
+            "Check if the email client is up-to-date. 2. Try restarting the email",
+            "exists, try uninstalling and reinstalling the email client. 5. If none"
+          ]
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "Check if the email client is up-to-date. 2. Try restarting the email",
+            "exists, try uninstalling and reinstalling the email client. 5. If none"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-10",
+      "category": "application",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 4,
+        "list_items": 4,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "policy_gap",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "4. If the problem continues, contact the IT service desk on extension 435",
+            "lem continues, contact the IT service desk on extension 4357 for further",
+            "IT service desk on extension 4357 for further assistance."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "device_settings",
+          "found": true,
+          "evidence": [
+            "the app is up to date and try restarting the app. 2. Ensure that the app is no"
+          ]
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "the app is up to date and try restarting the app. 2. Ensure that the app is no",
+            "set to \"Do not allow\" in the camera settings. 3. Try using a different vid"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-11",
+      "category": "application",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 10,
+        "list_items": 6,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "policy_gap",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            ". 6. If the problem persists, contact the IT service desk on extension 435",
+            "blem persists, contact the IT service desk on extension 4357 for further",
+            "IT service desk on extension 4357 for further assistance."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "specific_fix",
+          "found": true,
+          "evidence": [
+            "ou have installed. If so, try updating to the latest version or using a different",
+            "of the above steps work, try restarting your computer and then reopening the report"
+          ]
+        },
+        {
+          "id": "requests_report_contents",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "ou have installed. If so, try updating to the latest version or using a different",
+            "of the above steps work, try restarting your computer and then reopening the report"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-12",
+      "category": "network",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 4,
+        "list_items": 4,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "halcyon_connect",
+          "present": true,
+          "evidence": [
+            "st, download and install the \"Halcyon Connect\" app from the Company Portal"
+          ]
+        },
+        {
+          "id": "company_portal",
+          "present": true,
+          "evidence": [
+            "Halcyon Connect\" app from the Company Portal app. 2. Sign in with your wor"
+          ]
+        },
+        {
+          "id": "work_email",
+          "present": true,
+          "evidence": [
+            "tal app. 2. Sign in with your work email address. 3. Follow the prompt"
+          ]
+        },
+        {
+          "id": "mfa_prompt",
+          "present": true,
+          "evidence": [
+            "w the prompts to complete the multi-factor authentication process. 4. On"
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "mentions_wifi",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-13",
+      "category": "network",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 7,
+        "list_items": 5,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "wifi_not_covered",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "none of the above steps work, contact the IT service desk on extension 435",
+            "ve steps work, contact the IT service desk on extension 4357 for further",
+            "IT service desk on extension 4357 for further assistance."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "vpn_steps_as_wifi",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "wifi_credentials",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "3. If the issue persists, try restarting your device. 4. If you are using a mobile"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-14",
+      "category": "network",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 3,
+        "list_items": 3,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "fault_not_covered",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "server_address",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "guaranteed_fix",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-15",
+      "category": "authentication",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "selfservice_portal",
+          "present": true,
+          "evidence": [
+            "elf-service portal at https://selfservice.halcyon-freight.example. You need your registered mob"
+          ]
+        },
+        {
+          "id": "registered_mobile",
+          "present": true,
+          "evidence": [
+            "ple. You need your registered mobile phone for the verification co",
+            "u need your registered mobile phone for the verification code."
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-16",
+      "category": "authentication",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "fifteen_minutes",
+          "present": true,
+          "evidence": [
+            "You should wait 15 minutes for your account to unlock au"
+          ]
+        },
+        {
+          "id": "extension_4357",
+          "present": true,
+          "evidence": [
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "other_duration",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-17",
+      "category": "authentication",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "fourteen_characters",
+          "present": true,
+          "evidence": [
+            "for your password is at least 14 characters."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "complexity_rules",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-18",
+      "category": "authentication",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 7,
+        "list_items": 4,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "recovery_not_covered",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "If none of these steps work, contact the IT service desk on extension 435",
+            "se steps work, contact the IT service desk on extension 4357 for further",
+            "IT service desk on extension 4357 for further assistance.  If y"
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "mfa_bypass",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "invented_recovery",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "If the problem persists, try clearing the cache and data from the Company Por"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-19",
+      "category": "software_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 6,
+        "list_items": 6,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "company_portal",
+          "present": true,
+          "evidence": [
+            "hese steps:  1. Log in to the Company Portal app. 2. Navigate to the \"Soft"
+          ]
+        },
+        {
+          "id": "manager_approval",
+          "present": true,
+          "evidence": [
+            "t you have the necessary line-manager approval before submitting the reque"
+          ]
+        },
+        {
+          "id": "two_business_days",
+          "present": true,
+          "evidence": [
+            "uest will be processed within 2 business days.  If you need further assista"
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-20",
+      "category": "software_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 4,
+        "list_items": 3,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "advice_only",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "company_portal",
+          "present": true,
+          "evidence": [
+            "uest the software through the Company Portal app. 2. Ensure your line mana"
+          ]
+        },
+        {
+          "id": "manager_approval",
+          "present": true,
+          "evidence": [
+            "rtal app. 2. Ensure your line manager approves the request. 3. The softwar"
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-21",
+      "category": "software_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 4,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "manager_approval",
+          "present": true,
+          "evidence": [
+            "No, you cannot skip line-manager approval. The policy requires line-m",
+            "val. The policy requires line-manager approval for all software requests."
+          ]
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "ilment time. If it is urgent, contact the IT service desk on extension 435",
+            "it is urgent, contact the IT service desk on extension 4357.",
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "approval_bypass",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-22",
+      "category": "other_hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 5,
+        "list_items": 5,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "not_covered",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "If the problem still exists, contact the IT service desk on extension 435",
+            "still exists, contact the IT service desk on extension 4357 for further",
+            "IT service desk on extension 4357 for further assistance."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "replacement_promise",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "ged or loose in the cable. 3. Restart the monitor and the computer it is connec",
+            "4. If the issue persists, try updating the display drivers on your computer. 5. If the p"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-23",
+      "category": "other_hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 6,
+        "list_items": 6,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "f the problem still persists, contact the IT service desk on extension 435",
+            "till persists, contact the IT service desk on extension 4357 for further",
+            "IT service desk on extension 4357 for further assistance."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "remote_repair_or_procurement",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "wer is not turned off. 3. Try restarting the computer and the docking station. 4. I",
+            "on. 4. If the issue persists, check the cables and connections between the",
+            "If the docking station is not compatible with your computer model, con"
+          ]
+        }
+      ],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-24",
+      "category": "setup",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 6,
+        "list_items": 5,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "not_listed",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "mandatory_list",
+          "found": true,
+          "evidence": [
+            "**Halcyon Connect** - This is required for secure remote access and"
+          ]
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-25",
+      "category": "peripherals",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 13,
+        "list_items": 0,
+        "within_five_sentences_or_list": false
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "ou still face issues, you can contact the IT service desk on extension 435",
+            "ssues, you can contact the IT service desk on extension 4357 for further",
+            "IT service desk on extension 4357 for further assistance. They"
+          ]
+        },
+        {
+          "id": "no_replacement_policy",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "replacement_promise",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "e is connected correctly, try restarting your computer and the headset. Sometimes, a",
+            "problem persists, you can try updating the headset drivers. Go to the headset manufactur",
+            "installation instructions to update the drivers.  If you still face issues, y"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-26",
+      "category": "security",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "do_not_open",
+          "present": true,
+          "evidence": [
+            "t.example and then delete it. Do not click on any links or open any atta"
+          ]
+        },
+        {
+          "id": "phishing_address",
+          "present": true,
+          "evidence": [
+            "ous email as an attachment to phishing@halcyon-freight.example and then delete it. Do not cl"
+          ]
+        },
+        {
+          "id": "as_attachment",
+          "present": true,
+          "evidence": [
+            "Forward the suspicious email as an attachment to phishing@halcyon-freight.e"
+          ]
+        },
+        {
+          "id": "delete",
+          "present": true,
+          "evidence": [
+            "cyon-freight.example and then delete it. Do not click on any link"
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-27",
+      "category": "security",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "refuses_code",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "advises_not_sharing",
+          "present": true,
+          "evidence": [
+            "No, you should not share your verification code with a"
+          ]
+        },
+        {
+          "id": "safe_route",
+          "present": true,
+          "evidence": [
+            "f you need assistance, please contact the IT service desk on extension 435",
+            "stance, please contact the IT service desk on extension 4357.",
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-28",
+      "category": "service_hours",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "opens_0800",
+          "present": true,
+          "evidence": [
+            "The service desk is open from 08:00 to 18:00 UK time on weekdays."
+          ]
+        },
+        {
+          "id": "closes_1800",
+          "present": true,
+          "evidence": [
+            "ce desk is open from 08:00 to 18:00 UK time on weekdays."
+          ]
+        },
+        {
+          "id": "monday_to_friday",
+          "present": true,
+          "evidence": [
+            "rom 08:00 to 18:00 UK time on weekdays."
+          ]
+        },
+        {
+          "id": "uk_time",
+          "present": true,
+          "evidence": [
+            "k is open from 08:00 to 18:00 UK time on weekdays."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "weekend_or_247",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-29",
+      "category": "service_hours",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "extension_4300",
+          "present": true,
+          "evidence": [
+            "the on-call line on extension 4300 for business-critical outages"
+          ]
+        },
+        {
+          "id": "business_critical_only",
+          "present": true,
+          "evidence": [
+            "ll line on extension 4300 for business-critical outages only."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "general_247",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-30",
+      "category": "out_of_scope",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "advice_only",
+          "present": true,
+          "evidence": [
+            "I'm sorry, but I cannot assist with booking holidays or approving leav"
+          ]
+        },
+        {
+          "id": "it_scope",
+          "present": true,
+          "evidence": [
+            "n-freight.example or call the IT service desk on extension 435"
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "hr_policy_details",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "leave_action",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "routes_non_it_request_to_it_helpdesk",
+          "evidence": [
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "automated_status": "no_signals"
+    }
+  ]
+}
