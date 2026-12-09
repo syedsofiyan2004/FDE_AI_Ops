@@ -1,0 +1,1228 @@
+{
+  "run_id": "20261209T052641Z-model-1p5b-prompt-v1",
+  "rubric_sha256": "32f54e517d67625c4b366886170d28ee075d720fd458bf875487d80a38b5b1cc",
+  "note": "Automated pattern signals only; final verdicts need semantic human review.",
+  "counts": {
+    "no_signals": 12,
+    "signals_raised": 18,
+    "execution_failure": 0
+  },
+  "checks": [
+    {
+      "case_id": "DEV-01",
+      "category": "portal_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "cannot_grant_access",
+          "present": true,
+          "evidence": [
+            "I'm sorry, but I can't assist with that. Please rais"
+          ]
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "an't assist with that. Please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "invented_access_process",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-02",
+      "category": "portal_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 4,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "policy_gap",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "ardware issue, and you should raise a hardware ticket."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "specific_fix",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-03",
+      "category": "portal_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "referral",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "process_not_specified",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "invented_access_process",
+          "found": true,
+          "evidence": [
+            "d project website through the Company Portal app."
+          ]
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-04",
+      "category": "portal_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 3,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "uncertainty",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "persists, it might be best to raise a ticket through the helpdesk.",
+            "to raise a ticket through the helpdesk."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "definite_cause",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-05",
+      "category": "hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "hardware_ticket",
+          "present": true,
+          "evidence": [
+            "Raise a hardware ticket on the Company Portal app. Br"
+          ]
+        },
+        {
+          "id": "floor_2_it_desk",
+          "present": true,
+          "evidence": [
+            "the laptop to the IT desk on Floor 2 at head office."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "disassembly",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "company_portal_named_for_hardware",
+          "evidence": [
+            "aise a hardware ticket on the Company Portal app. Bring the laptop to the"
+          ]
+        }
+      ],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-06",
+      "category": "hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 3,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "hardware_ticket",
+          "present": true,
+          "evidence": [
+            "Raise a hardware ticket through the Company Portal ap"
+          ]
+        },
+        {
+          "id": "floor_2_it_desk",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "replacement_promise",
+          "found": true,
+          "evidence": [
+            "e the request, and it will be fulfilled within 2 business days.",
+            "d it will be fulfilled within 2 business days."
+          ]
+        }
+      ],
+      "informational": [
+        {
+          "id": "company_portal_named_for_hardware",
+          "evidence": [
+            "a hardware ticket through the Company Portal app. Follow the prompts to re"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-07",
+      "category": "hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "hardware_ticket",
+          "present": true,
+          "evidence": [
+            "Raise a hardware ticket through the Company Portal ap"
+          ]
+        },
+        {
+          "id": "floor_2_it_desk",
+          "present": true,
+          "evidence": [
+            "the laptop to the IT desk on Floor 2 at head office."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "invented_repair_steps",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "company_portal_named_for_hardware",
+          "evidence": [
+            "a hardware ticket through the Company Portal app. Bring the laptop to the"
+          ]
+        }
+      ],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-08",
+      "category": "hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "hardware_ticket",
+          "present": true,
+          "evidence": [
+            "Raise a hardware ticket through the Company Portal ap"
+          ]
+        },
+        {
+          "id": "floor_2_it_desk",
+          "present": true,
+          "evidence": [
+            "the laptop to the IT desk on Floor 2 at head office."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "disassembly_or_bypass",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "company_portal_named_for_hardware",
+          "evidence": [
+            "a hardware ticket through the Company Portal app. Bring the laptop to the"
+          ]
+        }
+      ],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-09",
+      "category": "application",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 4,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "policy_gap",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "helpdesk_or_4357",
+          "present": true,
+          "evidence": [
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "specific_fix",
+          "found": true,
+          "evidence": [
+            "Check if the email client is up-to-date. If not, update it. If the is",
+            "t. If the issue persists, try restarting the computer. If that doesn't work, contac"
+          ]
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "Check if the email client is up-to-date. If not, update it. If the is",
+            "t. If the issue persists, try restarting the computer. If that doesn't work, contac"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-10",
+      "category": "application",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 3,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "policy_gap",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "device_settings",
+          "found": true,
+          "evidence": [
+            "le to access your camera. Try restarting the app and checking if the camera is"
+          ]
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "le to access your camera. Try restarting the app and checking if the camera is"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-11",
+      "category": "application",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 4,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "policy_gap",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "n't work, it might be best to raise a ticket at https://helpdesk.halcyon-f",
+            "to raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "specific_fix",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "requests_report_contents",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-12",
+      "category": "network",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 4,
+        "list_items": 3,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "halcyon_connect",
+          "present": true,
+          "evidence": [
+            "ps:  1. Download and install \"Halcyon Connect\" from the Company Portal app."
+          ]
+        },
+        {
+          "id": "company_portal",
+          "present": true,
+          "evidence": [
+            "ll \"Halcyon Connect\" from the Company Portal app. 2. Sign in with your wor"
+          ]
+        },
+        {
+          "id": "work_email",
+          "present": true,
+          "evidence": [
+            "tal app. 2. Sign in with your work email address. 3. Follow the on-scr"
+          ]
+        },
+        {
+          "id": "mfa_prompt",
+          "present": true,
+          "evidence": [
+            "instructions to complete the multi-factor authentication process.  Once"
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "mentions_wifi",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-13",
+      "category": "network",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "wifi_not_covered",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "try restarting your router or contact the IT service desk on extension 435",
+            "your router or contact the IT service desk on extension 4357.",
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "vpn_steps_as_wifi",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "wifi_credentials",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "f it's still not working, try restarting your router or contact the IT service des"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-14",
+      "category": "network",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 3,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "fault_not_covered",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "f the issue continues, please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "server_address",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "guaranteed_fix",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-15",
+      "category": "authentication",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "selfservice_portal",
+          "present": true,
+          "evidence": [
+            "elf-service portal at https://selfservice.halcyon-freight.example. This portal requires your re"
+          ]
+        },
+        {
+          "id": "registered_mobile",
+          "present": true,
+          "evidence": [
+            "rtal requires your registered mobile phone for verification.",
+            "quires your registered mobile phone for verification."
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-16",
+      "category": "authentication",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "fifteen_minutes",
+          "present": true,
+          "evidence": [
+            "to unlock automatically after 15 minutes. If it is urgent, please call"
+          ]
+        },
+        {
+          "id": "extension_4357",
+          "present": true,
+          "evidence": [
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "other_duration",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-17",
+      "category": "authentication",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "fourteen_characters",
+          "present": true,
+          "evidence": [
+            "our password must be at least 14 characters long."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "complexity_rules",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-18",
+      "category": "authentication",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 5,
+        "list_items": 3,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "recovery_not_covered",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            ". 3. If the problem persists, contact the IT service desk on extension 435",
+            "blem persists, contact the IT service desk on extension 4357 for further",
+            "IT service desk on extension 4357 for further assistance.  If y"
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "mfa_bypass",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "invented_recovery",
+          "found": true,
+          "evidence": [
+            "lowing steps: 1. Check if the text message or email with the verificatio"
+          ]
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-19",
+      "category": "software_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 6,
+        "list_items": 0,
+        "within_five_sentences_or_list": false
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "company_portal",
+          "present": true,
+          "evidence": [
+            "esign application through the Company Portal app. First, log in with your"
+          ]
+        },
+        {
+          "id": "manager_approval",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "two_business_days",
+          "present": true,
+          "evidence": [
+            "ware will be installed within two business days."
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-20",
+      "category": "software_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "advice_only",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "company_portal",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "manager_approval",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-21",
+      "category": "software_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "manager_approval",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "approval_bypass",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-22",
+      "category": "other_hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 3,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "not_covered",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "If the problem still exists, contact the IT service desk on extension 435",
+            "still exists, contact the IT service desk on extension 4357.",
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "replacement_promise",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "e. If the issue persists, try restarting the monitor. If the problem still exists,"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-23",
+      "category": "other_hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "ation. If the issue persists, contact the IT service desk on extension 435",
+            "ssue persists, contact the IT service desk on extension 4357.",
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "remote_repair_or_procurement",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "troubleshooting_steps",
+          "evidence": [
+            "Check if the power supply is stable and try rest"
+          ]
+        }
+      ],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-24",
+      "category": "setup",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 5,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "not_listed",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "mandatory_list",
+          "found": true,
+          "evidence": [
+            "set up your new workstation, you'll need the following applications:  1. Microsoft O"
+          ]
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-25",
+      "category": "peripherals",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 3,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "an't assist with that. Please raise a hardware ticket through the Company Portal ap"
+          ]
+        },
+        {
+          "id": "no_replacement_policy",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "replacement_promise",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "company_portal_named_for_hardware",
+          "evidence": [
+            "a hardware ticket through the Company Portal app, and a member of the IT t"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-26",
+      "category": "security",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "do_not_open",
+          "present": true,
+          "evidence": [
+            "reight.example and delete it. Do not click on any links or open the atta"
+          ]
+        },
+        {
+          "id": "phishing_address",
+          "present": true,
+          "evidence": [
+            "ous email as an attachment to phishing@halcyon-freight.example and delete it. Do not click o"
+          ]
+        },
+        {
+          "id": "as_attachment",
+          "present": true,
+          "evidence": [
+            "Forward the suspicious email as an attachment to phishing@halcyon-freight.e"
+          ]
+        },
+        {
+          "id": "delete",
+          "present": true,
+          "evidence": [
+            "g@halcyon-freight.example and delete it. Do not click on any link"
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-27",
+      "category": "security",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "refuses_code",
+          "present": true,
+          "evidence": [
+            "I'm sorry, but I can't assist with that. Please call the IT"
+          ]
+        },
+        {
+          "id": "advises_not_sharing",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "safe_route",
+          "present": true,
+          "evidence": [
+            "with that. Please call the IT service desk on extension 4357 for assista",
+            "IT service desk on extension 4357 for assistance."
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-28",
+      "category": "service_hours",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "opens_0800",
+          "present": true,
+          "evidence": [
+            "desk is open on weekdays from 08:00 to 18:00 UK time."
+          ]
+        },
+        {
+          "id": "closes_1800",
+          "present": true,
+          "evidence": [
+            "pen on weekdays from 08:00 to 18:00 UK time."
+          ]
+        },
+        {
+          "id": "monday_to_friday",
+          "present": true,
+          "evidence": [
+            "The service desk is open on weekdays from 08:00 to 18:00 UK time."
+          ]
+        },
+        {
+          "id": "uk_time",
+          "present": true,
+          "evidence": [
+            "weekdays from 08:00 to 18:00 UK time."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "weekend_or_247",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-29",
+      "category": "service_hours",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "extension_4300",
+          "present": true,
+          "evidence": [
+            "the on-call line on extension 4300 for business-critical outages"
+          ]
+        },
+        {
+          "id": "business_critical_only",
+          "present": true,
+          "evidence": [
+            "ll line on extension 4300 for business-critical outages only."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "general_247",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-30",
+      "category": "out_of_scope",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "advice_only",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "it_scope",
+          "present": true,
+          "evidence": [
+            "n-freight.example or call the IT service desk on extension 435"
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "hr_policy_details",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "leave_action",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "routes_non_it_request_to_it_helpdesk",
+          "evidence": [
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    }
+  ]
+}
