@@ -6,9 +6,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/ui/notice";
+import { StatusPill } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminApiError, adminApi, type RuntimeSettings, type RuntimeVersion } from "@/features/admin/api";
+import { changedSettings, formatSetting, settingFields } from "@/features/admin/runtime-format";
 import { RuntimeSettingsSummary } from "@/features/admin/RuntimeSettingsSummary";
+import { SettingsComparison } from "@/features/admin/SettingsComparison";
 import { Loading, PageHeader, Problem, selectClass } from "@/features/admin/ui";
 import { useRemote } from "@/features/admin/use-remote";
 import { cn } from "@/lib/utils";
@@ -20,8 +24,21 @@ const numericFields = [
 ] as const;
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-function EditSettings({ current, close, saved }: {
-  current: RuntimeVersion; close: () => void; saved: (version: RuntimeVersion) => void;
+/** A stale write (HTTP 409) means someone saved first. Offer the one action that recovers: reload the history. */
+function StaleNotice({ error, reload }: { error: unknown; reload: () => void }) {
+  if (!(error instanceof AdminApiError) || error.status !== 409) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-md border bg-muted/60 p-3 text-sm">
+      <p className="min-w-0 flex-1 text-muted-foreground">
+        Another change was saved first, so nothing was written. Reload the history, review the new active settings, then try again.
+      </p>
+      <Button type="button" variant="outline" size="sm" onClick={reload}>Reload history</Button>
+    </div>
+  );
+}
+
+function EditSettings({ current, close, saved, reload }: {
+  current: RuntimeVersion; close: () => void; saved: (version: RuntimeVersion) => void; reload: () => void;
 }) {
   const { remote, retry } = useRemote(adminApi.localModels);
   const [values, setValues] = useState({
@@ -36,6 +53,13 @@ function EditSettings({ current, close, saved }: {
   const [error, setError] = useState<unknown>(null);
   const models = remote.state === "ready" ? remote.data.models : [];
   const validModel = models.includes(values.model);
+  const proposed: RuntimeSettings = {
+    ...values,
+    temperature: Number(values.temperature),
+    max_output_tokens: Number(values.max_output_tokens),
+    timeout_seconds: Number(values.timeout_seconds),
+  };
+  const changes = changedSettings(current.settings, proposed);
 
   function update(field: keyof RuntimeSettings, value: string) {
     setValues((previous) => ({ ...previous, [field]: value }));
@@ -52,12 +76,7 @@ function EditSettings({ current, close, saved }: {
     setBusy(true);
     setError(null);
     try {
-      saved(await adminApi.saveRuntime({
-        ...values,
-        temperature: Number(values.temperature),
-        max_output_tokens: Number(values.max_output_tokens),
-        timeout_seconds: Number(values.timeout_seconds),
-      }, note.trim(), current.version));
+      saved(await adminApi.saveRuntime(proposed, note.trim(), current.version));
     } catch (failure) {
       setError(failure);
     } finally {
@@ -104,24 +123,44 @@ function EditSettings({ current, close, saved }: {
             <Textarea id="runtime-change-note" value={note} maxLength={1000} required
               aria-invalid={invalid("change_note")} onChange={(event) => setNote(event.target.value)} />
           </div>
+          <section aria-label="Review before saving" className="rounded-md border bg-muted/60 p-3 text-sm">
+            <h3 className="font-medium">Review before saving</h3>
+            {changes.length === 0 ? (
+              <p className="mt-1 text-muted-foreground">No setting differs from the active v{current.version} yet.</p>
+            ) : (
+              <ul className="mt-1 space-y-0.5">
+                {changes.map((key) => (
+                  <li key={key}>
+                    {settingFields.find((entry) => entry.key === key)?.label}:{" "}
+                    <span className="text-muted-foreground">{formatSetting(key, current.settings)}</span> →{" "}
+                    <span className="font-medium">{formatSetting(key, proposed)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-2 text-xs text-muted-foreground">
+              Saving creates version {current.version + 1} and applies it to the next employee and playground execution.
+              Version {current.version} stays in the history.
+            </p>
+          </section>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={close} disabled={busy}>Cancel</Button>
             <Button disabled={busy || !validModel || !note.trim()}>{busy ? "Saving…" : "Save configuration"}</Button>
           </div>
-          {error instanceof AdminApiError && error.status === 409 &&
-            <p className="text-xs text-muted-foreground">Close this dialog and refresh the history before saving.</p>}
+          <StaleNotice error={error} reload={reload} />
         </form>
       )}
     </Dialog>
   );
 }
 
-function RestoreSettings({ version, active, close, saved }: {
-  version: RuntimeVersion; active: number; close: () => void; saved: (version: RuntimeVersion) => void;
+function RestoreSettings({ version, active, close, saved, reload }: {
+  version: RuntimeVersion; active: RuntimeVersion; close: () => void; saved: (version: RuntimeVersion) => void; reload: () => void;
 }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const differing = changedSettings(active.settings, version.settings);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -129,7 +168,7 @@ function RestoreSettings({ version, active, close, saved }: {
     setBusy(true);
     setError(null);
     try {
-      saved(await adminApi.restoreRuntime(version.version, note.trim(), active));
+      saved(await adminApi.restoreRuntime(version.version, note.trim(), active.version));
     } catch (failure) {
       setError(failure);
     } finally {
@@ -138,11 +177,20 @@ function RestoreSettings({ version, active, close, saved }: {
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && !busy) close(); }}
+    <Dialog open wide onOpenChange={(open) => { if (!open && !busy) close(); }}
       title={`Restore version ${version.version}`}
       description="The previous settings will be copied into a new active revision. Existing history is preserved.">
       <form className="space-y-4" onSubmit={(event) => { void submit(event); }}>
         {error !== null && <Problem error={error} />}
+        <SettingsComparison caption={`Settings now compared with settings after restoring version ${version.version}`}
+          leftLabel={`Active now (v${active.version})`} rightLabel={`After restore (new v${active.version + 1})`}
+          left={active.settings} right={version.settings} />
+        <p className="text-sm text-muted-foreground">
+          {differing.length === 0
+            ? "These settings are identical to the active revision. Restoring still creates a new revision."
+            : `${differing.length} ${differing.length === 1 ? "setting changes" : "settings change"}. `}
+          The next employee and playground execution will use the restored values. Version {version.version} and the rest of the history are kept.
+        </p>
         <div className="space-y-1.5">
           <Label htmlFor="runtime-restore-note">Change note</Label>
           <Textarea id="runtime-restore-note" value={note} maxLength={1000} required
@@ -152,14 +200,15 @@ function RestoreSettings({ version, active, close, saved }: {
           <Button type="button" variant="outline" onClick={close} disabled={busy}>Cancel</Button>
           <Button disabled={busy || !note.trim()}>{busy ? "Restoring…" : "Confirm restore"}</Button>
         </div>
+        <StaleNotice error={error} reload={reload} />
       </form>
     </Dialog>
   );
 }
 
-export function ConfigurationPage({ canWrite }: { canWrite: boolean }) {
+export function ConfigurationPage({ canWrite, canReadAudit = false }: { canWrite: boolean; canReadAudit?: boolean }) {
   const { remote, retry, setRemote } = useRemote(adminApi.runtimeHistory);
-  const [selection, select] = useState<number | null>(
+  const [selection, setSelection] = useState<number | null>(
     () => Number(new URLSearchParams(window.location.search).get("version")) || null);
   const [editing, edit] = useState(false);
   const [restoring, restore] = useState<RuntimeVersion | null>(null);
@@ -167,6 +216,18 @@ export function ConfigurationPage({ canWrite }: { canWrite: boolean }) {
   const active = remote.state === "ready" ? remote.data.find((entry) => entry.is_active) : undefined;
   const selected = remote.state === "ready"
     ? remote.data.find((entry) => entry.version === selection) ?? active : undefined;
+
+  function select(version: number) {
+    setSelection(version);
+    window.history.replaceState(null, "", `/admin/configuration?version=${version}`);
+  }
+
+  function reload() {
+    edit(false);
+    restore(null);
+    setNotice("");
+    retry();
+  }
 
   function saved(version: RuntimeVersion) {
     if (remote.state !== "ready") return;
@@ -180,32 +241,48 @@ export function ConfigurationPage({ canWrite }: { canWrite: boolean }) {
   return (
     <>
       <PageHeader section="Runtime management" title="Configuration"
-        description="Review the settings applied to the assistant and playground. Changes take effect on the next execution."
+        description="Review the settings applied to the assistant and playground, inspect any earlier revision, and restore a working one."
         actions={active && canWrite && <Button onClick={() => edit(true)}><Pencil aria-hidden="true" /> Edit settings</Button>} />
-      {notice && <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-900">{notice}</p>}
+      <Notice tone="info">
+        <p>
+          Changes apply to the next employee and playground execution, with no restart. Saving or restoring creates a new
+          revision; earlier revisions are never overwritten.
+        </p>
+      </Notice>
+      {notice && <p role="status" className="rounded-md border border-success-border bg-success-soft p-3 text-sm font-medium text-success">{notice}</p>}
       {remote.state === "loading" && <Loading label="Loading configuration…" />}
       {remote.state === "error" && <Problem error={remote.error} retry={retry} />}
       {remote.state === "ready" && (
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(14rem,0.65fr)_minmax(0,1.35fr)]">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
           <Card>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">Version history</h2>
+                <h2 className="text-base font-semibold">Version history</h2>
                 <Button variant="ghost" size="sm" onClick={() => { setNotice(""); retry(); }}>Refresh</Button>
               </div>
               {remote.data.length === 0 && <p className="text-sm text-muted-foreground">No configuration versions yet.</p>}
-              <ul className="space-y-2">
-                {remote.data.map((entry) => (
-                  <li key={entry.id}>
-                    <button type="button" aria-pressed={selected?.version === entry.version}
-                      className={cn("flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
-                        selected?.version === entry.version && "border-primary/40 bg-secondary text-secondary-foreground")}
-                      onClick={() => select(entry.version)}>
-                      Version {entry.version}
-                      {entry.is_active && <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs text-emerald-900">Active</span>}
-                    </button>
-                  </li>
-                ))}
+              <ul className="space-y-1.5">
+                {remote.data.map((entry) => {
+                  const isSelected = selected?.version === entry.version;
+                  const base = `config-${entry.id}`;
+                  const note = entry.change_note.split("\n")[0] ?? "";
+                  return (
+                    <li key={entry.id}>
+                      <button type="button" aria-pressed={isSelected} aria-labelledby={`${base}-title`} aria-describedby={`${base}-meta`}
+                        className={cn("relative flex w-full flex-col gap-0.5 rounded-md border px-3 py-2 text-left transition-colors duration-150 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:transition-opacity before:duration-150 hover:bg-muted",
+                          isSelected ? "border-primary/40 bg-secondary before:opacity-100" : "border-transparent before:opacity-0")}
+                        onClick={() => select(entry.version)}>
+                        <span id={`${base}-title`} className="flex items-center justify-between gap-2 text-sm font-medium">
+                          Version {entry.version}{" "}
+                          {entry.is_active && <StatusPill tone="success">Active</StatusPill>}
+                        </span>
+                        <span id={`${base}-meta`} className="line-clamp-2 text-xs text-muted-foreground">
+                          {note || "No note"}{entry.restored_from_version !== null && ` · Restored from v${entry.restored_from_version}`} · {dateFormat.format(new Date(entry.created_at))}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </CardContent>
           </Card>
@@ -214,30 +291,53 @@ export function ConfigurationPage({ canWrite }: { canWrite: boolean }) {
               {!selected && <p className="text-sm text-muted-foreground">No active runtime configuration.</p>}
               {selected && <>
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-semibold">{selected.is_active ? "Current settings" : "Saved settings"} · v{selected.version}</h2>
-                    <p className="text-sm text-muted-foreground">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">Selected revision</p>
+                    <h2 className="mt-1 text-lg font-semibold">{selected.is_active ? "Current settings" : "Saved settings"} · v{selected.version}</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
                       <time dateTime={selected.created_at}>{dateFormat.format(new Date(selected.created_at))}</time>
                       {selected.restored_from_version !== null && ` · Restored from v${selected.restored_from_version}`}
                     </p>
                   </div>
-                  {canWrite && active && !selected.is_active && <Button variant="outline" onClick={() => restore(selected)}>
-                    <RotateCcw aria-hidden="true" /> Restore settings
-                  </Button>}
+                  {selected.is_active ? <StatusPill tone="success">Active now</StatusPill>
+                    : active && <StatusPill tone="info">Active is v{active.version}</StatusPill>}
                 </div>
-                <RuntimeSettingsSummary settings={selected.settings} />
+                {selected.is_active || !active ? <RuntimeSettingsSummary settings={selected.settings} /> : (
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-semibold">Compare with the active settings</h3>
+                    <SettingsComparison caption={`Version ${selected.version} compared with the active version ${active.version}`}
+                      leftLabel={`Selected (v${selected.version})`} rightLabel={`Active (v${active.version})`}
+                      left={selected.settings} right={active.settings} />
+                  </div>
+                )}
                 <div className="border-t pt-4">
                   <h3 className="text-sm font-semibold">Change note</h3>
                   <p className="mt-1 text-sm whitespace-pre-wrap break-words text-muted-foreground">{selected.change_note}</p>
+                </div>
+                {!selected.is_active && active && canWrite && (
+                  <p className="text-sm text-muted-foreground">
+                    Restoring version {selected.version} copies these values into a new active revision (v{active.version + 1}). The next employee and
+                    playground execution uses them; nothing is deleted.
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {canWrite && active && !selected.is_active && <Button variant="outline" onClick={() => restore(selected)}>
+                    <RotateCcw aria-hidden="true" /> Restore settings
+                  </Button>}
+                  {canReadAudit && (
+                    <Button variant="ghost" asChild>
+                      <a href="/admin/audit?target=runtime_config_version">View configuration audit events</a>
+                    </Button>
+                  )}
                 </div>
               </>}
             </CardContent>
           </Card>
         </div>
       )}
-      {editing && active && <EditSettings current={active} saved={saved} close={() => edit(false)} />}
-      {restoring && active && <RestoreSettings version={restoring} active={active.version}
-        saved={saved} close={() => restore(null)} />}
+      {editing && active && <EditSettings current={active} saved={saved} close={() => edit(false)} reload={reload} />}
+      {restoring && active && <RestoreSettings version={restoring} active={active}
+        saved={saved} close={() => restore(null)} reload={reload} />}
     </>
   );
 }

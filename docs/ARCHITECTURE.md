@@ -523,6 +523,27 @@ through the public prompt service and are returned only for users with `prompts:
 for older records. Configuration and request trace links are permission-gated and their
 destination APIs independently authorize every read. No audit record is rewritten.
 
+### 10.6 Workspace routes and query state (UI refinement, ADR-026)
+
+The browser app has no client-side router; each address below is a full page load, so state that
+must survive navigation, reload or Back lives in the address. Unknown or malformed values are
+ignored, never trusted. None of this adds an API.
+
+| Address | Query parameters | Meaning |
+|---|---|---|
+| `/` | none | Employee assistant. |
+| `/admin/prompts/<key>` | `version` | Selected saved version (also updated as the selection changes). |
+| `/admin/playground` | `prompt`, `version` | Preselects a prompt and saved version. A prompt or version that does not exist is reported, never replaced. |
+| `/admin/configuration` | `version` | Selected configuration revision. |
+| `/admin/traces` | `range`, `from`, `to`, `outcome`, `source`, `min_ms`, `max_ms`, `prompt`, `prompt_version`, `config_version`, `limit` | The applied search. |
+| `/admin/traces/<reference ID>` | none | One trace. "Back to results" returns to the last applied search, kept in `sessionStorage` (filter settings only). |
+| `/admin/audit` | `actor`, `from`, `through`, `action`, `target` | The applied audit filters. |
+
+Permissions decide which sections are listed; a direct address the account may not use shows
+"Access not available" without requesting data, and the API refuses it independently. When any
+signed-in request returns 401 the API client dispatches `aiops:session-expired` and the workspace
+returns to sign-in with an explanation.
+
 ## 11. Repository layout (target)
 
 ```text
@@ -545,6 +566,6 @@ destination APIs independently authorize every read. No audit record is rewritte
 │   └── tests/                 unit/, integration/, e2e/
 └── frontend/
     ├── package.json  package-lock.json  vite.config.ts  Dockerfile  nginx.conf
-    ├── src/                   app shell, features/assistant, components/ui (shadcn/ui), lib
-    └── e2e/                   Playwright browser tests
+    ├── src/                   app shell, features/assistant, features/admin, components/ui (shadcn/ui), lib
+    └── e2e/                   Playwright browser tests (incl. journeys J1-J4, ui-quality) and tools/ for capture
 ```

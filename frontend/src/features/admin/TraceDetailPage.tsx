@@ -1,17 +1,19 @@
 import { ArrowLeft, CircleAlert, CircleCheck, Clock3, ExternalLink, Gauge, Info, RefreshCw, TriangleAlert } from "lucide-react";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { CopyButton } from "@/components/ui/copy-button";
+import { StatusPill } from "@/components/ui/status-pill";
 import { AdminApiError, adminApi, type CurrentUser, type TraceDetail } from "@/features/admin/api";
 import type { TraceExecution, TraceFinding, TraceSpan } from "@/features/admin/contracts";
 import {
   attributeText, categoryLabels, explainError, formatDuration, formatMoment, normalizeReferenceId,
-  operationName, sourceLabels,
+  operationName, resultsPath, sourceLabels,
 } from "@/features/admin/trace-format";
 import { Breakable, OutcomeBadge, SourceBadge } from "@/features/admin/TracesPage";
-import { Loading, PageHeader, Problem } from "@/features/admin/ui";
+import { Facts, Loading, PageHeader, Problem } from "@/features/admin/ui";
 import { useRemote } from "@/features/admin/use-remote";
 import { cn } from "@/lib/utils";
 
@@ -21,25 +23,13 @@ const kindLabels: Record<TraceSpan["kind"], string> = {
   producer: "Message sent", consumer: "Message received", unspecified: "Operation",
 };
 const statusLabels: Record<TraceSpan["status"], string> = { error: "Failed", ok: "Succeeded", unset: "Completed" };
+const rowColumns = "grid-cols-[minmax(11rem,2fr)_minmax(9rem,3fr)_4.5rem]";
 
 function BackLink() {
   return (
-    <Button variant="ghost" size="sm" asChild>
-      <a href="/admin/traces"><ArrowLeft aria-hidden="true" /> All traces</a>
+    <Button variant="ghost" size="sm" className="-ml-2 w-fit" asChild>
+      <a href={resultsPath()}><ArrowLeft aria-hidden="true" /> Back to results</a>
     </Button>
-  );
-}
-
-function Facts({ items }: { items: [string, ReactNode][] }) {
-  return (
-    <dl className="grid gap-3 sm:grid-cols-2">
-      {items.map(([label, value]) => (
-        <div key={label} className="min-w-0 rounded-md bg-muted px-3 py-2">
-          <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="text-sm font-medium break-words">{value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 
@@ -51,10 +41,10 @@ function Completeness({ detail, refresh }: { detail: TraceDetail; refresh: () =>
   if (detail.summary.complete && !detail.truncated) return null;
   const arriving = incomplete?.recent === true;
   return (
-    <Alert className="border-amber-300 bg-amber-50 text-amber-950" role="status">
+    <Alert className="border-warning-border bg-warning-soft text-warning" role="status">
       <TriangleAlert aria-hidden="true" />
       <AlertTitle>{arriving ? "This trace is still arriving" : "This trace is incomplete"}</AlertTitle>
-      <AlertDescription className="text-amber-950">
+      <AlertDescription className="text-warning">
         {incomplete && (arriving
           ? <p>Some operations have not been exported yet. Spans are sent in batches, so a recent execution can take a few seconds to appear in full.</p>
           : <p>Some operations are missing from the trace store. They may never have been exported, or part of the trace may have expired. Timings cover only the operations that were stored.</p>)}
@@ -90,7 +80,7 @@ function WhatHappened({ detail, spans, show }: {
     });
   } else if (summary.outcome === "succeeded") {
     statements.push({
-      key: "success", icon: <CircleCheck className="size-4 text-emerald-700" aria-hidden="true" />,
+      key: "success", icon: <CircleCheck className="size-4 text-success" aria-hidden="true" />,
       text: `The ${execution ? "execution" : "request"} completed successfully${summary.http_status === null ? "" : ` and returned HTTP ${summary.http_status}`}.`,
     });
   } else if (summary.outcome === "unknown") {
@@ -101,7 +91,7 @@ function WhatHappened({ detail, spans, show }: {
   }
   if (recovered) {
     statements.push({
-      key: "recovered", spanId: recovered.span_id, icon: <TriangleAlert className="size-4 text-amber-700" aria-hidden="true" />,
+      key: "recovered", spanId: recovered.span_id, icon: <TriangleAlert className="size-4 text-warning" aria-hidden="true" />,
       text: "One or more operations reported errors, but the request still succeeded.",
     });
   }
@@ -115,7 +105,7 @@ function WhatHappened({ detail, spans, show }: {
     const span = spans.get(bottleneck.span_id);
     statements.push({
       key: "bottleneck", spanId: bottleneck.span_id,
-      icon: <Gauge className="size-4 text-amber-700" aria-hidden="true" />,
+      icon: <Gauge className="size-4 text-warning" aria-hidden="true" />,
       text: `Most time was spent in ${span ? `${categoryLabels[span.category].toLowerCase()} (${operationName(span)})` : "one operation"}: ${formatDuration(bottleneck.duration_ms)} of its own time, ${Math.round((bottleneck.share ?? 0) * 100)}% of the whole trace.`,
     });
   }
@@ -129,13 +119,13 @@ function WhatHappened({ detail, spans, show }: {
   if (coldStart && coldStart.duration_ms !== null) {
     statements.push({
       key: "cold", spanId: coldStart.span_id,
-      icon: <TriangleAlert className="size-4 text-amber-700" aria-hidden="true" />,
+      icon: <TriangleAlert className="size-4 text-warning" aria-hidden="true" />,
       text: `The model needed ${formatDuration(coldStart.duration_ms)} to load into memory before answering. A longer keep-alive keeps the model loaded between requests.`,
     });
   }
 
   return (
-    <Card>
+    <Card className={cn("border-l-4", failure ? "border-l-destructive" : summary.outcome === "succeeded" ? "border-l-success" : "border-l-warning")}>
       <CardContent>
         <h2 className="mb-3 text-lg font-semibold">What happened</h2>
         <ul className="space-y-3">
@@ -161,7 +151,7 @@ function VersionsUsed({ execution, user }: { execution: TraceExecution; user: Cu
   const canReadConfig = user.permissions.includes("config:read");
   return (
     <Card>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-4">
         <h2 className="text-lg font-semibold">Versions used</h2>
         <section className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -184,7 +174,7 @@ function VersionsUsed({ execution, user }: { execution: TraceExecution; user: Cu
           ) : <p className="text-sm text-muted-foreground">No prompt was recorded.</p>}
           {prompt?.version_id && <p className="text-xs text-muted-foreground">Version ID <code className="break-all">{prompt.version_id}</code></p>}
         </section>
-        <section className="space-y-3 border-t pt-4">
+        <section className="space-y-2 border-t pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Runtime configuration</h3>
             {canReadConfig && configuration.version !== null && (
@@ -197,7 +187,7 @@ function VersionsUsed({ execution, user }: { execution: TraceExecution; user: Cu
           </div>
           {configuration.version === null
             ? <p className="text-sm text-muted-foreground">The execution failed before the runtime configuration was applied.</p>
-            : <Facts items={[
+            : <Facts columns={3} items={[
               ["Configuration version", `Version ${configuration.version}`],
               ["Model", optional(configuration.model)],
               ["Temperature", optional(configuration.temperature)],
@@ -207,7 +197,7 @@ function VersionsUsed({ execution, user }: { execution: TraceExecution; user: Cu
             ]} />}
         </section>
         {execution.history_messages !== null && (
-          <p className="border-t pt-4 text-sm text-muted-foreground">
+          <p className="border-t pt-3 text-sm text-muted-foreground">
             {execution.history_messages === 0 ? "No earlier conversation messages were included."
               : `${execution.history_messages} earlier conversation messages were included.`}
           </p>
@@ -215,6 +205,19 @@ function VersionsUsed({ execution, user }: { execution: TraceExecution; user: Cu
       </CardContent>
     </Card>
   );
+}
+
+/** Moves focus between operation rows with the arrow keys. Selecting still needs Enter or Space. */
+function moveFocus(event: KeyboardEvent<HTMLOListElement>) {
+  const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+  if (!keys.includes(event.key)) return;
+  const rows = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button")];
+  const current = rows.indexOf(document.activeElement as HTMLButtonElement);
+  if (current < 0) return;
+  event.preventDefault();
+  const next = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1
+    : Math.min(rows.length - 1, Math.max(0, current + (event.key === "ArrowDown" ? 1 : -1)));
+  rows[next]?.focus();
 }
 
 function Waterfall({ spans, selectedId, flagged, select }: {
@@ -226,42 +229,41 @@ function Waterfall({ spans, selectedId, flagged, select }: {
       <CardContent className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-semibold">Operations</h2>
-          <p className="text-xs text-muted-foreground">Nested by caller, in start order. Bars show when each operation ran.</p>
+          <p className="text-xs text-muted-foreground">Nested by caller, in start order. Bars use the recorded start and duration of each operation. Use the arrow keys to move between rows.</p>
         </div>
-        <div className="overflow-x-auto">
-          <div className="min-w-[38rem]">
-            <div className="grid grid-cols-[minmax(13rem,2fr)_minmax(10rem,3fr)_4.5rem] gap-3 border-b pb-2 text-xs text-muted-foreground">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Operations waterfall">
+          <div className="min-w-[36rem]">
+            <div className={cn("grid gap-3 border-b pb-2 text-xs text-muted-foreground", rowColumns)}>
               <span>Operation</span>
               <span className="flex justify-between tabular-nums" aria-hidden="true">
-                {[0, 0.5, 1].map((fraction) => <span key={fraction}>{formatDuration(total * fraction)}</span>)}
+                {[0, 0.25, 0.5, 0.75, 1].map((fraction) => <span key={fraction}>{formatDuration(total * fraction)}</span>)}
               </span>
               <span className="text-right">Duration</span>
             </div>
-            <ol aria-label="Operations in this trace">
+            <ol aria-label="Operations in this trace" onKeyDown={moveFocus}>
               {spans.map((span) => {
                 const left = Math.min(999, (span.start_offset_ms / total) * 1000);
                 const width = Math.max(4, Math.min(1000 - left, (span.duration_ms / total) * 1000));
                 const failed = span.status === "error";
-                const selected = span.span_id === selectedId;
                 return (
                   <li key={span.span_id}>
-                    <button id={`span-${span.span_id}`} type="button" aria-pressed={selected} onClick={() => select(span.span_id)}
-                      className={cn("grid w-full grid-cols-[minmax(13rem,2fr)_minmax(10rem,3fr)_4.5rem] items-center gap-3 rounded-md px-1 py-1.5 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
-                        selected && "bg-secondary")}>
+                    <button id={`span-${span.span_id}`} type="button" aria-pressed={span.span_id === selectedId} onClick={() => select(span.span_id)}
+                      className={cn("relative grid w-full items-center gap-3 rounded-md px-1 py-1.5 text-left transition-colors duration-150 before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity before:duration-150 hover:bg-muted aria-pressed:bg-secondary aria-pressed:before:opacity-100", rowColumns)}>
                       <span className={cn("flex min-w-0 items-center gap-2", indents[Math.min(span.depth, indents.length - 1)])}>
                         {failed ? <CircleAlert className="size-4 shrink-0 text-destructive" aria-label="Failed" />
-                          : flagged.has(span.span_id) ? <Gauge className="size-4 shrink-0 text-amber-700" aria-label="Slowest operation" />
+                          : flagged.has(span.span_id) ? <Gauge className="size-4 shrink-0 text-warning" aria-label="Slowest operation" />
                             : <span className="size-4 shrink-0" aria-hidden="true" />}
                         <span className="min-w-0">
                           <span className={cn("block truncate text-sm font-medium", failed && "text-destructive")}>{categoryLabels[span.category]}</span>
                           <span className="block truncate font-mono text-xs text-muted-foreground">{operationName(span)}</span>
-                          {span.orphan && <span className="block text-xs text-amber-800">Parent operation missing</span>}
+                          {span.orphan && <span className="block text-xs text-warning">Parent operation missing</span>}
                         </span>
                       </span>
                       <svg className="h-5 w-full" viewBox="0 0 1000 20" preserveAspectRatio="none" aria-hidden="true">
+                        {[0, 250, 500, 750, 1000].map((x) => <line key={x} x1={x} x2={x} y1="0" y2="20" className="stroke-border" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
                         <rect x="0" y="9" width="1000" height="2" className="fill-muted" />
                         <rect x={left} y="3" width={width} height="14" rx="2"
-                          className={failed ? "fill-red-600" : flagged.has(span.span_id) ? "fill-amber-500" : "fill-primary/70"} />
+                          className={failed ? "fill-destructive" : flagged.has(span.span_id) ? "fill-warning" : "fill-primary/70"} />
                       </svg>
                       <span className="text-right text-xs tabular-nums">{formatDuration(span.duration_ms)}</span>
                     </button>
@@ -280,14 +282,15 @@ function SpanDetails({ span }: { span: TraceSpan | undefined }) {
   if (!span) return null;
   const failed = span.status === "error";
   return (
-    <Card className="min-w-0 xl:sticky xl:top-6">
+    <Card tabIndex={0} role="region" aria-label="Selected operation details"
+      className="min-w-0 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:overflow-y-auto">
       <CardContent className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold">Selected operation</h2>
           <p className="mt-2 font-medium">{categoryLabels[span.category]}</p>
           <p className="font-mono text-xs break-all text-muted-foreground">{operationName(span)}</p>
         </div>
-        <div className={cn("rounded-md border p-3 text-sm", failed ? "border-red-200 bg-red-50 text-red-950" : "bg-muted")}>
+        <div className={cn("rounded-md border p-3 text-sm", failed ? "border-danger-border bg-danger-soft text-destructive" : "bg-muted")}>
           <p className="font-medium">{statusLabels[span.status]}{span.error_code && <> · <code><Breakable text={span.error_code} /></code></>}</p>
           {failed && <p className="mt-1">{explainError(span.error_code)}</p>}
         </div>
@@ -322,9 +325,9 @@ function Timings({ execution }: { execution: TraceExecution }) {
   const { timings, response } = execution;
   return (
     <Card>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3">
         <h2 className="text-lg font-semibold">Timing and response</h2>
-        <Facts items={[
+        <Facts columns={3} items={[
           ["Total execution", formatDuration(timings.total_ms)],
           ["Model call", optionalMs(timings.model_call_ms)],
           ["Model load", optionalMs(timings.model_load_ms)],
@@ -363,28 +366,34 @@ function TraceView({ detail, user, refresh }: { detail: TraceDetail; user: Curre
       <PageHeader section="Trace explorer" title={title}
         description={`${summary.source ? sourceLabels[summary.source] : "Unknown source"} · started ${formatMoment(summary.started_at)}`}
         actions={<Button variant="outline" onClick={refresh}><RefreshCw aria-hidden="true" /> Refresh</Button>} />
-      <p className="text-sm text-muted-foreground">Reference ID <code className="break-all text-foreground">{summary.trace_id}</code></p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <OutcomeBadge outcome={summary.outcome} />
+        {summary.error_code && <code className="text-xs"><Breakable text={summary.error_code} /></code>}
+        <SourceBadge source={summary.source} />
+        <StatusPill tone={summary.complete ? "success" : "warning"}>{summary.complete ? "Complete stored trace" : "Partial trace"}</StatusPill>
+        <span className="text-xs font-medium text-muted-foreground">Reference ID</span>
+        <code className="rounded bg-muted px-1.5 py-0.5 text-xs break-all select-all">{summary.trace_id}</code>
+        <CopyButton value={summary.trace_id} />
+      </div>
       <Completeness detail={detail} refresh={refresh} />
-      <dl className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        <WhatHappened detail={detail} spans={byId} show={show} />
+        {execution && <VersionsUsed execution={execution} user={user} />}
+      </div>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {([
-          ["Outcome", <><OutcomeBadge outcome={summary.outcome} />{summary.error_code && <code className="mt-1 block text-xs"><Breakable text={summary.error_code} /></code>}</>],
           ["Execution time", formatDuration(summary.duration_ms)],
-          ["Source", <SourceBadge source={summary.source} />],
           ["HTTP status", optional(summary.http_status)],
           ["Model", optional(summary.model)],
           ["Operations", summary.span_count],
         ] as [string, ReactNode][]).map(([label, value]) => (
-          <div key={label} className="min-w-0 rounded-xl border bg-card px-4 py-3">
+          <div key={label} className="min-w-0 rounded-xl border bg-card px-4 py-2.5">
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="mt-1 text-sm font-semibold break-words">{value}</dd>
+            <dd className="mt-0.5 text-sm font-semibold break-words">{value}</dd>
           </div>
         ))}
       </dl>
-      <div className="grid items-start gap-4 xl:grid-cols-2">
-        <WhatHappened detail={detail} spans={byId} show={show} />
-        {execution && <VersionsUsed execution={execution} user={user} />}
-      </div>
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)]">
         <Waterfall spans={spans} selectedId={selectedId} flagged={flagged} select={select} />
         <SpanDetails span={selectedId ? byId.get(selectedId) : undefined} />
       </div>

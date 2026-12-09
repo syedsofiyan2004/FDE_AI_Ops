@@ -52,6 +52,9 @@ export class AdminApiError extends Error {
   }
 }
 
+/** Dispatched on `window` when a signed-in request is refused with 401, so the workspace can ask for a new sign-in. */
+export const SESSION_EXPIRED_EVENT = "aiops:session-expired";
+
 function csrfToken(): string {
   return document.cookie.match(/(?:^|;\s*)aiops_csrf=([a-f0-9]{64})(?:;|$)/)?.[1] ?? "";
 }
@@ -70,6 +73,9 @@ async function request<T>(path: string, method = "GET", data?: object): Promise<
     throw new AdminApiError("Could not reach the workspace. Check the local service and retry.", 0, null);
   }
   if (response.status === 204) return undefined as T;
+  if (response.status === 401 && !["/auth/login", "/auth/me", "/auth/logout"].includes(path)) {
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  }
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const error = typeof payload === "object" && payload !== null && "error" in payload
@@ -98,6 +104,7 @@ const versionsPath = (key: string) => `/admin/prompts/${encodeURIComponent(key)}
 
 export const adminApi = {
   me: () => request<CurrentUser>("/auth/me"),
+  runtimeCurrent: () => request<RuntimeVersion>("/admin/runtime-config"),
   login: (username: string, password: string) =>
     request<CurrentUser>("/auth/login", "POST", { username, password }),
   logout: () => request<void>("/auth/logout", "POST"),

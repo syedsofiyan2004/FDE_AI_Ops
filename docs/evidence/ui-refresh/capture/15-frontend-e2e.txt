@@ -1,0 +1,54 @@
+$ npm run e2e   (admin, assistant, journeys J1-J4, runtime, traces, ui-quality)
+# cwd: frontend
+# started (UTC): 2026-12-09T08:48:40
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aiops-hub-web@0.1.0 e2e
+> playwright test
+
+
+Running 13 tests using 1 worker
+
+(node:24144) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   1 e2e\admin.spec.ts:41:1 › AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, and roll back (18.9s)
+(node:7500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  2 e2e\assistant.spec.ts:30:1 › AC-S1: an employee gets an answer with prompt, model, latency and reference ID (11.0s)
+  ok  3 e2e\assistant.spec.ts:78:1 › AC-S8 (UI): a blank question cannot be sent (738ms)
+  ok  4 e2e\journeys.spec.ts:107:1 › J1: an employee's reference ID takes an analyst to the exact versions and back to the same search (12.4s)
+  ok  5 e2e\journeys.spec.ts:213:1 › J2: a draft is compared, tested and traced without changing what employees get; publishing needs a note (13.3s)
+  ok  6 e2e\journeys.spec.ts:330:1 › J3: a model timeout is diagnosed from its reference ID, recovered by restoring settings, and audited (18.9s)
+  ok  7 e2e\journeys.spec.ts:473:1 › J4: each role sees and can do only what its permissions allow, sessions end cleanly, and the last administrator is protected (12.8s)
+  ok  8 e2e\runtime.spec.ts:69:1 › AC-CFG and AC-PLY: save and restore live settings, and run a draft without publishing (16.7s)
+  ok  9 e2e\traces.spec.ts:47:1 › AC-TRC: an analyst follows a reference ID to the cause of a failure and filters executions (28.8s)
+  ok 10 e2e\ui-quality.spec.ts:65:1 › every screen fits the page at 1440, 1280, 1024, 768 and 390 px, and loads nothing from another origin (37.4s)
+  ok 11 e2e\ui-quality.spec.ts:102:1 › on a narrow screen the navigation is a drawer that traps focus, closes with Escape and returns focus (1.7s)
+  ok 12 e2e\ui-quality.spec.ts:126:1 › the keyboard reaches a skip link first, focus is always visible, and reduced motion is honoured (1.3s)
+  ok 13 e2e\ui-quality.spec.ts:157:1 › the employee assistant is usable at 390 px with the keyboard alone (595ms)
+
+
+  1) e2e\admin.spec.ts:41:1 › AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, and roll back 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 12
+
+      151 |     expect(restored.status()).toBe(200);
+      152 |     const restoredBody = (await restored.json()) as { prompt: { version: number } };
+    > 153 |     expect(restoredBody.prompt.version).toBe(original.version);
+          |                                         ^
+      154 |
+      155 |     const auditReply = await page.request.get("/api/v1/admin/audit-events");
+      156 |     expect(auditReply.status()).toBe(200);
+        at D:\Admin_Centre\frontend\e2e\admin.spec.ts:153:41
+
+    Error Context: test-results\admin-AC-IAM-AC-PRM-assign-c37b2-he-live-trace-and-roll-back\error-context.md
+
+  1 failed
+    e2e\admin.spec.ts:41:1 › AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, and roll back 
+  12 passed (3.0m)
+
+# exit code: 1

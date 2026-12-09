@@ -1,0 +1,326 @@
+{
+  "label": "after",
+  "widths": [
+    "1440",
+    "390"
+  ],
+  "results": [
+    {
+      "screen": "01-assistant-welcome",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "02-assistant-reply",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "03-admin-sign-in",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": [
+        "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ]
+    },
+    {
+      "screen": "04-prompts-list",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "05-prompt-active",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "06-prompt-draft-selected",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "07-prompt-compare",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "08-playground-empty",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "09-playground-result",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "10-configuration-active",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "11-configuration-historical-faulty",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "12-configuration-restore-dialog",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": [
+        "console: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-nzTgYzXYD"
+      ]
+    },
+    {
+      "screen": "13-configuration-edit-dialog",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": [
+        "console: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-nzTgYzXYD"
+      ]
+    },
+    {
+      "screen": "14-traces-default",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "15-traces-failed-filter",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "16-trace-failed",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "17-trace-success",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "18-audit-list",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "19-audit-restore-details",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "20-user-access",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "21-role-manager-landing",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "22-role-analyst-landing",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "23-role-auditor-landing",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "24-role-noaccess-landing",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "25-assistant-error",
+      "width": 1440,
+      "overflowPx": 0,
+      "consoleErrors": [
+        "console: Failed to load resource: the server responded with a status of 504 (Gateway Timeout)"
+      ]
+    },
+    {
+      "screen": "01-assistant-welcome",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "02-assistant-reply",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "03-admin-sign-in",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": [
+        "console: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ]
+    },
+    {
+      "screen": "04-prompts-list",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "05-prompt-active",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "06-prompt-draft-selected",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "07-prompt-compare",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "08-playground-empty",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "09-playground-result",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "10-configuration-active",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "11-configuration-historical-faulty",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "12-configuration-restore-dialog",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": [
+        "console: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-nzTgYzXYD"
+      ]
+    },
+    {
+      "screen": "13-configuration-edit-dialog",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": [
+        "console: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-nzTgYzXYD"
+      ]
+    },
+    {
+      "screen": "14-traces-default",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "15-traces-failed-filter",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "16-trace-failed",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "17-trace-success",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "18-audit-list",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "19-audit-restore-details",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "20-user-access",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "21-role-manager-landing",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "22-role-analyst-landing",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "23-role-auditor-landing",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "24-role-noaccess-landing",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": []
+    },
+    {
+      "screen": "25-assistant-error",
+      "width": 390,
+      "overflowPx": 0,
+      "consoleErrors": [
+        "console: Failed to load resource: the server responded with a status of 504 (Gateway Timeout)"
+      ]
+    }
+  ],
+  "failures": []
+}

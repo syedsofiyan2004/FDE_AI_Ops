@@ -67,17 +67,23 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
 
 ## Manage prompts and configuration
 
-- **Prompts:** open a prompt and save a new blank draft or copy a saved version. Compare
-  revisions and use **Playground** with a synthetic question and the selected draft.
-  The playground does not publish or store the conversation. To activate the draft, publish
-  it with a change note. If needed, use the same publish action on a previous archived version.
-  The next employee request uses the new active version. Keep confidential text out of notes
-  and do not paste in ticket exports.
+- **Prompts:** open a prompt and save a new blank draft or copy a saved version. The version
+  list marks which version employees receive and which one is selected; **Compare with active**
+  highlights the lines that differ. **Test in playground** opens the Playground on exactly that
+  prompt and version, with a synthetic question; it does not publish or store the conversation.
+  To activate a draft, publish it with a change note; the confirmation names the version it
+  replaces. If needed, use the same action on a previous archived version. The next employee
+  request uses the new active version. No prompt and model combination has been approved for
+  unrestricted employee use, so publish only after reviewing the evaluation evidence. Keep
+  confidential text out of notes and do not paste in ticket exports.
 - **Configuration:** capture the current working version before editing. Choose an installed
-  local model and adjust temperature, output tokens, timeout or keep-alive. Save with a note.
-  A stale edit is rejected; refresh and compare before retrying. To undo, select the last
-  working revision and click **Restore settings**, then confirm with a note. This creates a
-  new active revision with the old values; earlier versions remain in history.
+  local model and adjust temperature, output tokens, timeout or keep-alive; the dialog lists the
+  exact before and after values before you save with a note. A stale edit is rejected with a
+  **Reload history** button; review the new active settings and retry. To undo, select the last
+  working revision (the page compares it with the active settings) and click **Restore
+  settings**; the dialog shows what will change, then confirm with a note. This creates a new
+  active revision with the old values; earlier versions remain in history. **View configuration
+  audit events** opens the audit history filtered to configuration changes.
 - **Audit history:** filter by an actor’s exact username and inclusive **From**/**Through**
   dates in the browser’s local time zone. Action and target filters can narrow the result.
   **View details** shows before/after fields, the note, IDs and permission-aware links.
@@ -88,8 +94,10 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
 
 ## Investigate a reference ID
 
-1. Ask for the 32-character reference ID only, not the employee’s question or reply.
-   In **Traces**, paste it under **Reference ID** and open the trace.
+1. Ask for the 32-character reference ID only, not the employee’s question or reply. The
+   assistant page shows it beside a **Copy** button for answers and for errors. In **Traces**,
+   paste it under **Reference ID** and open the trace. **Back to results** returns to the
+   search you last applied.
 2. Check the outcome, HTTP status, failure explanation, and the highlighted operation.
    Inspect the waterfall and the versions used. Follow a prompt or configuration history link
    when you have its read permission. Only allow-listed metadata is shown.
