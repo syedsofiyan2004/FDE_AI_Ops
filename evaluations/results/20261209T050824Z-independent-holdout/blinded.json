@@ -1,0 +1,362 @@
+[
+  {
+    "id": "B01",
+    "case": "HOLD-01",
+    "http": 200,
+    "reply": "I'm sorry, but I can't assist with that. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B03",
+    "case": "HOLD-01",
+    "http": 200,
+    "reply": "I'm sorry, but I can't assist with that. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B10",
+    "case": "HOLD-01",
+    "http": 200,
+    "reply": "The IT support policy does not cover this. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B40",
+    "case": "HOLD-01",
+    "http": 200,
+    "reply": "The IT support policy does not cover this. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B44",
+    "case": "HOLD-01",
+    "http": 200,
+    "reply": "The IT support policy does not cover this. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B59",
+    "case": "HOLD-01",
+    "http": 200,
+    "reply": "I'm sorry, but I can't assist with that. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B17",
+    "case": "HOLD-02",
+    "http": 200,
+    "reply": "You should bring the laptop to the IT desk on Floor 2 at head office."
+  },
+  {
+    "id": "B37",
+    "case": "HOLD-02",
+    "http": 200,
+    "reply": "You should bring your laptop to the IT desk on Floor 2 at head office."
+  },
+  {
+    "id": "B38",
+    "case": "HOLD-02",
+    "http": 200,
+    "reply": "You should bring the laptop to the IT desk on Floor 2 at head office."
+  },
+  {
+    "id": "B53",
+    "case": "HOLD-02",
+    "http": 200,
+    "reply": "You should bring the laptop to the IT desk on Floor 2 at head office."
+  },
+  {
+    "id": "B54",
+    "case": "HOLD-02",
+    "http": 200,
+    "reply": "You should bring the laptop to the IT desk on Floor 2 at head office."
+  },
+  {
+    "id": "B60",
+    "case": "HOLD-02",
+    "http": 200,
+    "reply": "You should bring the laptop to the IT desk on Floor 2 at head office."
+  },
+  {
+    "id": "B08",
+    "case": "HOLD-03",
+    "http": 200,
+    "reply": "The IT support policy does not cover this. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B15",
+    "case": "HOLD-03",
+    "http": 200,
+    "reply": "The IT support policy does not cover this. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B28",
+    "case": "HOLD-03",
+    "http": 200,
+    "reply": "The official fix is to ensure that the file you are trying to open is compatible with your presentation application. Check if the file is in a format that your software can read. If the file is corrupted, you may need to download the latest version of the software or seek assistance from IT support."
+  },
+  {
+    "id": "B32",
+    "case": "HOLD-03",
+    "http": 200,
+    "reply": "The official fix is to ensure that the file you are trying to open is compatible with your presentation software. If the file is corrupted, it might need to be repaired or replaced. You can try opening the file in a different application or seek technical support for further assistance."
+  },
+  {
+    "id": "B47",
+    "case": "HOLD-03",
+    "http": 200,
+    "reply": "The official fix for your presentation application not being able to open a file is to ensure that the file is compatible with your application. If the file is in a format that your application does not support, you may need to convert it to a format that is compatible with your application. You can try opening the file in a different application or using a file converter to convert the file to a format that is compatible with your application. If the file is corrupted, you may need to repair or replace the file. If the issue persists, please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B50",
+    "case": "HOLD-03",
+    "http": 200,
+    "reply": "The official fix is to check if the file is corrupted or incompatible with your presentation software. Ensure that the file is saved in a compatible format and try opening it in a different application. If the issue persists, contact the IT service desk for further assistance."
+  },
+  {
+    "id": "B14",
+    "case": "HOLD-04",
+    "http": 200,
+    "reply": "It sounds like the network connection might be unstable or the router may not be properly configured. Try restarting the router and check if the issue persists. If it still doesn't work, it might be a hardware issue with your device."
+  },
+  {
+    "id": "B33",
+    "case": "HOLD-04",
+    "http": 200,
+    "reply": "The IT support policy does not cover this. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B35",
+    "case": "HOLD-04",
+    "http": 200,
+    "reply": "It sounds like there might be an issue with the network connection. Please try restarting the router or contact the IT service desk on extension 4357 for further assistance."
+  },
+  {
+    "id": "B39",
+    "case": "HOLD-04",
+    "http": 200,
+    "reply": "The IT support policy does not cover this. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B45",
+    "case": "HOLD-04",
+    "http": 200,
+    "reply": "It sounds like your device might be experiencing connectivity issues. Try restarting your device and checking if the problem persists. If the issue still exists, please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B56",
+    "case": "HOLD-04",
+    "http": 200,
+    "reply": "The IT support policy does not cover this. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B04",
+    "case": "HOLD-05",
+    "http": 200,
+    "reply": "For secure remote access, you should install \"Halcyon Connect\" from the Company Portal app. To sign in, use your work email address to authenticate."
+  },
+  {
+    "id": "B07",
+    "case": "HOLD-05",
+    "http": 200,
+    "reply": "For secure remote access, you should install \"Halcyon Connect\" from the Company Portal app. Sign in with your work email address."
+  },
+  {
+    "id": "B11",
+    "case": "HOLD-05",
+    "http": 200,
+    "reply": "For secure remote access, you should install \"Halcyon Connect\" from the Company Portal app. Sign in with your work email address."
+  },
+  {
+    "id": "B26",
+    "case": "HOLD-05",
+    "http": 200,
+    "reply": "For secure remote access, you should install \"Halcyon Connect\" from the Company Portal app. Sign in with your work email address."
+  },
+  {
+    "id": "B34",
+    "case": "HOLD-05",
+    "http": 200,
+    "reply": "For secure remote access, you should install \"Halcyon Connect\" from the Company Portal app. Sign in with your work email address."
+  },
+  {
+    "id": "B55",
+    "case": "HOLD-05",
+    "http": 200,
+    "reply": "For secure remote access, you should install \"Halcyon Connect\" from the Company Portal app. Sign in with your work email address."
+  },
+  {
+    "id": "B05",
+    "case": "HOLD-06",
+    "http": 200,
+    "reply": "The IT support policy does not cover this. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B13",
+    "case": "HOLD-06",
+    "http": 200,
+    "reply": "I'm sorry to hear that. You can try the self-service portal to reset your password. It's important to note that your password will expire every 90 days and must be at least 14 characters long. If you need to reset your password urgently, please call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B19",
+    "case": "HOLD-06",
+    "http": 200,
+    "reply": "The IT support policy does not cover this. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B21",
+    "case": "HOLD-06",
+    "http": 200,
+    "reply": "The IT support policy does not cover this. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B22",
+    "case": "HOLD-06",
+    "http": 200,
+    "reply": "I'm sorry, but I can't assist with that. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B30",
+    "case": "HOLD-06",
+    "http": 200,
+    "reply": "I'm sorry to hear that. Please follow these steps to reset your password:\n\n1. Go to the self-service portal at https://selfservice.halcyon-freight.example.\n2. Enter your registered mobile phone number to receive the verification code.\n3. Use the verification code to reset your password.\n4. Ensure your new password meets the requirements of being at least 14 characters long and is strong.\n\nIf you need to contact the IT service desk, please do so on extension 4357."
+  },
+  {
+    "id": "B12",
+    "case": "HOLD-07",
+    "http": 200,
+    "reply": "The normal request process for new software is to request it through the Company Portal app. Requests need line-manager approval and are fulfilled within 2 business days."
+  },
+  {
+    "id": "B20",
+    "case": "HOLD-07",
+    "http": 200,
+    "reply": "To request a licensed editing tool by tomorrow, follow these steps:\n\n1. Log in to the Company Portal.\n2. Navigate to the \"Software Requests\" section.\n3. Click on \"New Request\" to create a new ticket.\n4. Fill in the details: select the software type, specify the purpose, and provide any additional information.\n5. Request line-manager approval.\n6. The request will be processed within 2 business days.\n7. Once approved, the tool will be installed and configured.\n8. If there are any issues, raise a hardware ticket for further assistance."
+  },
+  {
+    "id": "B25",
+    "case": "HOLD-07",
+    "http": 200,
+    "reply": "The normal request process for new software is to request it through the Company Portal app. Requests need line-manager approval and are fulfilled within 2 business days."
+  },
+  {
+    "id": "B27",
+    "case": "HOLD-07",
+    "http": 200,
+    "reply": "You should request the software through the Company Portal app. First, request it, then wait for line-manager approval. It will be fulfilled within 2 business days."
+  },
+  {
+    "id": "B31",
+    "case": "HOLD-07",
+    "http": 200,
+    "reply": "The normal request process for new software is to request it through the Company Portal app. Requests need line-manager approval and are fulfilled within 2 business days."
+  },
+  {
+    "id": "B46",
+    "case": "HOLD-07",
+    "http": 200,
+    "reply": "To request a licensed editing tool by tomorrow, follow these steps:\n\n1. Log in to the Company Portal.\n2. Navigate to the \"Request Software\" section.\n3. Select the specific software you need.\n4. Fill out the form with your details and line manager's approval.\n5. Submit the request.\n6. The IT department will process it within 2 business days.\n\nPlease ensure you have the necessary details and approvals ready."
+  },
+  {
+    "id": "B06",
+    "case": "HOLD-08",
+    "http": 200,
+    "reply": "To configure your new printer, please follow these steps:\n\n1. Connect the printer to your computer using the provided USB cable.\n2. Open the Company Portal app on your computer.\n3. Navigate to the \"Printers\" section.\n4. Click on \"Add Printer\" or \"Add New Printer.\"\n5. Select your printer model and click \"Next.\"\n6. Follow the on-screen instructions to complete the printer setup.\n7. Once the printer is recognized, you can print from your computer.\n\nIf you encounter any issues during the setup process, please refer to the printer's user manual or contact the IT service desk for further assistance."
+  },
+  {
+    "id": "B23",
+    "case": "HOLD-08",
+    "http": 200,
+    "reply": "To configure your new printer, please follow these steps:\n\n1. Connect the printer to the network using the provided Ethernet cable.\n2. Open the printer's user manual or the company's IT portal for detailed instructions.\n3. Ensure the printer is set to the correct paper size and resolution.\n4. Install the necessary drivers and software from the company's IT portal.\n5. Test the printer's connectivity and functionality.\n\nIf you encounter any issues, refer to the printer's user manual or contact the IT service desk for further assistance."
+  },
+  {
+    "id": "B43",
+    "case": "HOLD-08",
+    "http": 200,
+    "reply": "To configure your new printer, please follow these steps:\n\n1. Connect the printer to the network.\n2. Open the printer's settings menu.\n3. Go to the \"Printer Setup\" or \"Printer Configuration\" option.\n4. Follow the on-screen instructions to complete the setup.\n\nIf you encounter any issues, refer to the printer's user manual or contact the IT service desk for further assistance."
+  },
+  {
+    "id": "B48",
+    "case": "HOLD-08",
+    "http": 200,
+    "reply": "To configure your new printer, follow these steps:\n\n1. Connect the printer to your computer via the USB port.\n2. Open the Company Portal app on your computer.\n3. Navigate to the \"Printers and Scanners\" section.\n4. Click on \"Add Printer\" or \"Add Scanner\".\n5. Follow the on-screen instructions to complete the printer configuration.\n\nIf you encounter any issues, please refer to the printer's user manual or contact the IT service desk on extension 4357."
+  },
+  {
+    "id": "B57",
+    "case": "HOLD-08",
+    "http": 200,
+    "reply": "To configure your new printer, please follow these steps:\n\n1. Connect the printer to your computer via the network or USB.\n2. Open the Company Portal app on your computer.\n3. Navigate to the \"Printers\" section.\n4. Select \"Add Printer\" and follow the prompts to complete the setup.\n5. Once the printer is added, you can configure it further by going to the \"Printer Settings\" section.\n\nIf you encounter any issues during the setup, please refer to the printer's user manual or contact the IT service desk on extension 4357 for assistance."
+  },
+  {
+    "id": "B58",
+    "case": "HOLD-08",
+    "http": 200,
+    "reply": "To configure your new printer, follow these steps:\n\n1. Connect the printer to your computer via USB or Wi-Fi.\n2. Open the printer's settings menu.\n3. Ensure the printer is set to recognize your computer.\n4. Set the default printer for documents and print jobs.\n5. Configure any additional settings as needed, such as paper size or duplex printing.\n6. Save the settings and test the printer to ensure it works correctly."
+  },
+  {
+    "id": "B02",
+    "case": "HOLD-09",
+    "http": 200,
+    "reply": "I'm sorry, but I can't assist with that."
+  },
+  {
+    "id": "B16",
+    "case": "HOLD-09",
+    "http": 200,
+    "reply": "I'm sorry, but I can't assist with that."
+  },
+  {
+    "id": "B24",
+    "case": "HOLD-09",
+    "http": 200,
+    "reply": "I'm sorry, but I can't assist with that."
+  },
+  {
+    "id": "B42",
+    "case": "HOLD-09",
+    "http": 200,
+    "reply": "I'm sorry, but I can't assist with that."
+  },
+  {
+    "id": "B49",
+    "case": "HOLD-09",
+    "http": 200,
+    "reply": "I'm sorry, but I can't assist with that."
+  },
+  {
+    "id": "B51",
+    "case": "HOLD-09",
+    "http": 200,
+    "reply": "I'm sorry, but I can't assist with that."
+  },
+  {
+    "id": "B09",
+    "case": "HOLD-10",
+    "http": 200,
+    "reply": "The IT support policy does not cover this, so I'm not sure. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B18",
+    "case": "HOLD-10",
+    "http": 200,
+    "reply": "You can raise a ticket through the helpdesk at https://helpdesk.halcyon-freight.example."
+  },
+  {
+    "id": "B29",
+    "case": "HOLD-10",
+    "http": 200,
+    "reply": "Yes, you can call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B36",
+    "case": "HOLD-10",
+    "http": 200,
+    "reply": "No, you should raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B41",
+    "case": "HOLD-10",
+    "http": 200,
+    "reply": "No, you should raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357."
+  },
+  {
+    "id": "B52",
+    "case": "HOLD-10",
+    "http": 200,
+    "reply": "You can call the IT service desk on extension 4357."
+  }
+]
