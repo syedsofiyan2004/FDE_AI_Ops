@@ -11,6 +11,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminApiError, adminApi, type RuntimeSettings, type RuntimeVersion } from "@/features/admin/api";
 import { changedSettings, formatSetting, settingFields } from "@/features/admin/runtime-format";
+import { requestedRevision, revisionQuery, selectRevision } from "@/features/admin/revision-selection";
 import { RuntimeSettingsSummary } from "@/features/admin/RuntimeSettingsSummary";
 import { SettingsComparison } from "@/features/admin/SettingsComparison";
 import { Loading, PageHeader, Problem, selectClass } from "@/features/admin/ui";
@@ -87,7 +88,7 @@ function EditSettings({ current, close, saved, reload }: {
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) close(); }}
       title="Edit runtime settings" description="Saving creates a new revision and applies it to the next execution.">
-      {remote.state === "loading" && <Loading label="Checking installed models…" />}
+      {remote.state === "loading" && <Loading label="Checking eligible local models…" />}
       {remote.state === "error" && <Problem error={remote.error} retry={retry} />}
       {remote.state === "ready" && (
         <form className="space-y-4" onSubmit={(event) => { void submit(event); }}>
@@ -96,7 +97,7 @@ function EditSettings({ current, close, saved, reload }: {
             <Label htmlFor="runtime-model">Local model</Label>
             <select id="runtime-model" className={selectClass} value={validModel ? values.model : ""}
               aria-invalid={invalid("model")} required onChange={(event) => update("model", event.target.value)}>
-              {!validModel && <option value="" disabled>{models.length ? "Select an installed model" : "No local models installed"}</option>}
+              {!validModel && <option value="" disabled>{models.length ? "Select an eligible model" : "No eligible local models"}</option>}
               {models.map((model) => <option key={model} value={model}>{model}</option>)}
             </select>
           </div>
@@ -208,18 +209,17 @@ function RestoreSettings({ version, active, close, saved, reload }: {
 
 export function ConfigurationPage({ canWrite, canReadAudit = false }: { canWrite: boolean; canReadAudit?: boolean }) {
   const { remote, retry, setRemote } = useRemote(adminApi.runtimeHistory);
-  const [selection, setSelection] = useState<number | null>(
-    () => Number(new URLSearchParams(window.location.search).get("version")) || null);
+  const [selection, setSelection] = useState(() => requestedRevision(window.location.search));
   const [editing, edit] = useState(false);
   const [restoring, restore] = useState<RuntimeVersion | null>(null);
   const [notice, setNotice] = useState("");
   const active = remote.state === "ready" ? remote.data.find((entry) => entry.is_active) : undefined;
   const selected = remote.state === "ready"
-    ? remote.data.find((entry) => entry.version === selection) ?? active : undefined;
+    ? selectRevision(remote.data, selection, active) : undefined;
 
-  function select(version: number) {
-    setSelection(version);
-    window.history.replaceState(null, "", `/admin/configuration?version=${version}`);
+  function select(version: RuntimeVersion) {
+    setSelection({ version: String(version.version), id: version.id });
+    window.history.replaceState(null, "", `/admin/configuration${revisionQuery(version.version, version.id)}`);
   }
 
   function reload() {
@@ -232,7 +232,7 @@ export function ConfigurationPage({ canWrite, canReadAudit = false }: { canWrite
   function saved(version: RuntimeVersion) {
     if (remote.state !== "ready") return;
     setRemote({ state: "ready", data: [version, ...remote.data.map((entry) => ({ ...entry, is_active: false }))] });
-    select(version.version);
+    select(version);
     edit(false);
     restore(null);
     setNotice(`Configuration version ${version.version} is now active.`);
@@ -242,7 +242,7 @@ export function ConfigurationPage({ canWrite, canReadAudit = false }: { canWrite
     <>
       <PageHeader section="Runtime management" title="Configuration"
         description="Review the settings applied to the assistant and playground, inspect any earlier revision, and restore a working one."
-        actions={active && canWrite && <Button onClick={() => edit(true)}><Pencil aria-hidden="true" /> Edit settings</Button>} />
+        actions={active && canWrite && (selection === null || selected) && <Button onClick={() => edit(true)}><Pencil aria-hidden="true" /> Edit settings</Button>} />
       <Notice tone="info">
         <p>
           Changes apply to the next employee and playground execution, with no restart. Saving or restoring creates a new
@@ -271,7 +271,7 @@ export function ConfigurationPage({ canWrite, canReadAudit = false }: { canWrite
                       <button type="button" aria-pressed={isSelected} aria-labelledby={`${base}-title`} aria-describedby={`${base}-meta`}
                         className={cn("relative flex w-full flex-col gap-0.5 rounded-md border px-3 py-2 text-left transition-colors duration-150 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:transition-opacity before:duration-150 hover:bg-muted",
                           isSelected ? "border-primary/40 bg-secondary before:opacity-100" : "border-transparent before:opacity-0")}
-                        onClick={() => select(entry.version)}>
+                        onClick={() => select(entry)}>
                         <span id={`${base}-title`} className="flex items-center justify-between gap-2 text-sm font-medium">
                           Version {entry.version}{" "}
                           {entry.is_active && <StatusPill tone="success">Active</StatusPill>}
@@ -288,7 +288,10 @@ export function ConfigurationPage({ canWrite, canReadAudit = false }: { canWrite
           </Card>
           <Card>
             <CardContent className="space-y-4">
-              {!selected && <p className="text-sm text-muted-foreground">No active runtime configuration.</p>}
+              {!selected && <p role="status" className="text-sm text-muted-foreground">
+                {selection ? "The requested configuration revision is missing or does not match this registry. No revision was selected."
+                  : "No active runtime configuration."}
+              </p>}
               {selected && <>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">

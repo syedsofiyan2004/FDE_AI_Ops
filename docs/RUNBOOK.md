@@ -10,18 +10,23 @@ network or open Jaeger to the network. The assistant does not require sign-in.
 
 1. Use a supported Docker Engine or Docker Desktop with the Compose v2 plugin (`docker compose version`).
    The handover override uses Compose’s `!reset` merge tag; use Compose v2.40.3 or later as the
-   tested baseline. Install and start host Ollama. With the network available for acquisition,
-   run `ollama pull qwen2.5:1.5b`. The application makes no internet calls at runtime.
+   tested baseline. Install and start host Ollama. The application makes no internet calls at
+   runtime. The seeded `qwen2.5:1.5b` baseline is for synthetic research only; this project has
+   no approved deployment model or prompt.
 2. From the delivered project root, copy `.env.example` to `.env` **only if `.env` does not
    exist**. Set independent, randomly generated `POSTGRES_PASSWORD` and
    `POSTGRES_APP_PASSWORD` values in a local credential store and in the local `.env`.
    The runtime password must be 24–128 characters. Keep `.env`, dumps and your credential store
    out of Git, logs and support tickets. Keep owner database values unchanged on existing volumes.
-3. Use both Compose files for every customer operation:
+3. Before any authorized handover, confirm the intended `POSTGRES_DB` and start a separate
+   project (default `aiops-handover`) with its own PostgreSQL and Jaeger volumes. Never select
+   `aiops_hub_test`, the preserved research registry. Use both Compose files for every customer
+   operation. Before using the installation, check the effective database and host ports:
 
    ```sh
    docker compose -f docker-compose.yml -f compose.handover.yml up -d --build --wait
    docker compose -f docker-compose.yml -f compose.handover.yml ps
+   uv run --directory backend --frozen python -m scripts.verify_handover --project aiops-handover --expect-db <intended-db>
    ```
 
    `migrate` must finish successfully; `api`, `web`, `postgres` and `jaeger` should be
@@ -29,10 +34,11 @@ network or open Jaeger to the network. The assistant does not require sign-in.
    a host port is not a host binding.
 4. Open [Employee assistant](http://127.0.0.1:8080/) and
    [Admin workspace](http://127.0.0.1:8080/admin). Check
-   [readiness](http://127.0.0.1:8080/api/v1/health/ready); it should report `ready` with
-   `database`, `ollama`, `model` and `active_prompt` all `ok`.
+   [readiness](http://127.0.0.1:8080/api/v1/health/ready). With no model eligible, it reports
+   `not_ready` with the failed `model` check and a request reference. Do not treat successful
+   sign-in or a seeded active prompt as employee release approval.
 
-If you change `WEB_PORT`, update `AUTH_ALLOWED_ORIGINS` to the exact browser origin in `.env`
+If you change `WEB_PORT`, update `HANDOVER_AUTH_ALLOWED_ORIGINS` to the exact browser origin in `.env`
 and use that origin for every operation. Use either `127.0.0.1` or `localhost` consistently;
 sessions are host-specific. The default is loopback HTTP. This delivery does not certify
 reverse-proxy TLS or network/multi-customer deployments. Keep the workstation access-controlled.
@@ -73,10 +79,11 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
   prompt and version, with a synthetic question; it does not publish or store the conversation.
   To activate a draft, publish it with a change note; the confirmation names the version it
   replaces. If needed, use the same action on a previous archived version. The next employee
-  request uses the new active version. No prompt and model combination has been approved for
-  unrestricted employee use, so publish only after reviewing the evaluation evidence. Keep
+  request uses the new active version. If another operator changed the active revision, reload
+  and review the new active version before confirming again. No prompt and model combination has
+  been approved for employee use. Keep
   confidential text out of notes and do not paste in ticket exports.
-- **Configuration:** capture the current working version before editing. Choose an installed
+- **Configuration:** capture the current working version before editing. Choose an eligible
   local model and adjust temperature, output tokens, timeout or keep-alive; the dialog lists the
   exact before and after values before you save with a note. A stale edit is rejected with a
   **Reload history** button; review the new active settings and retry. To undo, select the last
@@ -84,6 +91,14 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
   settings**; the dialog shows what will change, then confirm with a note. This creates a new
   active revision with the old values; earlier versions remain in history. **View configuration
   audit events** opens the audit history filtered to configuration changes.
+- **Model eligibility:** handover enables `customer` mode. `CUSTOMER_MODEL_DIGESTS` is a local,
+  operator-owned JSON object mapping exact Ollama tags to the approved 64-character lowercase
+  manifest digests from `/api/tags`. Do not populate it from the installed inventory. It defaults
+  to no approvals; the tested research-only 3B model is excluded by tag and digest. Keep Ollama
+  model management restricted to the trusted operator. The API revalidates the manifest on
+  listing, save, restore and inference; changing a tag's digest invalidates its eligibility.
+  Model eligibility is separate from the human decision to release a fixed model, prompt and
+  settings combination after unseen, repeated evaluations with no critical failures.
 - **Audit history:** filter by an actor’s exact username and inclusive **From**/**Through**
   dates in the browser’s local time zone. Action and target filters can narrow the result.
   **View details** shows before/after fields, the note, IDs and permission-aware links.
@@ -100,7 +115,9 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
    search you last applied.
 2. Check the outcome, HTTP status, failure explanation, and the highlighted operation.
    Inspect the waterfall and the versions used. Follow a prompt or configuration history link
-   when you have its read permission. Only allow-listed metadata is shown.
+   when you have its read permission. A missing or mismatched revision never selects another
+   row. For older traces that lack a revision ID, the trace still shows the recorded metadata
+   but cannot verify the history link. Only allow-listed metadata is shown.
 3. A 4xx/5xx HTTP response can fail before the model runs. Conversely, an individual operation
    can report an error while the final request succeeds. If the export lacks evidence of a
    final outcome, look for **Unknown** and refresh after a few seconds. A missing trace may
@@ -123,13 +140,17 @@ record of the release revision, image pins, model baseline and bootstrap setting
 put credential values in an incident report. A consistent application dump excludes live
 sessions and sign-in counters; operators sign in again after restoration.
 
-The following paths are examples; choose a fresh destination in an access-controlled folder.
+Confirm the effective API database before dumping. A running legacy installation may serve a
+different database from the PostgreSQL service's bootstrap default. Use the same verified name
+in the preflight and `pg_dump`; do not infer it from the service's `$POSTGRES_DB`. The following
+paths are examples; choose a fresh destination in an access-controlled folder.
 Writing inside the container then using `compose cp` avoids PowerShell changing binary output
 through stdout redirection. The single quotes in the `sh` command keep variable expansion inside
 the container. Verify the archive catalogue without printing the contents of individual rows:
 
 ```sh
-docker compose -f docker-compose.yml -f compose.handover.yml exec -T postgres sh -ec 'umask 077; pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --exclude-table-data=public.sessions --exclude-table-data=public.sign_in_windows -f /tmp/aiops-backup.dump'
+uv run --directory backend --frozen python -m scripts.operator_preflight --project aiops-handover --purpose backup --expect-db <verified-db>
+docker compose -f docker-compose.yml -f compose.handover.yml exec -T postgres sh -ec 'umask 077; pg_dump -U "$POSTGRES_USER" -d "$1" -Fc --exclude-table-data=public.sessions --exclude-table-data=public.sign_in_windows -f /tmp/aiops-backup.dump' sh <verified-db>
 docker compose -f docker-compose.yml -f compose.handover.yml exec -T postgres pg_restore --list /tmp/aiops-backup.dump
 docker compose -f docker-compose.yml -f compose.handover.yml cp postgres:/tmp/aiops-backup.dump <protected-local-path>
 ```
@@ -143,7 +164,7 @@ and for `web`; the default `:local` tags are shared between projects.
 
 1. Choose a new project name, e.g. `aiops-restore`. In a separate protected environment file
    outside the checkout, use the same `POSTGRES_DB` and `POSTGRES_USER`, set fresh independent
-   credentials, and choose a different loopback `WEB_PORT` and exact `AUTH_ALLOWED_ORIGINS`.
+   credentials, and choose a different loopback `WEB_PORT` and exact `HANDOVER_AUTH_ALLOWED_ORIGINS`.
    Use a shell without source installation environment overrides. Preserve the source volumes,
    `.env` and archive.
 2. Start only the recovery PostgreSQL service, create the known `aiops_runtime` role
@@ -151,6 +172,7 @@ and for `web`; the default `:local` tags are shared between projects.
 
    ```sh
    docker compose --env-file <recovery-env> -p aiops-restore -f docker-compose.yml -f compose.handover.yml up -d --wait postgres
+   uv run --directory backend --frozen python -m scripts.operator_preflight --project aiops-restore --purpose restore-empty --expect-db <verified-db>
    docker compose --env-file <recovery-env> -p aiops-restore -f docker-compose.yml -f compose.handover.yml cp <protected-local-path> postgres:/tmp/aiops-restore.dump
    docker compose --env-file <recovery-env> -p aiops-restore -f docker-compose.yml -f compose.handover.yml exec -T postgres sh -ec 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE ROLE aiops_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT"'
    docker compose --env-file <recovery-env> -p aiops-restore -f docker-compose.yml -f compose.handover.yml exec -T postgres sh -ec 'pg_restore --single-transaction --exit-on-error --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB" /tmp/aiops-restore.dump'

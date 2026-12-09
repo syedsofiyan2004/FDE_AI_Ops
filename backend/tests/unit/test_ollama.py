@@ -11,6 +11,7 @@ from app.core.errors import (
     ModelNotPermittedError,
 )
 from app.modules.ai_engine.ollama import (
+    RESEARCH_ONLY_DIGESTS,
     OllamaChatBackend,
     OllamaChatResponse,
     OllamaTagsResponse,
@@ -23,6 +24,7 @@ from tests.support import (
     FakeOllama,
     chat_response_body,
     local_model_entry,
+    make_settings,
     remote_model_entry,
 )
 
@@ -73,6 +75,42 @@ def test_tags_contract_flags_remote_models() -> None:
     )
 
     assert [m.is_remote for m in tags.models] == [False, True]
+
+
+async def test_customer_catalog_and_each_chat_require_current_eligible_digest() -> None:
+    research = "qwen2.5:3b-instruct-q4_K_M"
+    alias = "research-alias:local"
+    cloud = "otherwise-approved:local"
+    digest = next(iter(RESEARCH_ONLY_DIGESTS))
+    fake = FakeOllama(
+        models=[
+            local_model_entry(),
+            {**local_model_entry(research), "digest": digest},
+            {**local_model_entry(alias), "digest": digest},
+            remote_model_entry(cloud),
+        ]
+    )
+    settings = make_settings(
+        model_deployment_mode="customer",
+        customer_model_digests={
+            MODEL: "a" * 64,
+            research: digest,
+            alias: digest,
+            cloud: "b" * 64,
+        },
+    )
+    async with fake.client() as http:
+        backend = OllamaChatBackend(http, settings)
+        assert await backend.local_model_names() == [MODEL]
+        assert (await backend.chat(settings=FakeConfiguration().settings, messages=MESSAGES)).text
+        fake.models[0]["digest"] = "b" * 64
+        assert await backend.local_model_names() == []
+        with pytest.raises(ModelNotPermittedError):
+            await backend.chat(settings=FakeConfiguration().settings, messages=MESSAGES)
+        for tag in (research, alias, cloud):
+            with pytest.raises(ModelNotPermittedError):
+                await backend.ensure_local_model(tag)
+        assert fake.paths.count("/api/chat") == 1
 
 
 async def test_chat_checks_the_model_then_sends_a_non_streaming_request() -> None:

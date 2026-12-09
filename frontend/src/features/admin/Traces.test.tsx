@@ -37,7 +37,7 @@ const detail: TraceDetail = {
   service: { name: "aiops-hub-api", version: "0.1.0", environment: "local" },
   execution: {
     prompt: summary.prompt,
-    configuration: { version: 3, model: "qwen2.5:1.5b", temperature: 0.2, max_output_tokens: 512, timeout_seconds: 1, keep_alive: "10m" },
+    configuration: { version: 3, version_id: "dbbe2221-9af0-4314-939b-30b78f691a5f", model: "qwen2.5:1.5b", temperature: 0.2, max_output_tokens: 512, timeout_seconds: 1, keep_alive: "10m" },
     response: { model: null, finish_reason: null, input_tokens: null, output_tokens: null },
     timings: { total_ms: 1698, model_call_ms: 1680, model_load_ms: null, prompt_evaluation_ms: null, generation_ms: null, engine_overhead_ms: 18 },
     history_messages: 0,
@@ -189,8 +189,8 @@ it("explains a failed execution and lets the analyst inspect each operation", as
   expect(adminApi.trace).toHaveBeenCalledWith(traceId);
   expect(screen.getByText(/Model call failed\. The local model did not answer within the configured request timeout\. The configured timeout was 1 s\./)).toBeVisible();
   expect(screen.getByText(/Most time was spent in model call \(chat qwen2\.5:1\.5b\)/)).toBeVisible();
-  expect(screen.getByRole("link", { name: /Open prompt history/ })).toHaveAttribute("href", "/admin/prompts/employee-it-support?version=2");
-  expect(screen.getByRole("link", { name: /Open configuration history/ })).toHaveAttribute("href", "/admin/configuration?version=3");
+  expect(screen.getByRole("link", { name: /Open prompt history/ })).toHaveAttribute("href", `/admin/prompts/employee-it-support?version=2&revisionId=${summary.prompt?.version_id}`);
+  expect(screen.getByRole("link", { name: /Open configuration history/ })).toHaveAttribute("href", `/admin/configuration?version=3&revisionId=${detail.execution?.configuration.version_id}`);
 
   const operations = within(screen.getByRole("list", { name: "Operations in this trace" }));
   expect(operations.getAllByRole("button")).toHaveLength(3);

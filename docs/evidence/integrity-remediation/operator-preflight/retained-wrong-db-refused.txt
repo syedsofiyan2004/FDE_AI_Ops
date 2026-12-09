@@ -1,0 +1,8 @@
+$ uv run --frozen --no-sync python -m scripts.operator_preflight --project aiops-hub --purpose backup --expect-db aiops_hub
+# cwd: backend
+# started (UTC): 2026-12-09T11:39:35+00:00
+
+The API does not serve the expected database on this project.
+Project=aiops-hub API database=aiops_hub_test PostgreSQL bootstrap database=aiops_hub
+
+# exit code: 1

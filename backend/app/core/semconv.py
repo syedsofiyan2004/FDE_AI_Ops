@@ -27,6 +27,7 @@ AIOPS_PROMPT_VERSION = "aiops.prompt.version"
 AIOPS_PROMPT_VERSION_ID = "aiops.prompt.version_id"
 AIOPS_HISTORY_MESSAGES = "aiops.request.history_messages"
 AIOPS_CONFIG_VERSION = "aiops.config.version"
+AIOPS_CONFIG_VERSION_ID = "aiops.config.version_id"
 AIOPS_CONFIG_TIMEOUT_SECONDS = "aiops.config.timeout_seconds"
 AIOPS_CONFIG_KEEP_ALIVE = "aiops.config.keep_alive"
 
@@ -34,6 +35,21 @@ OLLAMA_TOTAL_DURATION_MS = "ollama.total_duration_ms"
 OLLAMA_LOAD_DURATION_MS = "ollama.load_duration_ms"
 OLLAMA_PROMPT_EVAL_DURATION_MS = "ollama.prompt_eval_duration_ms"
 OLLAMA_EVAL_DURATION_MS = "ollama.eval_duration_ms"
+OLLAMA_TIMING_ATTRIBUTES = frozenset(
+    {
+        OLLAMA_TOTAL_DURATION_MS,
+        OLLAMA_LOAD_DURATION_MS,
+        OLLAMA_PROMPT_EVAL_DURATION_MS,
+        OLLAMA_EVAL_DURATION_MS,
+    }
+)
+
+FINISH_REASONS = frozenset({"stop", "length"})
+
+
+def safe_finish_reason(value: object) -> str | None:
+    return value if isinstance(value, str) and value in FINISH_REASONS else None
+
 
 OPERATION_CHAT = "chat"
 EXECUTE_SPAN = "ai_engine.execute"

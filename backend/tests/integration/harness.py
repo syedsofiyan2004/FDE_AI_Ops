@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.main import create_app
 from app.modules.prompts.models import Prompt, PromptVersion, PromptVersionStatus
+from scripts.test_target import Target
 from tests.support import PROMPT_KEY
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -34,9 +35,12 @@ def alembic_config(url: URL) -> Config:
     return config
 
 
-async def run_alembic(url: URL, command: Callable[..., Any], *args: str) -> None:
+async def run_alembic(target: Target, url: URL, command: Callable[..., Any], *args: str) -> None:
     """Alembic's async env calls `asyncio.run`, so it runs in a worker thread."""
-    await asyncio.to_thread(command, alembic_config(url), *args)
+    target.verify_postgres_port()
+    config = alembic_config(url)
+    config.attributes["verify_target"] = target.verify_connection
+    await asyncio.to_thread(command, config, *args)
 
 
 @dataclass

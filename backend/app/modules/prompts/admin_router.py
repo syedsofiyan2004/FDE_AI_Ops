@@ -54,4 +54,6 @@ async def publish(
     services: Services,
     actor: Publisher,
 ) -> VersionDetail:
-    return await services.prompt_admin.publish(key, number, body.change_note, actor.id)
+    return await services.prompt_admin.publish(
+        key, number, body.change_note, actor.id, body.expected_active_id
+    )

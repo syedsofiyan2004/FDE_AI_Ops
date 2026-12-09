@@ -1,0 +1,8 @@
+$ uv run --frozen --no-sync python -m scripts.operator_preflight --project aiops-hub --purpose backup --expect-db aiops_hub_test
+# cwd: backend
+# started (UTC): 2026-12-09T11:39:38+00:00
+
+Project=aiops-hub API database=aiops_hub_test PostgreSQL bootstrap database=aiops_hub
+Verified backup database=aiops_hub_test project=aiops-hub
+
+# exit code: 0

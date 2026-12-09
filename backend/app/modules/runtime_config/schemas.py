@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from app.modules.ai_engine.ollama import MODEL_NAME_PATTERN
+from app.core.config import MODEL_NAME_PATTERN
 
 # Ollama interprets bare numbers as seconds and negative durations as indefinite.
 KEEP_ALIVE_PATTERN = r"^-?[0-9]{1,9}[smh]?$"

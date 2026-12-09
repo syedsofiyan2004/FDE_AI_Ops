@@ -7,6 +7,7 @@ attributes are dropped. Message content is never recorded in the first place (AD
 """
 
 import json
+import math
 import re
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -16,6 +17,7 @@ from typing import get_args
 from urllib.parse import urlsplit
 
 from app.core import semconv
+from app.core.config import MODEL_NAME_PATTERN
 from app.core.telemetry import ERROR_CODE_PATTERN
 from app.modules.trace_query.contracts import AnyValue, KeyValue, TracesData
 from app.modules.trace_query.schemas import (
@@ -56,6 +58,8 @@ SPAN_NAME = re.compile(r"[A-Za-z0-9 _./:{}()-]+")
 URL_PATH = re.compile(r"/[A-Za-z0-9/_.-]*")
 ERROR_TYPE = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 PROMPT_KEY = re.compile(PROMPT_KEY_PATTERN)
+MODEL_NAME = re.compile(MODEL_NAME_PATTERN)
+KEEP_ALIVE = re.compile(r"-?\d+[smh]?")
 UUID_TEXT = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 PROMPT_SPANS = frozenset({semconv.RESOLVE_ACTIVE_PROMPT_SPAN, semconv.RESOLVE_SELECTED_PROMPT_SPAN})
@@ -75,6 +79,7 @@ ATTRIBUTE_ALLOWLIST = frozenset(
         semconv.AIOPS_PROMPT_VERSION,
         semconv.AIOPS_PROMPT_VERSION_ID,
         semconv.AIOPS_CONFIG_VERSION,
+        semconv.AIOPS_CONFIG_VERSION_ID,
         semconv.AIOPS_CONFIG_TIMEOUT_SECONDS,
         semconv.AIOPS_CONFIG_KEEP_ALIVE,
         semconv.AIOPS_HISTORY_MESSAGES,
@@ -198,8 +203,8 @@ def _first_string(attributes: Mapping[str, Value], key: str) -> str | None:
             value = json.loads(value)
         except ValueError:
             return None
-    if isinstance(value, list) and value and isinstance(value[0], str):
-        return _text({key: value[0]}, key)
+    if isinstance(value, list) and value:
+        return semconv.safe_finish_reason(value[0])
     return None
 
 
@@ -212,7 +217,7 @@ def _number(attributes: Mapping[str, Value], key: str) -> float | None:
     value = attributes.get(key)
     if isinstance(value, bool) or not isinstance(value, int | float):
         return None
-    return float(value)
+    return float(value) if -1e15 <= value <= 1e15 and math.isfinite(value) else None
 
 
 def _safe_scalar(value: Scalar) -> Scalar | None:
@@ -305,7 +310,20 @@ def _operation_failed(span: StoredSpan) -> bool:
 def _visible_attributes(span: StoredSpan) -> list[SpanAttribute]:
     visible: dict[str, AttributeValue] = {}
     for key, raw in span.attributes.items():
-        value = _safe_value(raw) if key in ATTRIBUTE_ALLOWLIST else None
+        value: AttributeValue | None
+        if key == semconv.GEN_AI_RESPONSE_FINISH_REASONS:
+            reason = _first_string(span.attributes, key)
+            value = [reason] if reason else None
+        elif key in semconv.OLLAMA_TIMING_ATTRIBUTES:
+            value = _number(span.attributes, key)
+        elif key in {semconv.GEN_AI_REQUEST_MODEL, semconv.GEN_AI_RESPONSE_MODEL}:
+            value = _text(span.attributes, key, MODEL_NAME)
+        elif key == semconv.GEN_AI_PROVIDER_NAME:
+            value = "ollama" if raw == "ollama" else None
+        elif key == semconv.AIOPS_CONFIG_KEEP_ALIVE:
+            value = _text(span.attributes, key, KEEP_ALIVE)
+        else:
+            value = _safe_value(raw) if key in ATTRIBUTE_ALLOWLIST else None
         if value is not None:
             visible[key] = value
     path = _outbound_path(span)
@@ -470,14 +488,15 @@ class _Analysis:
             prompt=self._prompt(),
             configuration=ExecutionConfiguration(
                 version=_integer(attributes, semconv.AIOPS_CONFIG_VERSION),
-                model=_text(attributes, semconv.GEN_AI_REQUEST_MODEL),
+                version_id=_text(attributes, semconv.AIOPS_CONFIG_VERSION_ID, UUID_TEXT),
+                model=_text(attributes, semconv.GEN_AI_REQUEST_MODEL, MODEL_NAME),
                 temperature=_number(attributes, semconv.GEN_AI_REQUEST_TEMPERATURE),
                 max_output_tokens=_integer(attributes, semconv.GEN_AI_REQUEST_MAX_TOKENS),
                 timeout_seconds=_number(attributes, semconv.AIOPS_CONFIG_TIMEOUT_SECONDS),
-                keep_alive=_text(attributes, semconv.AIOPS_CONFIG_KEEP_ALIVE),
+                keep_alive=_text(attributes, semconv.AIOPS_CONFIG_KEEP_ALIVE, KEEP_ALIVE),
             ),
             response=ExecutionResponse(
-                model=_text(chat, semconv.GEN_AI_RESPONSE_MODEL),
+                model=_text(chat, semconv.GEN_AI_RESPONSE_MODEL, MODEL_NAME),
                 finish_reason=_first_string(chat, semconv.GEN_AI_RESPONSE_FINISH_REASONS),
                 input_tokens=_integer(chat, semconv.GEN_AI_USAGE_INPUT_TOKENS),
                 output_tokens=_integer(chat, semconv.GEN_AI_USAGE_OUTPUT_TOKENS),

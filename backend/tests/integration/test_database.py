@@ -12,6 +12,7 @@ from app.modules.prompts.resolver import PromptResolver
 from app.modules.runtime_config.models import RuntimeConfigVersion
 from app.modules.runtime_config.service import initial_runtime_values, seed_runtime_config
 from app.seed import seed_prompts
+from scripts.test_target import Target
 from tests.integration.harness import activate_new_version, run_alembic
 from tests.support import PROMPT_KEY
 
@@ -32,11 +33,12 @@ async def _public_tables(url: URL) -> set[str]:
 
 async def test_migration_downgrades_to_base_and_upgrades_to_head_without_drift(
     test_database_url: URL,
+    target: Target,
 ) -> None:
-    await run_alembic(test_database_url, command.downgrade, "base")
+    await run_alembic(target, test_database_url, command.downgrade, "base")
     assert await _public_tables(test_database_url) == {"alembic_version"}
 
-    await run_alembic(test_database_url, command.upgrade, "head")
+    await run_alembic(target, test_database_url, command.upgrade, "head")
     assert await _public_tables(test_database_url) == {
         "alembic_version",
         "prompts",
@@ -49,7 +51,7 @@ async def test_migration_downgrades_to_base_and_upgrades_to_head_without_drift(
         "runtime_config_versions",
     }
 
-    await run_alembic(test_database_url, command.check)
+    await run_alembic(target, test_database_url, command.check)
 
 
 async def test_seed_is_idempotent(seeded: async_sessionmaker[AsyncSession]) -> None:

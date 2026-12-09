@@ -1,0 +1,12 @@
+$ docker --context desktop-linux compose --env-file backend/scripts/regression.env -f docker-compose.yml -p aiops-regression-2779e454913e4ffca27b4749 -f compose.handover.yml up -d --wait --wait-timeout 180 --no-deps --force-recreate web
+# cwd: .
+# started (UTC): 2026-12-09T12:01:28+00:00
+
+ Container aiops-regression-2779e454913e4ffca27b4749-web-1  Recreate
+ Container aiops-regression-2779e454913e4ffca27b4749-web-1  Recreated
+ Container aiops-regression-2779e454913e4ffca27b4749-web-1  Starting
+ Container aiops-regression-2779e454913e4ffca27b4749-web-1  Started
+ Container aiops-regression-2779e454913e4ffca27b4749-web-1  Waiting
+ Container aiops-regression-2779e454913e4ffca27b4749-web-1  Healthy
+
+# exit code: 0

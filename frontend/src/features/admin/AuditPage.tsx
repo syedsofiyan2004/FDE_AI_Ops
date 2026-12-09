@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatusPill } from "@/components/ui/status-pill";
 import { adminApi, type AuditEvent, type CurrentUser } from "@/features/admin/api";
+import { revisionQuery } from "@/features/admin/revision-selection";
 import { formatMoment, normalizeReferenceId, tracePath } from "@/features/admin/trace-format";
 import { Loading, PageHeader, Problem, selectClass } from "@/features/admin/ui";
 import { useRemote } from "@/features/admin/use-remote";
@@ -167,10 +168,10 @@ function EventDetails({ event, user }: { event: AuditEvent; user: CurrentUser })
         {reference && <div><dt className="text-muted-foreground">Request reference ID</dt><dd className="font-mono break-all">{reference}</dd></div>}
       </dl>
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-        {prompt && user.permissions.includes("prompts:read") &&
-          <a className={linkStyle} href={`/admin/prompts/${encodeURIComponent(prompt.key)}${prompt.version === null ? "" : `?version=${prompt.version}`}`}>Open prompt history</a>}
-        {event.target_type === "runtime_config_version" && typeof version === "number" && user.permissions.includes("config:read") &&
-          <a className={linkStyle} href={`/admin/configuration?version=${version}`}>Open configuration history</a>}
+        {prompt && (prompt.version === null || event.target_id) && user.permissions.includes("prompts:read") &&
+          <a className={linkStyle} href={`/admin/prompts/${encodeURIComponent(prompt.key)}${prompt.version !== null && event.target_id ? revisionQuery(prompt.version, event.target_id) : ""}`}>Open prompt history</a>}
+        {event.target_type === "runtime_config_version" && typeof version === "number" && event.target_id && user.permissions.includes("config:read") &&
+          <a className={linkStyle} href={`/admin/configuration${revisionQuery(version, event.target_id)}`}>Open configuration history</a>}
         {reference && user.permissions.includes("traces:read") &&
           <a className={linkStyle} href={tracePath(reference)}>Open request trace</a>}
       </div>

@@ -43,9 +43,9 @@ Where a capability is confirmed but its details are not, the row says so, for ex
 |---|---|---|---|---|
 | FR-AST-01 | An employee can type an IT question and receive an answer from the engine. | [C] | P1 | M |
 | FR-AST-02 | Conversations are multi-turn within a browser session. The client sends up to 10 previous messages with each request; the server keeps no conversation state. | [A] | P1 | M |
-| FR-AST-03 | Input is validated: the message is 1 to 2,000 characters after trimming; history items are 1 to 4,000 characters with role `user` or `assistant` only; unknown fields are rejected. | [D] from secure-by-default | P1 | M |
+| FR-AST-03 | Input is validated: the message is 1 to 2,000 characters after trimming; history items are 1 to 4,000 characters with role `user` or `assistant` only; unknown fields are rejected. Both nginx and API cap the wire body at 512 KiB, enough for compact JSON even with all supported history and message code points escaped. | [D] from secure-by-default | P1 | M |
 | FR-AST-04 | The UI shows a loading state while the answer is generated and prevents duplicate submissions. | [D] from CPU latency (R1) | P1 | M |
-| FR-AST-05 | Every answer and every error shows a reference ID (the trace ID) that the employee can give to IT. | [D] from the trace investigation objective | P1 | M |
+| FR-AST-05 | Every API answer and API error shows a genuine reference ID that the employee can give to IT. Transport and proxy-generated failures clearly indicate when there is no reference. | [D] from the trace investigation objective | P1 | M |
 | FR-AST-06 | The UI states that answers are AI-generated and may be inaccurate, and asks employees not to enter passwords or personal data. | [A] | P1 | M |
 | FR-AST-07 | "New conversation" clears the current session history. | [A] | P1 | S |
 | FR-AST-08 | The server does not store questions or answers. | [A] (data minimisation, ADR-011) | P1 | M |
@@ -60,7 +60,7 @@ Where a capability is confirmed but its details are not, the row says so, for ex
 | FR-PRM-03 | Versions are immutable once saved. Any change produces a new version number. | [A] (ADR-009) | P2 | M |
 | FR-PRM-04 | Version states are `draft`, `active` and `archived`. Publishing a version makes it active and archives the previously active version in the same transaction. The database guarantees at most one active version per prompt. | [A] states; [D] single active | P2 | M |
 | FR-PRM-05 | Rollback re-activates an earlier version, using the same publish operation. | [D] from lifecycle management; [A] mechanism | P2 | M |
-| FR-PRM-06 | Publishing requires a change note. | [A] | P2 | M |
+| FR-PRM-06 | Publishing and rollback require a change note and the reviewed active revision identity (explicit null for first publication). A stale confirmation fails with conflict and no mutation or audit event. | [A] | P2 | M |
 | FR-PRM-07 | Admins can compare any two versions of a prompt side by side. | [A] | P2 | S |
 | FR-PRM-08 | A published change takes effect on the next engine execution without a restart. | [D] from FR-ENG-02 | P2 | M |
 | FR-PRM-09 | Every lifecycle action writes an audit event (FR-AUD-01). | [D] | P2 | M |
@@ -71,7 +71,7 @@ Where a capability is confirmed but its details are not, the row says so, for ex
 |---|---|---|---|---|
 | FR-CFG-01 | Admins can view the current runtime configuration and its version history. | [C] capability; [A] history | P3 | M |
 | FR-CFG-02 | Editable settings: model (chosen from locally installed, non-remote Ollama models), temperature (0 to 2), maximum output tokens (1 to 4,096), request timeout (1 to 600 seconds) and model keep-alive. Message content capture is **not** a setting in the MVP (NFR-OBS-03). | [A] list; [C] no content capture (owner review) | P3 | M |
-| FR-CFG-03 | The server validates every change and rejects invalid values with field-level errors. The model must be installed locally and must not be remote. | [D] | P3 | M |
+| FR-CFG-03 | The server validates every change and rejects invalid values with field-level errors. The model must be installed locally and not remote. Customer model listing, save, restore and execution also require an exact operator-pinned digest for a deployment-eligible model; research history remains readable. | [D] | P3 | M |
 | FR-CFG-04 | Every save or restore creates a new configuration version with a change note. Restore preserves the old revision and copies its values. Stale writes are rejected. | [A] | P3 | M |
 | FR-CFG-05 | Changes take effect on the next engine execution without a restart. | [D] from "without support tickets" | P3 | M |
 | FR-CFG-06 | Every change writes an audit event with before and after values. | [D] | P3 | M |
@@ -85,7 +85,7 @@ Where a capability is confirmed but its details are not, the row says so, for ex
 | FR-TRC-02 | Analysts can search executions by time range, outcome (failed, succeeded or unknown), minimum and maximum latency, execution source (employee assistant or admin playground), prompt key, prompt version and configuration version. Results show the source of every execution. Pre-engine requests without an execution span are only available by reference ID. | [C] Phases 4 and 5 briefs | P4, P5 | M |
 | FR-TRC-03 | Trace detail shows the span tree and a timing waterfall with status, errors and the safe `gen_ai.*` and `aiops.*` attributes, including the exact prompt and configuration versions used. | [C] capability; [D] contents | P4 | M |
 | FR-TRC-04 | Trace data comes only from Jaeger through its API v3. If Jaeger is unavailable, the UI says so and shows no data. | [C] (no fake telemetry) | P4 | M |
-| FR-TRC-05 | A trace links to the history of the prompt version and the configuration version that served it. | [C] (Phase 4 brief) | P4 | M |
+| FR-TRC-05 | A trace links to the recorded prompt and configuration revisions by both number and UUID. Missing or mismatched revisions do not resolve to a different row, and legacy links without a recorded identity are explicitly unverifiable. | [C] (Phase 4 brief) | P4 | M |
 | FR-TRC-06 | A trace can be opened in the Jaeger UI for deeper analysis. **Cut in P4** (ADR-024): the Jaeger UI has no authentication and shows unfiltered attributes. | [A] | P4 | C |
 | FR-TRC-07 | Trace detail explains in plain language what happened: the failed operation and its error, the latency bottleneck, model errors, and measured generation statistics, without needing knowledge of Jaeger's data format. | [C] (Phase 4 brief) | P4 | M |
 | FR-TRC-08 | Partial traces, traces still arriving, unknown or expired traces, empty results and an unavailable Jaeger are each reported distinctly. | [C] (Phase 4 brief) | P4 | M |

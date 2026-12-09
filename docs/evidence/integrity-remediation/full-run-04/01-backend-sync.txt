@@ -1,0 +1,7 @@
+$ uv sync --frozen
+# cwd: backend
+# started (UTC): 2026-12-09T11:14:59+00:00
+
+Checked 66 packages in 20ms
+
+# exit code: 0

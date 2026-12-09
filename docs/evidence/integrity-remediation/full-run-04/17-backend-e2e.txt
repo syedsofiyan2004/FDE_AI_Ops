@@ -1,0 +1,117 @@
+$ uv run --frozen pytest tests/e2e -v --evidence-dir ../backend/.pytest_cache/aiops-regression-fcac8a1cae2e49f9904fd804
+# cwd: backend
+# started (UTC): 2026-12-09T11:20:59+00:00
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- D:\Admin_Centre\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Admin_Centre\backend
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collecting ... collected 7 items
+
+tests/e2e/test_stack.py::test_assistant_request_produces_a_complete_genuine_trace PASSED [ 14%]
+tests/e2e/test_stack.py::test_readiness_through_nginx_reports_every_check_ok PASSED [ 28%]
+tests/e2e/test_stack.py::test_untrusted_trace_parent_never_controls_the_application_reference PASSED [ 42%]
+tests/e2e/test_stack.py::test_legal_multibyte_history_and_size_rejections PASSED [ 57%]
+tests/e2e/test_stack.py::test_markers_never_reach_responses_logs_or_stored_traces FAILED [ 71%]
+tests/e2e/test_stack.py::test_published_ports_bind_to_loopback_and_containers_run_as_non_root FAILED [ 85%]
+tests/e2e/test_stack.py::test_nginx_serves_the_ui_with_security_headers PASSED [100%]
+
+================================== FAILURES ===================================
+__________ test_markers_never_reach_responses_logs_or_stored_traces ___________
+
+web = <httpx.Client object at 0x0000020BE9A61730>
+jaeger = <httpx.Client object at 0x0000020BE9FF79B0>
+
+    def test_markers_never_reach_responses_logs_or_stored_traces(
+        web: httpx.Client, jaeger: httpx.Client
+    ) -> None:
+        started = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        rejected = [
+            web.post(MESSAGES_URL, json={"message": "hi", f"field_{MARKER}": MARKER}),
+            web.post(f"{MESSAGES_URL}?q={MARKER}", json={"message": "   "}),
+            web.post(MESSAGES_URL, json={"message": f"{MARKER} " + "x" * 2000}),
+            web.post(
+                MESSAGES_URL, json={"message": "hi", "history": [{"role": "system", "content": MARKER}]}
+            ),
+        ]
+    
+        for response in rejected:
+            assert response.status_code == 422
+            assert response.json()["error"]["code"] == "validation_error"
+            assert MARKER not in response.text
+            trace = wait_for_trace(jaeger, response.json()["error"]["trace_id"], {SERVER_SPAN})
+            assert MARKER not in json.dumps(trace)
+    
+        missing = web.get(f"/api/v1/missing/{MARKER}?q={MARKER}")
+        assert missing.status_code == 404
+        trace = wait_for_trace(jaeger, missing.json()["error"]["trace_id"], {"GET"})
+        assert MARKER not in json.dumps(trace)
+        # A URI rejected by nginx itself must not leak via nginx's diagnostic log either.
+        oversized = web.get(f"/{MARKER}/" + "x" * 9000)
+        assert oversized.status_code == 414
+>       access = docker_compose("logs", "--no-color", "--since", started, "web")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\e2e\test_stack.py:198: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\e2e\conftest.py:53: in docker_compose
+    return docker(*COMPOSE_ARGS, "-p", target.project, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts\test_target.py:58: in docker
+    return _docker_command("--context", local_docker_context(), *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ('--context', 'desktop-linux', 'compose', '--env-file', 'backend/scripts/regression.env', '-f', ...)
+
+    def _docker_command(*args: str) -> str:
+        executable = shutil.which("docker")
+        if not executable:
+            raise TargetError("Docker is unavailable.")
+        result = subprocess.run(  # noqa: S603  # local Docker, separate arguments, no shell
+            [executable, *args], cwd=ROOT, capture_output=True, text=True, timeout=30, check=False
+        )
+        if result.returncode:
+>           raise TargetError("Could not verify local Docker resources.")
+E           scripts.test_target.TargetError: Could not verify local Docker resources.
+
+scripts\test_target.py:42: TargetError
+____ test_published_ports_bind_to_loopback_and_containers_run_as_non_root _____
+
+    def test_published_ports_bind_to_loopback_and_containers_run_as_non_root() -> None:
+>       raw = docker_compose("ps", "--format", "json").strip()
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\e2e\test_stack.py:206: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\e2e\conftest.py:53: in docker_compose
+    return docker(*COMPOSE_ARGS, "-p", target.project, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts\test_target.py:58: in docker
+    return _docker_command("--context", local_docker_context(), *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ('--context', 'desktop-linux', 'compose', '--env-file', 'backend/scripts/regression.env', '-f', ...)
+
+    def _docker_command(*args: str) -> str:
+        executable = shutil.which("docker")
+        if not executable:
+            raise TargetError("Docker is unavailable.")
+        result = subprocess.run(  # noqa: S603  # local Docker, separate arguments, no shell
+            [executable, *args], cwd=ROOT, capture_output=True, text=True, timeout=30, check=False
+        )
+        if result.returncode:
+>           raise TargetError("Could not verify local Docker resources.")
+E           scripts.test_target.TargetError: Could not verify local Docker resources.
+
+scripts\test_target.py:42: TargetError
+=========================== short test summary info ===========================
+FAILED tests/e2e/test_stack.py::test_markers_never_reach_responses_logs_or_stored_traces
+FAILED tests/e2e/test_stack.py::test_published_ports_bind_to_loopback_and_containers_run_as_non_root
+======================== 2 failed, 5 passed in 55.29s =========================
+
+# exit code: 1

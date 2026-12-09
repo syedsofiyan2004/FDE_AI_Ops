@@ -8,6 +8,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { AdminApiError, adminApi, type CurrentUser, type TraceDetail } from "@/features/admin/api";
 import type { TraceExecution, TraceFinding, TraceSpan } from "@/features/admin/contracts";
+import { revisionQuery } from "@/features/admin/revision-selection";
 import {
   attributeText, categoryLabels, explainError, formatDuration, formatMoment, normalizeReferenceId,
   operationName, resultsPath, sourceLabels,
@@ -156,9 +157,9 @@ function VersionsUsed({ execution, user }: { execution: TraceExecution; user: Cu
         <section className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Prompt</h3>
-            {canReadPrompts && prompt && prompt.version !== null && (
+            {canReadPrompts && prompt && prompt.version !== null && prompt.version_id && (
               <Button variant="outline" size="sm" asChild>
-                <a href={`/admin/prompts/${encodeURIComponent(prompt.key)}?version=${prompt.version}`}>
+                <a href={`/admin/prompts/${encodeURIComponent(prompt.key)}${revisionQuery(prompt.version, prompt.version_id)}`}>
                   Open prompt history <ExternalLink aria-hidden="true" />
                 </a>
               </Button>
@@ -173,18 +174,20 @@ function VersionsUsed({ execution, user }: { execution: TraceExecution; user: Cu
             </p>
           ) : <p className="text-sm text-muted-foreground">No prompt was recorded.</p>}
           {prompt?.version_id && <p className="text-xs text-muted-foreground">Version ID <code className="break-all">{prompt.version_id}</code></p>}
+          {prompt && prompt.version !== null && !prompt.version_id && <p className="text-xs text-muted-foreground">This trace did not record a prompt revision ID. The registry match cannot be verified.</p>}
         </section>
         <section className="space-y-2 border-t pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">Runtime configuration</h3>
-            {canReadConfig && configuration.version !== null && (
+            {canReadConfig && configuration.version !== null && configuration.version_id && (
               <Button variant="outline" size="sm" asChild>
-                <a href={`/admin/configuration?version=${configuration.version}`}>
+                <a href={`/admin/configuration${revisionQuery(configuration.version, configuration.version_id)}`}>
                   Open configuration history <ExternalLink aria-hidden="true" />
                 </a>
               </Button>
             )}
           </div>
+          {configuration.version !== null && !configuration.version_id && <p className="text-xs text-muted-foreground">This trace did not record a configuration revision ID. The registry match cannot be verified.</p>}
           {configuration.version === null
             ? <p className="text-sm text-muted-foreground">The execution failed before the runtime configuration was applied.</p>
             : <Facts columns={3} items={[

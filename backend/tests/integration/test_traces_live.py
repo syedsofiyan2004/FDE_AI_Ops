@@ -144,6 +144,9 @@ async def test_trace_explorer_finds_and_explains_genuine_executions(
         employee = await client.post(MESSAGES_URL, json={"message": question})
         assert employee.status_code == 200
         await _login(client, admin)
+        current = await client.get("/api/v1/admin/runtime-config")
+        current.raise_for_status()
+        revision_id = current.json()["id"]
         run = {"prompt_key": PROMPT_KEY, "prompt_version": 1, "message": f"Say OK. {MARKER}"}
         playground = await client.post(PLAYGROUND, headers=_csrf(client), json=run)
         assert playground.status_code == 200
@@ -209,6 +212,7 @@ async def test_trace_explorer_finds_and_explains_genuine_executions(
     assert execution["configuration"] == {
         **playground.json()["configuration"]["settings"],
         "version": playground.json()["configuration"]["version"],
+        "version_id": revision_id,
     }
     assert execution["response"]["input_tokens"] == employee.json()["usage"]["input_tokens"]
     assert execution["response"]["output_tokens"] == employee.json()["usage"]["output_tokens"]

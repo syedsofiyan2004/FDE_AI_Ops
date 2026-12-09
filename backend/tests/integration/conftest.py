@@ -4,11 +4,12 @@ from collections.abc import AsyncIterator
 
 import pytest
 from alembic import command
-from sqlalchemy import delete, text
+from sqlalchemy import delete
 from sqlalchemy.engine import URL
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
+from app.db.provision import provision
 from app.db.session import create_db_engine, create_session_factory
 from app.modules.iam.models import SignInWindow, User, UserRoleBundle, UserSession
 from app.modules.iam.service import IdentityService
@@ -16,35 +17,28 @@ from app.modules.prompts.models import Prompt, PromptVersion
 from app.modules.runtime_config.models import RuntimeConfigVersion
 from app.modules.runtime_config.service import seed_runtime_config
 from app.seed import seed_prompts
+from scripts.test_target import Target
 from tests.integration.harness import run_alembic
 
-TEST_DATABASE = "aiops_hub_test"
+
+@pytest.fixture(scope="session")
+def target() -> Target:
+    target = Target.load()
+    target.verify_postgres_port()
+    target.verify_trace_ports()
+    return target
 
 
 @pytest.fixture(scope="session")
-def settings() -> Settings:
-    """Real settings from the environment, pointed at the dedicated test database."""
-    return Settings().model_copy(
-        update={"postgres_db": TEST_DATABASE, "app_env": "test", "llm_max_output_tokens": 96}
-    )
+def settings(target: Target) -> Settings:
+    return target.settings.model_copy(update={"app_env": "test", "llm_max_output_tokens": 96})
 
 
 @pytest.fixture(scope="session")
-async def test_database_url(settings: Settings) -> URL:
-    """Create the test database if it does not exist (it is never dropped) and migrate it."""
-    admin = create_async_engine(
-        settings.database_url_for("postgres"), isolation_level="AUTOCOMMIT", hide_parameters=True
-    )
-    try:
-        async with admin.connect() as connection:
-            exists = await connection.scalar(
-                text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": TEST_DATABASE}
-            )
-            if exists is None:
-                await connection.execute(text("CREATE DATABASE aiops_hub_test"))
-    finally:
-        await admin.dispose()
-    await run_alembic(settings.database_url, command.upgrade, "head")
+async def test_database_url(settings: Settings, target: Target) -> URL:
+    """Verify ownership before a migration, including when invoked directly with pytest."""
+    await run_alembic(target, settings.database_url, command.upgrade, "head")
+    await provision(settings, target.verify_connection)
     return settings.database_url
 
 
@@ -60,9 +54,12 @@ async def session_factory(
 
 
 @pytest.fixture
-async def identities(session_factory: async_sessionmaker[AsyncSession]) -> IdentityService:
+async def identities(
+    session_factory: async_sessionmaker[AsyncSession], target: Target
+) -> IdentityService:
     """Start each test with no accounts, sessions or sign-in throttling windows."""
     async with session_factory.begin() as session:
+        await target.verify_connection(await session.connection())
         for table in (SignInWindow, UserSession, UserRoleBundle, User):
             await session.execute(delete(table))
     return IdentityService(session_factory)
@@ -72,9 +69,11 @@ async def identities(session_factory: async_sessionmaker[AsyncSession]) -> Ident
 async def seeded(
     session_factory: async_sessionmaker[AsyncSession],
     settings: Settings,
+    target: Target,
 ) -> async_sessionmaker[AsyncSession]:
     """Reset the dedicated test database's prompt and runtime configuration registries."""
     async with session_factory() as session, session.begin():
+        await target.verify_connection(await session.connection())
         await session.execute(delete(PromptVersion))
         await session.execute(delete(Prompt))
         await session.execute(delete(RuntimeConfigVersion))

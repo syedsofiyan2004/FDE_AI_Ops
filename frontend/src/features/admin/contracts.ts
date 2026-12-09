@@ -122,6 +122,7 @@ export interface TraceExecution {
   prompt: TracePromptReference | null;
   configuration: {
     version: number | null;
+    version_id: string | null;
     model: string | null;
     temperature: number | null;
     max_output_tokens: number | null;

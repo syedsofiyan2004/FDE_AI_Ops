@@ -1,0 +1,11 @@
+$ uv run --frozen python -m scripts.verify_handover --regression
+# cwd: backend
+# started (UTC): 2026-12-09T12:01:41+00:00
+
+api: no host ports
+jaeger: no host ports
+postgres: no host ports
+web: 127.0.0.1:50600 -> 8080
+Customer execution correctly blocked; reference=fc778a9bf7c6790d144a88d59b50e933
+
+# exit code: 0

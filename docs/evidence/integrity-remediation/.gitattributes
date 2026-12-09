@@ -1,0 +1,3 @@
+# Keep captured command output and telemetry byte-for-byte across checkouts.
+*.txt -text
+*.json -text

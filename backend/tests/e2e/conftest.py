@@ -1,8 +1,6 @@
 """End-to-end fixtures. The full Compose stack must be running; if it is not, tests fail."""
 
 import json
-import shutil
-import subprocess
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -11,38 +9,48 @@ from typing import Any
 import httpx
 import pytest
 
-WEB_URL = "http://127.0.0.1:8080"
-JAEGER_URL = "http://127.0.0.1:16686"
-REPO_ROOT = Path(__file__).resolve().parents[3]
+from scripts.test_target import COMPOSE_ARGS, Target, docker
+
 SPAN_KINDS = {"SPAN_KIND_INTERNAL": 1, "SPAN_KIND_SERVER": 2, "SPAN_KIND_CLIENT": 3}
 
 
 @pytest.fixture(scope="session")
-def web() -> Iterator[httpx.Client]:
-    with httpx.Client(base_url=WEB_URL, timeout=180) as client:
+def stack_target() -> Target:
+    target = Target.load()
+    target.verify_stack(jaeger=True)
+    return target
+
+
+@pytest.fixture(scope="session")
+def web(stack_target: Target) -> Iterator[httpx.Client]:
+    with httpx.Client(
+        base_url=stack_target.settings.regression_web_url, timeout=180, trust_env=False
+    ) as client:
         client.get("/api/v1/health/live").raise_for_status()
         yield client
 
 
 @pytest.fixture(scope="session")
-def jaeger() -> Iterator[httpx.Client]:
-    with httpx.Client(base_url=JAEGER_URL, timeout=10) as client:
+def jaeger(stack_target: Target) -> Iterator[httpx.Client]:
+    with httpx.Client(
+        base_url=stack_target.settings.regression_jaeger_url, timeout=10, trust_env=False
+    ) as client:
         client.get("/").raise_for_status()
         yield client
 
 
+@pytest.fixture(scope="session")
+def direct_api(stack_target: Target) -> Iterator[httpx.Client]:
+    with httpx.Client(
+        base_url=stack_target.settings.regression_api_url, timeout=180, trust_env=False
+    ) as client:
+        yield client
+
+
 def docker_compose(*args: str) -> str:
-    docker = shutil.which("docker")
-    assert docker is not None, "docker CLI not found"
-    result = subprocess.run(  # noqa: S603  # fixed argument list, no shell, no user input
-        [docker, "compose", *args],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=120,
-    )
-    return result.stdout
+    target = Target.load()
+    target.verify_stack(jaeger=True)
+    return docker(*COMPOSE_ARGS, "-p", target.project, *args)
 
 
 def attribute_value(value: dict[str, Any]) -> Any:
@@ -107,4 +115,5 @@ def write_evidence(directory: Path | None, name: str, payload: Any) -> None:
     if directory is None:
         return
     directory.mkdir(parents=True, exist_ok=True)
-    (directory / name).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    with (directory / name).open("x", encoding="utf-8") as capture:
+        capture.write(json.dumps(payload, indent=2) + "\n")

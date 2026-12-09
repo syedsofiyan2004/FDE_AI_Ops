@@ -1,5 +1,4 @@
 import logging
-import traceback
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -74,13 +73,12 @@ def error_body(
 
 
 def log_unexpected_error(exc: BaseException) -> None:
-    """Log the exception type and stack frames only; exception messages may carry user data."""
-    frames = "".join(traceback.format_tb(exc.__traceback__))
+    """Log only a stable code, exception class and the current application reference."""
     logger.error(
-        "unhandled error type=%s trace_id=%s\n%s",
+        "request failed code=%s type=%s trace_id=%s",
+        AppError.code,
         type(exc).__qualname__,
         current_trace_id(),
-        frames,
     )
 
 
@@ -93,6 +91,7 @@ async def _handle_app_error(_: Request, exc: Exception) -> JSONResponse:
         log_unexpected_error(exc)
         return _internal_error_response()
     logger.warning("request failed code=%s trace_id=%s", exc.code, current_trace_id())
+    mark_span_error(trace.get_current_span(), exc.code)
     details = (
         [{"loc": list(exc.field_path), "type": exc.code, "msg": exc.public_message}]
         if exc.field_path is not None
@@ -113,7 +112,7 @@ def _safe_validation_detail(err: dict[str, Any]) -> dict[str, Any]:
     loc = list(err.get("loc", ()))
     if err.get("type") == "extra_forbidden" and loc:
         loc[-1] = "<unknown>"  # the key itself was chosen by the client
-    return {"loc": loc, "type": err.get("type"), "msg": err.get("msg")}
+    return {"loc": loc, "type": err.get("type"), "msg": "Invalid value."}
 
 
 async def _handle_validation_error(_: Request, exc: Exception) -> JSONResponse:
@@ -122,6 +121,7 @@ async def _handle_validation_error(_: Request, exc: Exception) -> JSONResponse:
         return _internal_error_response()
     # Pydantic includes the rejected input and context in each error; keep neither.
     details = [_safe_validation_detail(err) for err in exc.errors()]
+    mark_span_error(trace.get_current_span(), "validation_error")
     return JSONResponse(
         status_code=422, content=error_body("validation_error", "The request is invalid.", details)
     )
@@ -130,15 +130,14 @@ async def _handle_validation_error(_: Request, exc: Exception) -> JSONResponse:
 async def _handle_http_error(_: Request, exc: Exception) -> JSONResponse:
     status_code = exc.status_code if isinstance(exc, StarletteHTTPException) else 500
     code, message = _HTTP_ERRORS.get(status_code, ("http_error", "The request failed."))
+    mark_span_error(trace.get_current_span(), code)
     return JSONResponse(status_code=status_code, content=error_body(code, message))
 
 
 class CatchAllErrorsMiddleware:
     """Converts any exception that escapes the application into the 500 error envelope.
 
-    Must be the outermost user middleware: the FastAPI OpenTelemetry instrumentation wraps user
-    middlewares in a handler that records escaping exceptions, with message and stack trace, on
-    the server span.
+    Runs inside the trusted request span so unexpected errors retain a reference.
     """
 
     def __init__(self, app: ASGIApp) -> None:

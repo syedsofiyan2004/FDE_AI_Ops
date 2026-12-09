@@ -150,7 +150,7 @@ it("shows a manager how a draft differs from the active version and offers to te
   const user = userEvent.setup();
 
   await user.click(await screen.findByRole("button", { name: "Version 2 draft" }));
-  expect(window.location.search).toBe("?version=2");
+  expect(window.location.search).toBe("?version=2&revisionId=v2");
   expect(screen.getByText("Employees receive v1")).toBeVisible();
   expect(screen.getByRole("button", { name: "Test in playground" })).toBeVisible();
 
@@ -166,6 +166,41 @@ it("hides the playground shortcut from someone who may not run tests", async () 
   await screen.findByRole("button", { name: "Version 2 draft" });
   expect(screen.queryByRole("button", { name: "Test in playground" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Publish version" })).not.toBeInTheDocument();
+});
+
+it.each(["?version=6", "?version=1&revisionId=foreign-registry"])(
+  "never selects or offers actions for a different prompt revision for %s", async (query) => {
+    window.history.replaceState(null, "", `/admin/prompts/${KEY}${query}`);
+    render(<PromptDetailPage promptKey={KEY} user={person(["prompts:read", "prompts:write", "prompts:publish"])} />);
+    expect(await screen.findByText(/requested prompt revision is missing or does not match/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Version 1 active" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("button", { name: "Copy to draft" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Publish version" })).not.toBeInTheDocument();
+  },
+);
+
+it("requires a fresh confirmation after the expected active prompt changes", async () => {
+  const [draft, active] = versions as [Version, Version];
+  const newActive: Version = { ...active, id: "v3", version: 3 };
+  vi.mocked(adminApi.versions).mockResolvedValueOnce(versions)
+    .mockResolvedValueOnce([newActive, draft, { ...active, status: "archived" }]);
+  const publish = vi.spyOn(adminApi, "publish")
+    .mockRejectedValueOnce(new AdminApiError("The active version changed.", 409, TRACE, "prompt_active_changed"))
+    .mockResolvedValueOnce({ ...draft, status: "active" });
+  window.history.replaceState(null, "", `/admin/prompts/${KEY}?version=2&revisionId=v2`);
+  render(<PromptDetailPage promptKey={KEY} user={person(["prompts:read", "prompts:publish"])} />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Publish version" }));
+  await user.type(screen.getByLabelText("Change note"), "Synthetic confirmation.");
+  await user.click(screen.getByRole("button", { name: "Confirm publication" }));
+  expect(publish).toHaveBeenLastCalledWith(KEY, 2, "Synthetic confirmation.", "v1");
+  await user.click(await screen.findByRole("button", { name: "Reload prompt history" }));
+  expect(await screen.findByText(/Version 3 is now active/)).toBeVisible();
+  expect(publish).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByRole("button", { name: "Publish version" }));
+  await user.type(screen.getByLabelText("Change note"), "Synthetic fresh confirmation.");
+  await user.click(screen.getByRole("button", { name: "Confirm publication" }));
+  expect(publish).toHaveBeenLastCalledWith(KEY, 2, "Synthetic fresh confirmation.", "v3");
 });
 
 it("spells out what publishing changes and requires a note before it can be confirmed", async () => {

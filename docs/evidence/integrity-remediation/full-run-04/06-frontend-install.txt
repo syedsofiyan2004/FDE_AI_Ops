@@ -1,0 +1,12 @@
+$ npm ci
+# cwd: frontend
+# started (UTC): 2026-12-09T11:15:20+00:00
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+added 314 packages in 40s
+
+60 packages are looking for funding
+  run `npm fund` for details
+
+# exit code: 0

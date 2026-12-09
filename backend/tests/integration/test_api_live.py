@@ -233,6 +233,13 @@ async def test_readiness_is_503_and_names_the_failed_check(
     await _override_active_model(seeded, settings, override.get("ollama_model"))
     async with running_api(settings.model_copy(update=override)) as api:
         response = await api.client.get("/api/v1/health/ready")
+        body = response.json()
+        spans = api.spans(body["trace_id"])
 
     assert response.status_code == 503
-    assert response.json() == {"status": "not_ready", "checks": expected}
+    assert body["status"] == "not_ready"
+    assert body["checks"] == expected
+    assert len(body["trace_id"]) == 32
+    assert (span_named(spans, "GET /api/v1/health/ready").attributes or {})[
+        "error.type"
+    ] == "not_ready"

@@ -28,6 +28,14 @@ class PromptConflictError(AppError):
     public_message = "The prompt key already exists or the selected version is already active."
 
 
+class PromptActiveChangedError(AppError):
+    status_code = 409
+    code = "prompt_active_changed"
+    public_message = (
+        "The active version changed. Reload the history and review it before confirming again."
+    )
+
+
 def activation_action(status: PromptVersionStatus) -> str:
     match status:
         case PromptVersionStatus.DRAFT:
@@ -182,17 +190,22 @@ class PromptAdminService:
             )
             return VersionDetail.model_validate(version)
 
-    async def publish(self, key: str, number: int, note: str, actor: UUID) -> VersionDetail:
+    async def publish(
+        self, key: str, number: int, note: str, actor: UUID, expected_active_id: UUID | None
+    ) -> VersionDetail:
         async with self.sessions.begin() as session:
             prompt = await _prompt(session, key, lock=True)
             version = await _version(session, prompt.id, number)
-            action = activation_action(PromptVersionStatus(version.status))
             previous = await session.scalar(
                 select(PromptVersion).where(
                     PromptVersion.prompt_id == prompt.id,
                     PromptVersion.status == PromptVersionStatus.ACTIVE,
                 )
             )
+            previous_id = previous.id if previous is not None else None
+            if previous_id != expected_active_id:
+                raise PromptActiveChangedError()
+            action = activation_action(PromptVersionStatus(version.status))
             if previous is not None:
                 previous.status = PromptVersionStatus.ARCHIVED
                 await session.flush()  # PostgreSQL checks the active partial index immediately.

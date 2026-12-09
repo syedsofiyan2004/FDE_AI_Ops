@@ -1,0 +1,5 @@
+# Used only by the verified disposable regression harness. No model is approved by this overlay.
+services:
+  api:
+    environment:
+      MODEL_DEPLOYMENT_MODE: research

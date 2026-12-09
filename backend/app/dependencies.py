@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -18,6 +19,10 @@ class LocalModels(Protocol):
     async def list_models(self) -> list[OllamaModelEntry]: ...
 
     async def local_model_names(self) -> list[str]: ...
+
+    def verify_deployment_model(
+        self, model: str, installed: Sequence[OllamaModelEntry]
+    ) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)

@@ -22,6 +22,12 @@ describe("buildHistory", () => {
     expect(history[0]?.content).toBe("turn 3");
     expect(history.at(-1)?.content).toHaveLength(MAX_HISTORY_ITEM_CHARS);
   });
+
+  it("counts multibyte history as Unicode characters without splitting a surrogate pair", () => {
+    const text = "界".repeat(MAX_HISTORY_ITEM_CHARS - 1) + "🔧🔧";
+    expect(buildHistory([{ role: "assistant", content: text }])[0]?.content)
+      .toBe("界".repeat(MAX_HISTORY_ITEM_CHARS - 1) + "🔧");
+  });
 });
 
 describe("sendAssistantMessage", () => {

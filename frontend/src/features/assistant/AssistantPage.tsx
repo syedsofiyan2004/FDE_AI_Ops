@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   AssistantApiError,
   MAX_MESSAGE_CHARS,
+  capCharacters,
   sendAssistantMessage,
   type AssistantReply,
   type ChatTurn,
@@ -289,9 +290,8 @@ export function AssistantPage() {
             ref={composer}
             id={questionId}
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => setDraft(capCharacters(event.target.value, MAX_MESSAGE_CHARS))}
             onKeyDown={handleKeyDown}
-            maxLength={MAX_MESSAGE_CHARS}
             rows={3}
             readOnly={pending}
             aria-busy={pending}
@@ -300,7 +300,7 @@ export function AssistantPage() {
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-muted-foreground">
-              {draft.length}/{MAX_MESSAGE_CHARS} characters. Press Ctrl+Enter to send.
+              {Array.from(draft).length}/{MAX_MESSAGE_CHARS} characters. Press Ctrl+Enter to send.
             </span>
             <Button type="submit" disabled={!canSend}>
               <Send aria-hidden="true" />

@@ -28,7 +28,7 @@ const detail: TraceDetail = {
   summary, service: { name: "aiops-hub-api", version: "0.1.0", environment: "local" },
   execution: {
     prompt: summary.prompt,
-    configuration: { version: 2, model: "qwen2.5:1.5b", temperature: 0.2, max_output_tokens: 1024, timeout_seconds: 1, keep_alive: "10m" },
+    configuration: { version: 2, version_id: "dbbe2221-9af0-4314-939b-30b78f691a5f", model: "qwen2.5:1.5b", temperature: 0.2, max_output_tokens: 1024, timeout_seconds: 1, keep_alive: "10m" },
     response: { model: null, finish_reason: null, input_tokens: null, output_tokens: null },
     timings: { total_ms: 1698, model_call_ms: 1680, model_load_ms: null, prompt_evaluation_ms: null, generation_ms: null, engine_overhead_ms: 18 },
     history_messages: 0,
@@ -130,6 +130,23 @@ it("states the failure at the top and keeps the exact historical version links",
 
   expect(await screen.findByRole("heading", { name: "What happened" })).toBeVisible();
   expect(screen.getByText(/The configured timeout was 1 s\./)).toBeVisible();
-  expect(screen.getByRole("link", { name: /Open prompt history/ })).toHaveAttribute("href", "/admin/prompts/employee-it-support?version=1");
-  expect(screen.getByRole("link", { name: /Open configuration history/ })).toHaveAttribute("href", "/admin/configuration?version=2");
+  expect(screen.getByRole("link", { name: /Open prompt history/ })).toHaveAttribute("href", `/admin/prompts/employee-it-support?version=1&revisionId=${summary.prompt?.version_id}`);
+  expect(screen.getByRole("link", { name: /Open configuration history/ })).toHaveAttribute("href", `/admin/configuration?version=2&revisionId=${detail.execution?.configuration.version_id}`);
+});
+
+it("keeps legacy trace details readable without inventing matching revision links", async () => {
+  const execution = detail.execution;
+  const prompt = execution?.prompt;
+  if (!execution || !prompt) throw new Error("Missing execution fixture.");
+  vi.spyOn(adminApi, "trace").mockResolvedValue({
+    ...detail,
+    execution: {
+      ...execution, prompt: { ...prompt, version_id: null },
+      configuration: { ...execution.configuration, version_id: null },
+    },
+  });
+  render(<TraceDetailPage traceId={traceId} user={analyst} />);
+  expect(await screen.findByText(/did not record a configuration revision ID/)).toBeVisible();
+  expect(screen.getByText(/did not record a prompt revision ID/)).toBeVisible();
+  expect(screen.queryByRole("link", { name: /Open (prompt|configuration) history/ })).not.toBeInTheDocument();
 });

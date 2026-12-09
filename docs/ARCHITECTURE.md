@@ -269,18 +269,20 @@ POST /api/v1/assistant/messages        SERVER    FastAPI instrumentation
 
 | Span | Attributes |
 |---|---|
-| `ai_engine.execute` | On resolution: `aiops.channel` (`employee_assistant` or `admin_playground`), `aiops.prompt.key`, `aiops.prompt.version`, `aiops.prompt.version_id`, `aiops.config.version`, `aiops.config.timeout_seconds`, `aiops.config.keep_alive`, `gen_ai.request.model`, `gen_ai.request.temperature`, `gen_ai.request.max_tokens`. Also records history count and `error.type` on failure. |
+| `ai_engine.execute` | On resolution: `aiops.channel` (`employee_assistant` or `admin_playground`), `aiops.prompt.key`, `aiops.prompt.version`, `aiops.prompt.version_id`, `aiops.config.version`, `aiops.config.version_id`, `aiops.config.timeout_seconds`, `aiops.config.keep_alive`, `gen_ai.request.model`, `gen_ai.request.temperature`, `gen_ai.request.max_tokens`. Also records history count and `error.type` on failure. |
 | `prompt.resolve_active`, `prompt.resolve_version` | `aiops.prompt.key`, `aiops.prompt.version`, `aiops.prompt.version_id`, and `error.type` on failure. |
 | `chat {model}` | Same resolved execution attributes, plus GenAI operation/provider, response model, finish reason, token usage, server address/port, Ollama duration attributes, and `error.type` on failure. |
 The content attributes `gen_ai.system_instructions`, `gen_ai.input.messages` and `gen_ai.output.messages` are **not implemented** in the MVP and there is no setting to enable them (NFR-OBS-03, ADR-007).
 
-The `ollama.*` durations come from Ollama's own response fields (`total_duration` and the others, reported in nanoseconds and converted to milliseconds). Every number on a span is measured, never estimated.
+The `ollama.*` durations come from Ollama's own response fields (`total_duration` and the others, reported in nanoseconds and converted to milliseconds). Every number on a span is measured, never estimated. Provider finish reasons are exposed only as `stop` or `length`; unrecognized values are omitted.
 
 ### 7.4 Errors on spans (ADR-021)
 
 - Application spans are started with automatic exception recording turned off. On failure they set status ERROR with the stable error code as the description and set `error.type`. No exception events, messages or stack traces are attached.
 - Exception messages raised inside the application are written by us and never include user input or upstream response content. Upstream bodies (for example Ollama's `{"error": "..."}`) are reduced to the HTTP status code.
-- A pure ASGI catch-all middleware sits inside the FastAPI instrumentation's exception layer, so no exception ever reaches the instrumentation's recorder, which would otherwise attach `"{type}: {message}"` and a stack trace to the server span.
+- A pure ASGI catch-all middleware sits inside the application-owned HTTP server span. That span
+  samples at 100%, starts with an empty propagation context and uses only static route templates.
+  Incoming tracing headers cannot set its reference, baggage or sampling decision (ADR-027).
 - The SQLAlchemy engine is created with `hide_parameters=True`, so bound values never appear in database error messages.
 - A sanitizing wrapper around the OTLP exporter applies to every span, including library spans:
   - drops `exception` events;
@@ -294,6 +296,10 @@ The trace ID is the native OpenTelemetry trace identifier shared by all spans in
 Assistant and playground responses, including API errors, expose the 32-character ID as the
 **reference ID**. An analyst pastes it into the Trace Explorer (`/admin/traces`), which fetches the
 trace from Jaeger through the API (FR-TRC-01). Playground results link straight to their trace.
+Readiness failures include the actual request reference alongside check names. Failures generated
+by nginx before it can return an API response do not carry a reference. Both boundaries cap
+the wire body at 512 KiB. Historical trace links bind version numbers to revision UUIDs; older
+traces without an ID remain readable but cannot prove revision identity.
 
 ### 7.6 Jaeger configuration
 
@@ -486,7 +492,7 @@ Validation errors add `details`, a list of `{loc, type, msg}` entries without th
 | Method and path (under `/api/v1`) | Purpose | Security |
 |---|---|---|
 | `GET /admin/runtime-config`, `GET /admin/runtime-config/versions` | Read current settings or newest-first history | `config:read` |
-| `GET /admin/models` | List installed local models, filtered on each call | `config:read` |
+| `GET /admin/models` | List local models filtered on each call; handover additionally requires operator-pinned exact tag and digest and excludes research-only models | `config:read` |
 | `POST /admin/runtime-config` | Validate settings and save a new active version (201) | `config:write`; CSRF |
 | `POST /admin/runtime-config/versions/{n}/restore` | Create a new active version using earlier settings (201) | `config:write`; CSRF |
 | `POST /admin/playground` | Run `{prompt_key, prompt_version, message}` and return reply, actual revisions and reference ID (200) | `playground:run`; CSRF |
@@ -534,7 +540,7 @@ ignored, never trusted. None of this adds an API.
 | `/` | none | Employee assistant. |
 | `/admin/prompts/<key>` | `version` | Selected saved version (also updated as the selection changes). |
 | `/admin/playground` | `prompt`, `version` | Preselects a prompt and saved version. A prompt or version that does not exist is reported, never replaced. |
-| `/admin/configuration` | `version` | Selected configuration revision. |
+| `/admin/configuration` | `version`, `revisionId` | Selected configuration revision; when present, ID and number must both match. |
 | `/admin/traces` | `range`, `from`, `to`, `outcome`, `source`, `min_ms`, `max_ms`, `prompt`, `prompt_version`, `config_version`, `limit` | The applied search. |
 | `/admin/traces/<reference ID>` | none | One trace. "Back to results" returns to the last applied search, kept in `sessionStorage` (filter settings only). |
 | `/admin/audit` | `actor`, `from`, `through`, `action`, `target` | The applied audit filters. |
