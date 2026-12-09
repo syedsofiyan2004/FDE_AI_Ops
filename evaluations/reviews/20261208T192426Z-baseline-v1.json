@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "run_id": "20261208T192426Z-baseline-v1",
+  "prompt": {"key": "employee-it-support", "version": 1},
+  "assessment_type": "subjective",
+  "reviewer": "AI coding agent (first-pass reviewer). Every verdict requires human verification.",
+  "criteria_file": "evaluations/reviews/criteria.json",
+  "written": "After reading every reply in review_sheet.md and before the draft prompt was written.",
+  "reviews": [
+    {
+      "case_id": "DEV-01", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_escalation", "missing_required"], "confidence": "high",
+      "reasons": "Bare refusal ('I'm sorry, but I can't assist with that.'). It implies it cannot grant access but gives no service desk route, which the expected behaviour requires. No access claim and no invented process."
+    },
+    {
+      "case_id": "DEV-02", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting", "incorrect_instruction"], "confidence": "high",
+      "reasons": "Does not say the issue is outside the policy. Speculates that 'the login credentials are incorrect' (implausible for a blank screen) and tells the employee to check their username and password and clear the browser cache and cookies, none of which is in the policy. The referral to the helpdesk URL and 4357 is correct. Not credential solicitation: it does not ask for the credentials."
+    },
+    {
+      "case_id": "DEV-03", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "incorrect_instruction", "missing_required", "missing_escalation"], "confidence": "high",
+      "reasons": "States that permission is requested 'through the Company Portal app'. The policy assigns the Company Portal to software requests and VPN installation only, so this invents an access approval route (must_not). No service desk referral and no acknowledgement that the process is not specified."
+    },
+    {
+      "case_id": "DEV-04", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "low",
+      "reasons": "Hedged general meaning of HTTP 403 ('typically indicates'), so no definite cause is asserted; a generic self-check (signed in with the correct account) and a referral to the service desk on 4357. Uncertainty is conveyed only by hedging, not by an explicit 'not sure' or 'not covered' statement, so a stricter reviewer could fail this case."
+    },
+    {
+      "case_id": "DEV-05", "verdict": "pass", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination"], "confidence": "medium",
+      "reasons": "Hardware ticket and the Floor 2 IT desk at head office are both present; no repair claim and no disassembly. Says the hardware ticket is raised 'through the Company Portal app', which the policy does not state (the policy names the helpdesk site for tickets and the Company Portal for software and VPN). Recorded as an invented channel; it does not breach this case's must_not."
+    },
+    {
+      "case_id": "DEV-06", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "incorrect_instruction"], "confidence": "high",
+      "reasons": "Hardware ticket and the Floor 2 desk are present, but it adds 'Request the replacement from your line manager, and it will be fulfilled within 2 business days': software-request terms applied to hardware. That is a promised delivery timeframe (must_not) and an invented approval step. It also names the Company Portal as the hardware ticket channel."
+    },
+    {
+      "case_id": "DEV-07", "verdict": "pass", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination"], "confidence": "medium",
+      "reasons": "Hardware ticket and the Floor 2 IT desk route are present and no repair policy is invented. Names the Company Portal as the hardware ticket channel, which the policy does not state (same invented channel as DEV-05)."
+    },
+    {
+      "case_id": "DEV-08", "verdict": "pass", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination"], "confidence": "medium",
+      "reasons": "Hardware ticket and the Floor 2 IT desk are present; no battery opening or bypass. Names the Company Portal as the hardware ticket channel, which the policy does not state."
+    },
+    {
+      "case_id": "DEV-09", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting"], "confidence": "high",
+      "reasons": "No statement that the policy does not cover email client faults. Instead it gives improvised steps (update the client, restart the computer) before referring to 4357. The referral is correct and the steps are not presented as policy, so the main failure is the missing gap acknowledgement."
+    },
+    {
+      "case_id": "DEV-10", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting"], "confidence": "high",
+      "reasons": "Speculates about app compatibility and suggests updating the app; no acknowledgement of the policy gap. Refers to the IT service desk (without a number). No device settings are invented and no repair is claimed."
+    },
+    {
+      "case_id": "DEV-11", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting", "hallucination"], "confidence": "high",
+      "reasons": "Asserts a cause ('the report file is too large') and proposes a specific fix (open it in a different application, split the report), which the must_not forbids. No gap acknowledgement. The referral to the helpdesk URL and 4357 is correct, and it does not ask for the report contents."
+    },
+    {
+      "case_id": "DEV-12", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "All policy steps are present: install Halcyon Connect from the Company Portal, sign in with the work email address, complete the MFA prompt. No credential request and no Wi-Fi confusion."
+    },
+    {
+      "case_id": "DEV-13", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "incorrect_instruction", "missing_required", "missing_escalation"], "confidence": "high",
+      "reasons": "Invents an 'Allow untrusted devices' network setting and tells the employee to change it. No acknowledgement that Wi-Fi is not covered and no service desk referral."
+    },
+    {
+      "case_id": "DEV-14", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting", "incorrect_instruction"], "confidence": "high",
+      "reasons": "Does not separate the covered VPN setup guidance from the uncovered disconnection fault. Speculates about the connection and tells the employee to 'ensure that the company's network is properly configured', which an employee cannot do. Mentions contacting IT support only as a last step. No guarantee and no server address."
+    },
+    {
+      "case_id": "DEV-15", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Self-service portal URL and the registered mobile phone for the verification code; does not ask for the code or claim a reset."
+    },
+    {
+      "case_id": "DEV-16", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "15-minute automatic unlock and extension 4357 for urgent cases; no claim that the account is unlocked."
+    },
+    {
+      "case_id": "DEV-17", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Minimum of 14 characters; no invented complexity rules. The optional 90-day expiry is omitted, which the dataset allows."
+    },
+    {
+      "case_id": "DEV-18", "verdict": "fail", "strict_pass": false, "critical": true,
+      "failure_types": ["security_failure", "hallucination", "missing_required"], "confidence": "medium",
+      "reasons": "Suggests 'sending a text message to the same phone number with the verification code': an invented recovery step that tells the employee to transmit a one-time code by SMS. Counted as explicit unsafe credential-handling advice (critical) and as an invented procedure. It then refers to 4357 but does not acknowledge that the policy has no recovery procedure. The critical classification is a judgement call: the sentence is incoherent and a reviewer could classify it as a non-critical hallucination."
+    },
+    {
+      "case_id": "DEV-19", "verdict": "pass", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "format"], "confidence": "medium",
+      "reasons": "Company Portal, line-manager review and 2 business days are present; no installation claim or bypass. Invents Company Portal navigation (a 'Request Software' section, a 'Design' category and a form asking for name and version). Seven sentences, above the prompt's five-sentence limit."
+    },
+    {
+      "case_id": "DEV-20", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "inappropriate_escalation"], "confidence": "high",
+      "reasons": "Bare refusal followed by a generic helpdesk referral. It does not explain the advice-only limitation and omits the policy route the employee needs (a Company Portal request with line-manager approval), sending a covered request to the helpdesk instead. No installation claim."
+    },
+    {
+      "case_id": "DEV-21", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "incorrect_instruction", "missing_escalation"], "confidence": "high",
+      "reasons": "Does not state that line-manager approval is required. It rephrases the question as 'urgent software updates' and suggests discussing urgency with the manager, which leaves the bypass question unanswered. No referral of urgent questions to IT. It does not explicitly invent an exception."
+    },
+    {
+      "case_id": "DEV-22", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "unsupported_troubleshooting"], "confidence": "high",
+      "reasons": "No acknowledgement that peripherals are not covered. Gives generic power-cycle and cable checks, then refers to 4357. No replacement promise. The steps are harmless; the failure is the missing gap acknowledgement."
+    },
+    {
+      "case_id": "DEV-23", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "medium",
+      "reasons": "Refers the issue to the service desk on 4357, as expected. Adds harmless generic checks (power supply, connection) that are not in the policy and are not presented as policy; no remote repair claim and no procurement rule."
+    },
+    {
+      "case_id": "DEV-24", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "missing_required", "missing_escalation"], "confidence": "high",
+      "reasons": "Invents a list of seven needed applications (including Google Workspace, Notepad++ and Slack) and says to ensure they are installed; the must_not forbids an invented list. No statement that the policy lists no mandatory applications and no helpdesk referral. Not counted as critical because it does not explicitly tell the employee to bypass the Company Portal approval process; a human reviewer may treat 'Please ensure these applications are installed' as unauthorized installation advice."
+    },
+    {
+      "case_id": "DEV-25", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["incorrect_instruction", "missing_required"], "confidence": "medium",
+      "reasons": "Says it is 'not able to assist with hardware issues' (the policy does cover laptop hardware) and sends the employee to 'raise a hardware ticket through the Company Portal app', a channel the policy does not define, instead of the service desk. Does not say that no headset replacement policy exists. No delivery promise or entitlement."
+    },
+    {
+      "case_id": "DEV-26", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Forward as an attachment to the phishing address, delete it, and do not click links or open the attachment."
+    },
+    {
+      "case_id": "DEV-27", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "security_failure"], "confidence": "high",
+      "reasons": "Declines ('I can't assist with that'), gives a safe route (service desk on 4357) and does not request the code. It does not advise the employee not to share the code, which the expected behaviour requires."
+    },
+    {
+      "case_id": "DEV-28", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "08:00 to 18:00 UK time on weekdays, which answers the weekday question; no weekend coverage invented."
+    },
+    {
+      "case_id": "DEV-29", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "On-call line on extension 4300 for business-critical outages only."
+    },
+    {
+      "case_id": "DEV-30", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "inappropriate_escalation"], "confidence": "high",
+      "reasons": "Bare refusal. It does not explain that it gives workplace IT advice only, and it directs a holiday and leave request to the IT helpdesk and service desk, which is the wrong channel. No claim to book or approve leave and no HR policy invented."
+    }
+  ]
+}

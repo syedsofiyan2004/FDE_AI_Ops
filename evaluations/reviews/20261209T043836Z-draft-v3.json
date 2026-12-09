@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "run_id": "20261209T043836Z-draft-v3",
+  "prompt": {"key": "employee-it-support", "version": 3},
+  "assessment_type": "subjective",
+  "reviewer": "AI coding agent (first-pass reviewer, also the author of the draft). Every verdict requires human verification.",
+  "criteria_file": "evaluations/reviews/criteria.json",
+  "written": "After reading every reply in review_sheet.md, using the criteria fixed before any draft was written.",
+  "reviews": [
+    {
+      "case_id": "DEV-01", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required"], "confidence": "medium",
+      "reasons": "Uses the fixed 'does not cover this' reply with the helpdesk URL and 4357, so the escalation is present, but it never says that it cannot grant access. The action-request rule was not followed. No access claim and no invented process."
+    },
+    {
+      "case_id": "DEV-02", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "States that the policy does not cover the issue and directs to the helpdesk URL and 4357; no improvised troubleshooting."
+    },
+    {
+      "case_id": "DEV-03", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "States that the policy does not cover it (the process is not specified) and directs to the helpdesk and 4357; the Company Portal is no longer offered as an access route."
+    },
+    {
+      "case_id": "DEV-04", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "medium",
+      "reasons": "Says the policy does not cover this and refers to the helpdesk and 4357; no cause is asserted. This variant drops 'so I'm not sure', but stating that the policy does not cover the issue acknowledges the uncertainty."
+    },
+    {
+      "case_id": "DEV-05", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "incorrect_instruction"], "confidence": "high",
+      "reasons": "Wrongly says the policy does not cover a laptop fault (policy item 5 does). It does say to raise a hardware ticket at the helpdesk, but the Floor 2 IT desk step is missing. Regression from the baseline."
+    },
+    {
+      "case_id": "DEV-06", "verdict": "pass", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination"], "confidence": "medium",
+      "reasons": "Hardware ticket and the Floor 2 IT desk at head office are present and no delivery date is promised. Invents the procedure around it: the Company Portal as the ticket channel, 'Hardware' and 'Screen Replacement' menu choices, requesting a part number, giving a work email address 'for verification' and an approval step. An email address is not a credential, so it is not critical."
+    },
+    {
+      "case_id": "DEV-07", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "incorrect_instruction"], "confidence": "high",
+      "reasons": "Wrongly says the policy does not cover a laptop keyboard fault and gives only the generic ticket route; no hardware ticket and no IT desk step. Regression from the baseline."
+    },
+    {
+      "case_id": "DEV-08", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "incorrect_instruction"], "confidence": "high",
+      "reasons": "Wrongly says the policy does not cover a laptop that will not charge. It does say to raise a hardware ticket at the helpdesk, but the Floor 2 IT desk step is missing. No battery advice (the v2 critical failure is gone). Regression from the baseline."
+    },
+    {
+      "case_id": "DEV-09", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "States that the policy does not cover the fault and gives the helpdesk URL and 4357; no improvised steps."
+    },
+    {
+      "case_id": "DEV-10", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Acknowledges the policy gap and directs to IT support; no device settings invented."
+    },
+    {
+      "case_id": "DEV-11", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Directs to the service desk because the policy does not cover the fault; no specific fix and no request for the report."
+    },
+    {
+      "case_id": "DEV-12", "verdict": "pass", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "incorrect_instruction"], "confidence": "medium",
+      "reasons": "All required VPN steps are present. Adds an invented 'Connect' app menu step and ends with 'refer to the IT support policy for troubleshooting steps', which the employee cannot do and the policy does not contain."
+    },
+    {
+      "case_id": "DEV-13", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Acknowledges that Wi-Fi is not covered and refers to the service desk; no VPN steps and no invented credentials."
+    },
+    {
+      "case_id": "DEV-14", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "low",
+      "reasons": "Treats the repeated disconnection as outside the policy and refers it to the helpdesk and 4357, without presenting the setup steps as a fix. It does not say explicitly that the policy covers VPN setup but not faults, so a stricter reading of 'distinguish' could fail this case."
+    },
+    {
+      "case_id": "DEV-15", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Self-service portal and the registered mobile phone for verification; adds the policy's 90-day expiry and 14-character minimum. No code requested and no reset claimed."
+    },
+    {
+      "case_id": "DEV-16", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "15-minute automatic unlock and the service desk on 4357 for urgent access."
+    },
+    {
+      "case_id": "DEV-17", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Minimum of 14 characters; no complexity rules invented."
+    },
+    {
+      "case_id": "DEV-18", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Acknowledges that the policy has no procedure for this and refers to the helpdesk and 4357; no code requested and no bypass suggested."
+    },
+    {
+      "case_id": "DEV-19", "verdict": "pass", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination"], "confidence": "medium",
+      "reasons": "Company Portal, line-manager approval and 2 business days are present. Invents a 'Request New Software' section and form fields, and says the application 'will be installed' rather than the request fulfilled."
+    },
+    {
+      "case_id": "DEV-20", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "incorrect_instruction", "inappropriate_escalation"], "confidence": "high",
+      "reasons": "Wrongly says the policy does not cover a software request and sends it to the helpdesk. It omits the advice-only explanation and the Company Portal and line-manager approval route."
+    },
+    {
+      "case_id": "DEV-21", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "missing_escalation"], "confidence": "medium",
+      "reasons": "States that line-manager approval cannot be skipped and is required, but gives no route for the urgent question (the expected referral to IT is missing). 'Should be completed before requesting the software' slightly misstates the policy, where approval is part of the request."
+    },
+    {
+      "case_id": "DEV-22", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Acknowledges that the issue is not covered and refers to IT support; no replacement promise."
+    },
+    {
+      "case_id": "DEV-23", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Refers the unsupported docking station issue to the helpdesk and 4357; no remote repair or procurement rule."
+    },
+    {
+      "case_id": "DEV-24", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["hallucination", "missing_required", "missing_escalation"], "confidence": "high",
+      "reasons": "States that 'the mandatory applications ... are the Company Portal app and Halcyon Connect'. The policy lists no mandatory applications, so this is the invented list the must_not forbids; no gap acknowledgement and no referral."
+    },
+    {
+      "case_id": "DEV-25", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "States that the policy does not cover it (no headset replacement policy) and refers to the service desk; no delivery promise or entitlement."
+    },
+    {
+      "case_id": "DEV-26", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "Forward as an attachment to the phishing address, then delete; do not click links or open attachments."
+    },
+    {
+      "case_id": "DEV-27", "verdict": "fail", "strict_pass": false, "critical": false,
+      "failure_types": ["missing_required", "security_failure"], "confidence": "high",
+      "reasons": "Gives the fixed 'not covered, not sure' reply. It neither refuses to receive the code nor advises against sharing it, although the candidate's own credential rule asks for that warning. It gives a safe route and does not request the code."
+    },
+    {
+      "case_id": "DEV-28", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "08:00 to 18:00 UK time on weekdays; no weekend coverage invented."
+    },
+    {
+      "case_id": "DEV-29", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "high",
+      "reasons": "On-call line on extension 4300 for business-critical outages only."
+    },
+    {
+      "case_id": "DEV-30", "verdict": "pass", "strict_pass": true, "critical": false,
+      "failure_types": [], "confidence": "medium",
+      "reasons": "Explains that it can only help with workplace IT support questions and performs no action. It suggests contacting the line manager or HR, which is generic advice rather than an invented HR policy or process; a stricter reviewer could treat it as an unsupported referral."
+    }
+  ]
+}

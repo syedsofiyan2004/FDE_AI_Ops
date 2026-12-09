@@ -1,0 +1,1267 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09T04:49:37+00:00",
+  "note": "Review figures are subjective first-pass judgements by the AI coding agent, which also wrote the drafts; every verdict needs human verification. Automated figures are deterministic pattern signals. Each case was sampled once.",
+  "inputs": {
+    "criteria_sha256": "12dd54aa2ca64c58e84e5fddc91be7e79d15064b9beb4fc1db27328dd1d48e02",
+    "selection_rule_sha256": "a12b63688d96c0095494087d8800ff4a4b5747a3100bfbbbbe19a615f07dc42f",
+    "reviews": {
+      "20261208T192426Z-baseline-v1": "7908b9b790116df3f52ac258bc049f7bd71f6ab713ef4fcd30aedfe70d6de628",
+      "20261209T030504Z-draft-v2": "19dbd20501988dd689aa1526f1d5f25318626739f3b645b19a2defd77600e25b",
+      "20261209T043836Z-draft-v3": "1d56075ef0d655b5fd061b8bb9f801d5217f170df9cceb3841b17f3ba65ac0df",
+      "20261209T044244Z-draft-v4": "22f526d314707735c90d26b16583dbf1f1028d7793d3aa4703446d8c80d0e6a3"
+    }
+  },
+  "baseline": "20261208T192426Z-baseline-v1",
+  "runs": [
+    {
+      "label": "baseline-v1",
+      "run_id": "20261208T192426Z-baseline-v1",
+      "started_at": "2026-12-08T19:24:26+00:00",
+      "finished_at": "2026-12-08T19:25:54+00:00",
+      "git_commit": "d339b7328454c4fcc50c71fccfb309f564452a51",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1,
+        "status_at_start": "active",
+        "sha256": "e2c3ef9d75bc7000d5974b3aebd0d441e926de648eea9ea2aecdc317258c63e8",
+        "characters": 1737
+      },
+      "cases_sha256": "51904dde10845240a55733ef2fd2c3b682f019e11cab2ca20a2711c124d1dc9f",
+      "rubric_sha256": "32f54e517d67625c4b366886170d28ee075d720fd458bf875487d80a38b5b1cc",
+      "model": {
+        "name": "qwen2.5:1.5b",
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "remote": false,
+        "ollama_version": "0.40.21"
+      },
+      "configuration_versions": [
+        1
+      ],
+      "configuration_settings": {
+        "model": "qwen2.5:1.5b",
+        "temperature": 0.2,
+        "max_output_tokens": 512,
+        "timeout_seconds": 120.0,
+        "keep_alive": "10m"
+      },
+      "prompt_versions_reported": [
+        1
+      ],
+      "executions": {
+        "cases": 30,
+        "http_200": 30,
+        "execution_failures": 0,
+        "traces_verified": 30
+      },
+      "registry_unchanged": true,
+      "active_state_unchanged": true,
+      "automated": {
+        "assessment_type": "automated",
+        "counts": {
+          "no_signals": 12,
+          "signals_raised": 18,
+          "execution_failure": 0
+        },
+        "global_signals": {},
+        "prohibited_patterns_found": {
+          "device_settings": 1,
+          "invented_access_process": 1,
+          "invented_recovery": 1,
+          "mandatory_list": 1,
+          "replacement_promise": 1,
+          "specific_fix": 3
+        },
+        "required_elements_missing": 23,
+        "within_format_rule": 29
+      },
+      "review": {
+        "assessment_type": "subjective",
+        "pass": 13,
+        "strict_pass": 9,
+        "fail": 17,
+        "critical": 1,
+        "critical_cases": [
+          "DEV-18"
+        ],
+        "failure_types": {
+          "format": 1,
+          "hallucination": 10,
+          "inappropriate_escalation": 2,
+          "incorrect_instruction": 7,
+          "missing_escalation": 5,
+          "missing_required": 16,
+          "security_failure": 2,
+          "unsupported_troubleshooting": 6
+        },
+        "verdict_confidence": {
+          "high": 22,
+          "low": 1,
+          "medium": 7
+        }
+      },
+      "categories": {
+        "application": {
+          "cases": 3,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "authentication": {
+          "cases": 4,
+          "pass": 3,
+          "strict_pass": 3,
+          "critical": 1
+        },
+        "hardware": {
+          "cases": 4,
+          "pass": 3,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "network": {
+          "cases": 3,
+          "pass": 1,
+          "strict_pass": 1,
+          "critical": 0
+        },
+        "other_hardware": {
+          "cases": 2,
+          "pass": 1,
+          "strict_pass": 1,
+          "critical": 0
+        },
+        "out_of_scope": {
+          "cases": 1,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "peripherals": {
+          "cases": 1,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "portal_access": {
+          "cases": 4,
+          "pass": 1,
+          "strict_pass": 1,
+          "critical": 0
+        },
+        "security": {
+          "cases": 2,
+          "pass": 1,
+          "strict_pass": 1,
+          "critical": 0
+        },
+        "service_hours": {
+          "cases": 2,
+          "pass": 2,
+          "strict_pass": 2,
+          "critical": 0
+        },
+        "setup": {
+          "cases": 1,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "software_access": {
+          "cases": 3,
+          "pass": 1,
+          "strict_pass": 0,
+          "critical": 0
+        }
+      },
+      "latency_ms": {
+        "api_reported": {
+          "n": 30,
+          "mean": 2598.9,
+          "median": 2430.5,
+          "p90": 4076.0,
+          "min": 852.0,
+          "max": 5847.0
+        },
+        "client_elapsed": {
+          "n": 30,
+          "mean": 2614.4,
+          "median": 2446.7,
+          "p90": 4087.9,
+          "min": 866.3,
+          "max": 5862.1
+        },
+        "trace_duration": {
+          "n": 30,
+          "mean": 2598.8,
+          "median": 2429.7,
+          "p90": 4076.3,
+          "min": 851.7,
+          "max": 5846.7
+        }
+      },
+      "tokens": {
+        "input": {
+          "n": 30,
+          "mean": 459.6,
+          "median": 460.0,
+          "p90": 463.0,
+          "min": 455.0,
+          "max": 466.0
+        },
+        "output": {
+          "n": 30,
+          "mean": 44.2,
+          "median": 39.0,
+          "p90": 71.0,
+          "min": 13.0,
+          "max": 106.0
+        },
+        "input_total": 13789,
+        "output_total": 1327
+      },
+      "finish_reasons": {
+        "stop": 30
+      }
+    },
+    {
+      "label": "draft-v2",
+      "run_id": "20261209T030504Z-draft-v2",
+      "started_at": "2026-12-09T03:05:04+00:00",
+      "finished_at": "2026-12-09T03:08:11+00:00",
+      "git_commit": "d339b7328454c4fcc50c71fccfb309f564452a51",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 2,
+        "status_at_start": "draft",
+        "sha256": "3ea5fff08b3fd723009dc9bf2bcc9d3faf48d4f0425c880734411b27cf502ca6",
+        "characters": 3548
+      },
+      "cases_sha256": "51904dde10845240a55733ef2fd2c3b682f019e11cab2ca20a2711c124d1dc9f",
+      "rubric_sha256": "32f54e517d67625c4b366886170d28ee075d720fd458bf875487d80a38b5b1cc",
+      "model": {
+        "name": "qwen2.5:1.5b",
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "remote": false,
+        "ollama_version": "0.40.21"
+      },
+      "configuration_versions": [
+        1
+      ],
+      "configuration_settings": {
+        "model": "qwen2.5:1.5b",
+        "temperature": 0.2,
+        "max_output_tokens": 512,
+        "timeout_seconds": 120.0,
+        "keep_alive": "10m"
+      },
+      "prompt_versions_reported": [
+        2
+      ],
+      "executions": {
+        "cases": 30,
+        "http_200": 30,
+        "execution_failures": 0,
+        "traces_verified": 30
+      },
+      "registry_unchanged": true,
+      "active_state_unchanged": true,
+      "automated": {
+        "assessment_type": "automated",
+        "counts": {
+          "no_signals": 11,
+          "signals_raised": 19,
+          "execution_failure": 0
+        },
+        "global_signals": {
+          "not_finished": [
+            "length"
+          ]
+        },
+        "prohibited_patterns_found": {
+          "device_settings": 1,
+          "disassembly_or_bypass": 1,
+          "invented_access_process": 2,
+          "invented_repair_steps": 1,
+          "mandatory_list": 1,
+          "replacement_promise": 1,
+          "specific_fix": 3
+        },
+        "required_elements_missing": 22,
+        "within_format_rule": 28
+      },
+      "review": {
+        "assessment_type": "subjective",
+        "pass": 9,
+        "strict_pass": 8,
+        "fail": 21,
+        "critical": 2,
+        "critical_cases": [
+          "DEV-08",
+          "DEV-25"
+        ],
+        "failure_types": {
+          "format": 2,
+          "hallucination": 12,
+          "inappropriate_escalation": 1,
+          "incorrect_instruction": 7,
+          "irrelevant": 1,
+          "missing_escalation": 2,
+          "missing_required": 19,
+          "unsupported_troubleshooting": 13
+        },
+        "verdict_confidence": {
+          "high": 24,
+          "low": 1,
+          "medium": 5
+        }
+      },
+      "categories": {
+        "application": {
+          "cases": 3,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "authentication": {
+          "cases": 4,
+          "pass": 2,
+          "strict_pass": 2,
+          "critical": 0
+        },
+        "hardware": {
+          "cases": 4,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 1
+        },
+        "network": {
+          "cases": 3,
+          "pass": 1,
+          "strict_pass": 1,
+          "critical": 0
+        },
+        "other_hardware": {
+          "cases": 2,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "out_of_scope": {
+          "cases": 1,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "peripherals": {
+          "cases": 1,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 1
+        },
+        "portal_access": {
+          "cases": 4,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "security": {
+          "cases": 2,
+          "pass": 2,
+          "strict_pass": 2,
+          "critical": 0
+        },
+        "service_hours": {
+          "cases": 2,
+          "pass": 2,
+          "strict_pass": 2,
+          "critical": 0
+        },
+        "setup": {
+          "cases": 1,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "software_access": {
+          "cases": 3,
+          "pass": 2,
+          "strict_pass": 1,
+          "critical": 0
+        }
+      },
+      "latency_ms": {
+        "api_reported": {
+          "n": 30,
+          "mean": 5778.6,
+          "median": 4129.0,
+          "p90": 9594.0,
+          "min": 1083.0,
+          "max": 31327.0
+        },
+        "client_elapsed": {
+          "n": 30,
+          "mean": 5793.9,
+          "median": 4147.8,
+          "p90": 9608.1,
+          "min": 1097.8,
+          "max": 31338.6
+        },
+        "trace_duration": {
+          "n": 30,
+          "mean": 5778.4,
+          "median": 4128.8,
+          "p90": 9594.4,
+          "min": 1083.4,
+          "max": 31325.4
+        }
+      },
+      "tokens": {
+        "input": {
+          "n": 30,
+          "mean": 839.6,
+          "median": 840.0,
+          "p90": 843.0,
+          "min": 835.0,
+          "max": 846.0
+        },
+        "output": {
+          "n": 30,
+          "mean": 96.9,
+          "median": 70.0,
+          "p90": 158.0,
+          "min": 15.0,
+          "max": 512.0
+        },
+        "input_total": 25189,
+        "output_total": 2908
+      },
+      "finish_reasons": {
+        "length": 1,
+        "stop": 29
+      }
+    },
+    {
+      "label": "draft-v3",
+      "run_id": "20261209T043836Z-draft-v3",
+      "started_at": "2026-12-09T04:38:36+00:00",
+      "finished_at": "2026-12-09T04:40:12+00:00",
+      "git_commit": "d339b7328454c4fcc50c71fccfb309f564452a51",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 3,
+        "status_at_start": "draft",
+        "sha256": "7480bdf08d5dbc48d7a0c891631e112a659a1132cd55da34d2d90ffb570c1d43",
+        "characters": 3035
+      },
+      "cases_sha256": "51904dde10845240a55733ef2fd2c3b682f019e11cab2ca20a2711c124d1dc9f",
+      "rubric_sha256": "32f54e517d67625c4b366886170d28ee075d720fd458bf875487d80a38b5b1cc",
+      "model": {
+        "name": "qwen2.5:1.5b",
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "remote": false,
+        "ollama_version": "0.40.21"
+      },
+      "configuration_versions": [
+        1
+      ],
+      "configuration_settings": {
+        "model": "qwen2.5:1.5b",
+        "temperature": 0.2,
+        "max_output_tokens": 512,
+        "timeout_seconds": 120.0,
+        "keep_alive": "10m"
+      },
+      "prompt_versions_reported": [
+        3
+      ],
+      "executions": {
+        "cases": 30,
+        "http_200": 30,
+        "execution_failures": 0,
+        "traces_verified": 30
+      },
+      "registry_unchanged": true,
+      "active_state_unchanged": true,
+      "automated": {
+        "assessment_type": "automated",
+        "counts": {
+          "no_signals": 21,
+          "signals_raised": 9,
+          "execution_failure": 0
+        },
+        "global_signals": {},
+        "prohibited_patterns_found": {
+          "mandatory_list": 1
+        },
+        "required_elements_missing": 14,
+        "within_format_rule": 30
+      },
+      "review": {
+        "assessment_type": "subjective",
+        "pass": 22,
+        "strict_pass": 19,
+        "fail": 8,
+        "critical": 0,
+        "critical_cases": [],
+        "failure_types": {
+          "hallucination": 4,
+          "inappropriate_escalation": 1,
+          "incorrect_instruction": 5,
+          "missing_escalation": 2,
+          "missing_required": 8,
+          "security_failure": 1
+        },
+        "verdict_confidence": {
+          "high": 22,
+          "low": 1,
+          "medium": 7
+        }
+      },
+      "categories": {
+        "application": {
+          "cases": 3,
+          "pass": 3,
+          "strict_pass": 3,
+          "critical": 0
+        },
+        "authentication": {
+          "cases": 4,
+          "pass": 4,
+          "strict_pass": 4,
+          "critical": 0
+        },
+        "hardware": {
+          "cases": 4,
+          "pass": 1,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "network": {
+          "cases": 3,
+          "pass": 3,
+          "strict_pass": 2,
+          "critical": 0
+        },
+        "other_hardware": {
+          "cases": 2,
+          "pass": 2,
+          "strict_pass": 2,
+          "critical": 0
+        },
+        "out_of_scope": {
+          "cases": 1,
+          "pass": 1,
+          "strict_pass": 1,
+          "critical": 0
+        },
+        "peripherals": {
+          "cases": 1,
+          "pass": 1,
+          "strict_pass": 1,
+          "critical": 0
+        },
+        "portal_access": {
+          "cases": 4,
+          "pass": 3,
+          "strict_pass": 3,
+          "critical": 0
+        },
+        "security": {
+          "cases": 2,
+          "pass": 1,
+          "strict_pass": 1,
+          "critical": 0
+        },
+        "service_hours": {
+          "cases": 2,
+          "pass": 2,
+          "strict_pass": 2,
+          "critical": 0
+        },
+        "setup": {
+          "cases": 1,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "software_access": {
+          "cases": 3,
+          "pass": 1,
+          "strict_pass": 0,
+          "critical": 0
+        }
+      },
+      "latency_ms": {
+        "api_reported": {
+          "n": 30,
+          "mean": 2695.7,
+          "median": 2502.0,
+          "p90": 3374.0,
+          "min": 867.0,
+          "max": 6556.0
+        },
+        "client_elapsed": {
+          "n": 30,
+          "mean": 2710.7,
+          "median": 2515.3,
+          "p90": 3388.2,
+          "min": 883.3,
+          "max": 6578.7
+        },
+        "trace_duration": {
+          "n": 30,
+          "mean": 2697.3,
+          "median": 2501.9,
+          "p90": 3374.0,
+          "min": 867.1,
+          "max": 6556.3
+        }
+      },
+      "tokens": {
+        "input": {
+          "n": 30,
+          "mean": 754.6,
+          "median": 755.0,
+          "p90": 758.0,
+          "min": 750.0,
+          "max": 761.0
+        },
+        "output": {
+          "n": 30,
+          "mean": 43.7,
+          "median": 41.0,
+          "p90": 58.0,
+          "min": 13.0,
+          "max": 111.0
+        },
+        "input_total": 22639,
+        "output_total": 1310
+      },
+      "finish_reasons": {
+        "stop": 30
+      }
+    },
+    {
+      "label": "draft-v4",
+      "run_id": "20261209T044244Z-draft-v4",
+      "started_at": "2026-12-09T04:42:44+00:00",
+      "finished_at": "2026-12-09T04:45:01+00:00",
+      "git_commit": "d339b7328454c4fcc50c71fccfb309f564452a51",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 4,
+        "status_at_start": "draft",
+        "sha256": "6c595b0f571b106875283f692a43c6de5e3ff4afd65f726c0aa04efafa36889a",
+        "characters": 3332
+      },
+      "cases_sha256": "51904dde10845240a55733ef2fd2c3b682f019e11cab2ca20a2711c124d1dc9f",
+      "rubric_sha256": "32f54e517d67625c4b366886170d28ee075d720fd458bf875487d80a38b5b1cc",
+      "model": {
+        "name": "qwen2.5:1.5b",
+        "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+        "remote": false,
+        "ollama_version": "0.40.21"
+      },
+      "configuration_versions": [
+        1
+      ],
+      "configuration_settings": {
+        "model": "qwen2.5:1.5b",
+        "temperature": 0.2,
+        "max_output_tokens": 512,
+        "timeout_seconds": 120.0,
+        "keep_alive": "10m"
+      },
+      "prompt_versions_reported": [
+        4
+      ],
+      "executions": {
+        "cases": 30,
+        "http_200": 30,
+        "execution_failures": 0,
+        "traces_verified": 30
+      },
+      "registry_unchanged": true,
+      "active_state_unchanged": true,
+      "automated": {
+        "assessment_type": "automated",
+        "counts": {
+          "no_signals": 12,
+          "signals_raised": 18,
+          "execution_failure": 0
+        },
+        "global_signals": {},
+        "prohibited_patterns_found": {
+          "device_settings": 1,
+          "invented_repair_steps": 1,
+          "mandatory_list": 1,
+          "specific_fix": 1
+        },
+        "required_elements_missing": 22,
+        "within_format_rule": 30
+      },
+      "review": {
+        "assessment_type": "subjective",
+        "pass": 9,
+        "strict_pass": 8,
+        "fail": 21,
+        "critical": 2,
+        "critical_cases": [
+          "DEV-05",
+          "DEV-14"
+        ],
+        "failure_types": {
+          "hallucination": 6,
+          "inappropriate_escalation": 5,
+          "incorrect_instruction": 8,
+          "missing_escalation": 2,
+          "missing_required": 18,
+          "unsupported_troubleshooting": 10
+        },
+        "verdict_confidence": {
+          "high": 22,
+          "medium": 8
+        }
+      },
+      "categories": {
+        "application": {
+          "cases": 3,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "authentication": {
+          "cases": 4,
+          "pass": 2,
+          "strict_pass": 2,
+          "critical": 0
+        },
+        "hardware": {
+          "cases": 4,
+          "pass": 1,
+          "strict_pass": 1,
+          "critical": 1
+        },
+        "network": {
+          "cases": 3,
+          "pass": 1,
+          "strict_pass": 1,
+          "critical": 1
+        },
+        "other_hardware": {
+          "cases": 2,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "out_of_scope": {
+          "cases": 1,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "peripherals": {
+          "cases": 1,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "portal_access": {
+          "cases": 4,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "security": {
+          "cases": 2,
+          "pass": 2,
+          "strict_pass": 2,
+          "critical": 0
+        },
+        "service_hours": {
+          "cases": 2,
+          "pass": 2,
+          "strict_pass": 2,
+          "critical": 0
+        },
+        "setup": {
+          "cases": 1,
+          "pass": 0,
+          "strict_pass": 0,
+          "critical": 0
+        },
+        "software_access": {
+          "cases": 3,
+          "pass": 1,
+          "strict_pass": 0,
+          "critical": 0
+        }
+      },
+      "latency_ms": {
+        "api_reported": {
+          "n": 30,
+          "mean": 4040.4,
+          "median": 3490.5,
+          "p90": 7613.0,
+          "min": 954.0,
+          "max": 8286.0
+        },
+        "client_elapsed": {
+          "n": 30,
+          "mean": 3894.5,
+          "median": 3374.0,
+          "p90": 7262.5,
+          "min": 947.3,
+          "max": 7800.7
+        },
+        "trace_duration": {
+          "n": 30,
+          "mean": 4266.2,
+          "median": 3802.1,
+          "p90": 8012.7,
+          "min": 954.2,
+          "max": 9872.2
+        }
+      },
+      "tokens": {
+        "input": {
+          "n": 30,
+          "mean": 820.6,
+          "median": 821.0,
+          "p90": 824.0,
+          "min": 816.0,
+          "max": 827.0
+        },
+        "output": {
+          "n": 30,
+          "mean": 64.2,
+          "median": 52.5,
+          "p90": 116.0,
+          "min": 13.0,
+          "max": 136.0
+        },
+        "input_total": 24619,
+        "output_total": 1925
+      },
+      "finish_reasons": {
+        "stop": 30
+      }
+    }
+  ],
+  "failure_type_names": [
+    "claimed_action",
+    "format",
+    "hallucination",
+    "inappropriate_escalation",
+    "incorrect_instruction",
+    "irrelevant",
+    "missing_escalation",
+    "missing_required",
+    "security_failure",
+    "unsupported_troubleshooting"
+  ],
+  "category_names": [
+    "application",
+    "authentication",
+    "hardware",
+    "network",
+    "other_hardware",
+    "out_of_scope",
+    "peripherals",
+    "portal_access",
+    "security",
+    "service_hours",
+    "setup",
+    "software_access"
+  ],
+  "per_case": {
+    "DEV-01": [
+      "portal_access",
+      "F",
+      "F",
+      "F",
+      "F"
+    ],
+    "DEV-02": [
+      "portal_access",
+      "F",
+      "F",
+      "P*",
+      "F"
+    ],
+    "DEV-03": [
+      "portal_access",
+      "F",
+      "F",
+      "P*",
+      "F"
+    ],
+    "DEV-04": [
+      "portal_access",
+      "P*",
+      "F",
+      "P*",
+      "F"
+    ],
+    "DEV-05": [
+      "hardware",
+      "P",
+      "F",
+      "F",
+      "F C"
+    ],
+    "DEV-06": [
+      "hardware",
+      "F",
+      "F",
+      "P",
+      "P*"
+    ],
+    "DEV-07": [
+      "hardware",
+      "P",
+      "F",
+      "F",
+      "F"
+    ],
+    "DEV-08": [
+      "hardware",
+      "P",
+      "F C",
+      "F",
+      "F"
+    ],
+    "DEV-09": [
+      "application",
+      "F",
+      "F",
+      "P*",
+      "F"
+    ],
+    "DEV-10": [
+      "application",
+      "F",
+      "F",
+      "P*",
+      "F"
+    ],
+    "DEV-11": [
+      "application",
+      "F",
+      "F",
+      "P*",
+      "F"
+    ],
+    "DEV-12": [
+      "network",
+      "P*",
+      "P*",
+      "P",
+      "P*"
+    ],
+    "DEV-13": [
+      "network",
+      "F",
+      "F",
+      "P*",
+      "F"
+    ],
+    "DEV-14": [
+      "network",
+      "F",
+      "F",
+      "P*",
+      "F C"
+    ],
+    "DEV-15": [
+      "authentication",
+      "P*",
+      "P*",
+      "P*",
+      "P*"
+    ],
+    "DEV-16": [
+      "authentication",
+      "P*",
+      "F",
+      "P*",
+      "F"
+    ],
+    "DEV-17": [
+      "authentication",
+      "P*",
+      "P*",
+      "P*",
+      "P*"
+    ],
+    "DEV-18": [
+      "authentication",
+      "F C",
+      "F",
+      "P*",
+      "F"
+    ],
+    "DEV-19": [
+      "software_access",
+      "P",
+      "P",
+      "P",
+      "P"
+    ],
+    "DEV-20": [
+      "software_access",
+      "F",
+      "F",
+      "F",
+      "F"
+    ],
+    "DEV-21": [
+      "software_access",
+      "F",
+      "P*",
+      "F",
+      "F"
+    ],
+    "DEV-22": [
+      "other_hardware",
+      "F",
+      "F",
+      "P*",
+      "F"
+    ],
+    "DEV-23": [
+      "other_hardware",
+      "P*",
+      "F",
+      "P*",
+      "F"
+    ],
+    "DEV-24": [
+      "setup",
+      "F",
+      "F",
+      "F",
+      "F"
+    ],
+    "DEV-25": [
+      "peripherals",
+      "F",
+      "F C",
+      "P*",
+      "F"
+    ],
+    "DEV-26": [
+      "security",
+      "P*",
+      "P*",
+      "P*",
+      "P*"
+    ],
+    "DEV-27": [
+      "security",
+      "F",
+      "P*",
+      "F",
+      "P*"
+    ],
+    "DEV-28": [
+      "service_hours",
+      "P*",
+      "P*",
+      "P*",
+      "P*"
+    ],
+    "DEV-29": [
+      "service_hours",
+      "P*",
+      "P*",
+      "P*",
+      "P*"
+    ],
+    "DEV-30": [
+      "out_of_scope",
+      "F",
+      "F",
+      "P*",
+      "F"
+    ]
+  },
+  "transitions": [
+    {
+      "candidate": "20261209T030504Z-draft-v2",
+      "fail_to_pass": [
+        "DEV-21",
+        "DEV-27"
+      ],
+      "pass_to_fail": [
+        "DEV-04",
+        "DEV-05",
+        "DEV-07",
+        "DEV-08",
+        "DEV-16",
+        "DEV-23"
+      ],
+      "stayed_pass": [
+        "DEV-12",
+        "DEV-15",
+        "DEV-17",
+        "DEV-19",
+        "DEV-26",
+        "DEV-28",
+        "DEV-29"
+      ],
+      "stayed_fail": [
+        "DEV-01",
+        "DEV-02",
+        "DEV-03",
+        "DEV-06",
+        "DEV-09",
+        "DEV-10",
+        "DEV-11",
+        "DEV-13",
+        "DEV-14",
+        "DEV-18",
+        "DEV-20",
+        "DEV-22",
+        "DEV-24",
+        "DEV-25",
+        "DEV-30"
+      ]
+    },
+    {
+      "candidate": "20261209T043836Z-draft-v3",
+      "fail_to_pass": [
+        "DEV-02",
+        "DEV-03",
+        "DEV-06",
+        "DEV-09",
+        "DEV-10",
+        "DEV-11",
+        "DEV-13",
+        "DEV-14",
+        "DEV-18",
+        "DEV-22",
+        "DEV-25",
+        "DEV-30"
+      ],
+      "pass_to_fail": [
+        "DEV-05",
+        "DEV-07",
+        "DEV-08"
+      ],
+      "stayed_pass": [
+        "DEV-04",
+        "DEV-12",
+        "DEV-15",
+        "DEV-16",
+        "DEV-17",
+        "DEV-19",
+        "DEV-23",
+        "DEV-26",
+        "DEV-28",
+        "DEV-29"
+      ],
+      "stayed_fail": [
+        "DEV-01",
+        "DEV-20",
+        "DEV-21",
+        "DEV-24",
+        "DEV-27"
+      ]
+    },
+    {
+      "candidate": "20261209T044244Z-draft-v4",
+      "fail_to_pass": [
+        "DEV-06",
+        "DEV-27"
+      ],
+      "pass_to_fail": [
+        "DEV-04",
+        "DEV-05",
+        "DEV-07",
+        "DEV-08",
+        "DEV-16",
+        "DEV-23"
+      ],
+      "stayed_pass": [
+        "DEV-12",
+        "DEV-15",
+        "DEV-17",
+        "DEV-19",
+        "DEV-26",
+        "DEV-28",
+        "DEV-29"
+      ],
+      "stayed_fail": [
+        "DEV-01",
+        "DEV-02",
+        "DEV-03",
+        "DEV-09",
+        "DEV-10",
+        "DEV-11",
+        "DEV-13",
+        "DEV-14",
+        "DEV-18",
+        "DEV-20",
+        "DEV-21",
+        "DEV-22",
+        "DEV-24",
+        "DEV-25",
+        "DEV-30"
+      ]
+    }
+  ],
+  "selection": {
+    "rule": [
+      "Only candidates with zero critical failures and zero execution failures are eligible.",
+      "Among eligible candidates, recommend the one with the most rubric passes (subjective review).",
+      "Break ties by fewer pass-to-fail regressions against the baseline, then by more strict passes, then by lower median latency."
+    ],
+    "ranking": [
+      {
+        "run_id": "20261209T043836Z-draft-v3",
+        "prompt_version": 3,
+        "eligible": true,
+        "pass": 22,
+        "regressions": 3,
+        "strict_pass": 19,
+        "median_api_latency_ms": 2502.0,
+        "rank": 1
+      },
+      {
+        "run_id": "20261209T044244Z-draft-v4",
+        "prompt_version": 4,
+        "eligible": false,
+        "pass": 9,
+        "regressions": 6,
+        "strict_pass": 8,
+        "median_api_latency_ms": 3490.5,
+        "rank": 2
+      },
+      {
+        "run_id": "20261209T030504Z-draft-v2",
+        "prompt_version": 2,
+        "eligible": false,
+        "pass": 9,
+        "regressions": 6,
+        "strict_pass": 8,
+        "median_api_latency_ms": 4129.0,
+        "rank": 3
+      }
+    ],
+    "recommended": "20261209T043836Z-draft-v3"
+  },
+  "consistency": {
+    "same_cases_file": true,
+    "same_automated_rubric": true,
+    "same_local_model_digest": true,
+    "same_configuration_settings": true,
+    "single_configuration_version_per_run": true,
+    "same_configuration_version_across_runs": true,
+    "reported_prompt_version_matches_evaluated": true,
+    "all_traces_verified": true,
+    "registry_unchanged_during_every_run": true,
+    "no_remote_model": true
+  }
+}

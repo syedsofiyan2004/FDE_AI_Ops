@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-09T04:51:16+00:00",
+  "baseline_run": "20261208T192426Z-baseline-v1",
+  "reference_active_state": {
+    "active_version": 1,
+    "active": [
+      {
+        "version": 1,
+        "id": "7624664e-19dc-41b2-998c-fe95536cadbc",
+        "status": "active",
+        "activated_at": "2026-12-08T19:16:56.348088Z",
+        "system_prompt_sha256": "e2c3ef9d75bc7000d5974b3aebd0d441e926de648eea9ea2aecdc317258c63e8"
+      }
+    ],
+    "runtime_config": {
+      "version": 1,
+      "id": "a2385eca-49a7-41cf-9086-2632aa27302c",
+      "settings": {
+        "model": "qwen2.5:1.5b",
+        "temperature": 0.2,
+        "max_output_tokens": 512,
+        "timeout_seconds": 120.0,
+        "keep_alive": "10m"
+      }
+    }
+  },
+  "registry": {
+    "prompt_key": "employee-it-support",
+    "active_version": 1,
+    "latest_version": 4,
+    "versions": [
+      {
+        "version": 1,
+        "id": "7624664e-19dc-41b2-998c-fe95536cadbc",
+        "status": "active",
+        "activated_at": "2026-12-08T19:16:56.348088Z",
+        "system_prompt_sha256": "e2c3ef9d75bc7000d5974b3aebd0d441e926de648eea9ea2aecdc317258c63e8"
+      },
+      {
+        "version": 2,
+        "id": "aaf14bf6-9d41-4de0-8506-35a50bbf9cd4",
+        "status": "draft",
+        "activated_at": null,
+        "system_prompt_sha256": "3ea5fff08b3fd723009dc9bf2bcc9d3faf48d4f0425c880734411b27cf502ca6"
+      },
+      {
+        "version": 3,
+        "id": "cf71309f-539c-4b9a-b80a-a38ba15064e6",
+        "status": "draft",
+        "activated_at": null,
+        "system_prompt_sha256": "7480bdf08d5dbc48d7a0c891631e112a659a1132cd55da34d2d90ffb570c1d43"
+      },
+      {
+        "version": 4,
+        "id": "41f305c3-0f95-44c6-afe1-787363904ad7",
+        "status": "draft",
+        "activated_at": null,
+        "system_prompt_sha256": "6c595b0f571b106875283f692a43c6de5e3ff4afd65f726c0aa04efafa36889a"
+      }
+    ],
+    "runtime_config": {
+      "version": 1,
+      "id": "a2385eca-49a7-41cf-9086-2632aa27302c",
+      "settings": {
+        "model": "qwen2.5:1.5b",
+        "temperature": 0.2,
+        "max_output_tokens": 512,
+        "timeout_seconds": 120.0,
+        "keep_alive": "10m"
+      }
+    }
+  },
+  "draft_creation_records": {
+    "2": "3ea5fff08b3fd723009dc9bf2bcc9d3faf48d4f0425c880734411b27cf502ca6",
+    "3": "7480bdf08d5dbc48d7a0c891631e112a659a1132cd55da34d2d90ffb570c1d43",
+    "4": "6c595b0f571b106875283f692a43c6de5e3ff4afd65f726c0aa04efafa36889a"
+  },
+  "employee_question": "What hours is the IT service desk open?",
+  "employee_response": {
+    "http_status": 200,
+    "reply": "The IT service desk is open from 08:00 to 18:00 UK time, Monday to Friday.",
+    "prompt": {
+      "key": "employee-it-support",
+      "version": 1
+    },
+    "model": "qwen2.5:1.5b",
+    "finish_reason": "stop",
+    "usage": {
+      "input_tokens": 457,
+      "output_tokens": 28
+    },
+    "latency_ms": 3714,
+    "trace_id": "b3b0e7bc44b1e5e2b1476176355e3284"
+  },
+  "employee_trace": {
+    "found": true,
+    "complete": true,
+    "source": "employee_assistant",
+    "outcome": "succeeded",
+    "prompt_version": 1,
+    "configuration_version": 1,
+    "model": "qwen2.5:1.5b",
+    "span_count": 10
+  },
+  "checks": {
+    "active_state_matches_baseline_start": true,
+    "active_prompt_text_matches_baseline_prompt": true,
+    "other_versions_are_unactivated_drafts": true,
+    "draft_texts_match_creation_records": true,
+    "employee_reply_succeeded": true,
+    "employee_reply_used_active_version": true,
+    "employee_trace_complete": true,
+    "employee_trace_source_is_employee_assistant": true,
+    "employee_trace_used_active_version": true,
+    "employee_trace_used_active_configuration": true,
+    "registry_unchanged_by_this_check": true
+  },
+  "all_passed": true
+}
