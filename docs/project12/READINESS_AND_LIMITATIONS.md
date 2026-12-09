@@ -5,7 +5,7 @@
 | Gate | Status | Basis |
 |---|---|---|
 | **FDE demonstration** | **Ready** | Priority scenarios pass live on a disposable stack (evidence report, section 4); local static checks, 167 backend and 116 frontend unit tests, 5 browser tests on the stack pass. |
-| Full regression gate | **Pending approval** | The guarded verifier (`scripts.verify_phase2 --run-disposable`) has not been re-run on this branch: 46 integration tests, 7 backend E2E tests and the remaining browser journeys were updated but not executed. |
+| Full regression gate | **Not completed** | A guarded verifier run was stopped at the owner's request after its static steps passed; 46 integration tests, 7 backend E2E tests and the remaining browser journeys were updated but not executed. |
 | Customer pilot | Not ready | No human operator has run the scenarios; no baseline exists. |
 | Production or unrestricted use | **Not ready** | No approved prompt and model; open governance approvals; deferred security and recovery items (below). |
 
@@ -45,11 +45,9 @@ not evidence of production readiness, answer quality or business value.
 
 ## Decisions requiring approval
 
-1. Run the full guarded verifier on this branch (destructive fixture resets and migrations on its
-   own new disposable database).
-2. Remove disposable stacks no longer needed (`aiops-regression-23fd5fac…`,
-   `aiops-regression-9089e5a5…`, and this demonstration's `aiops-regression-6ddd7b87…` after the demo).
-3. Push `feature/project12-ai-operations-hub` and open a pull request (`ai_disclosure: required`).
+1. Complete a full guarded verifier run on this branch before merge.
+2. Disposable stacks: all removed (approved 10 December 2026).
+3. Branch pushed for review (approved 10 December 2026).
 4. Product owner: confirm that the default reference prompt for the retained installation should
    become `business-policy-assistant` when it is next rebuilt. That change is additive (seeding
    inserts a new prompt; nothing existing changes), but it changes what the retained assistant

@@ -5,7 +5,10 @@ Synthetic data only. Run on a verified disposable stack, never on the retained i
 ## Before you present (10 minutes)
 
 1. Docker Desktop and Ollama running on the host, `qwen2.5:1.5b` installed.
-2. Use the running demonstration stack, or start one from `backend/` (standing approval covers
+2. To present on the main installation (`http://127.0.0.1:8080`), it must first be rebuilt from
+   this branch (`docker compose up --build -d`); until then it serves the earlier ResolveIT build.
+   Rebuilding seeds the new `business-policy-assistant` prompt into the retained database
+   (insert-only) and switches the reference application to it. Otherwise start a disposable stack from `backend/` (standing approval covers
    `docker compose up` and migrations on a new local container database):
    `uv run --frozen python -m scripts.demo_environment`. It prints the workspace URL, the
    reference application URL and two synthetic usernames. Open the git-ignored `demo-env.json`

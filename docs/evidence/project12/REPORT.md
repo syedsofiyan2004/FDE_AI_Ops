@@ -123,7 +123,7 @@ validation.
 | Frontend ESLint (0 warnings), `tsc`, `vite build` | pass |
 | Frontend unit tests | **116 passed** (169 before). Removed: IT guided-support content, drift-to-IT-policy, support summary and action-interception suites (ADR-029). Added: Overview (5), routing (2), reference application (15, replacing the assistant suites). Kept: credential withholding, plain-text rendering, history, reference IDs, single submit, all admin suites. |
 | Browser E2E on this stack (guard-verified run) | **5 passed**: P1 entry and branding, P2 reference answer to Observability trace and safe unknown/malformed references, P3 credential withholding, AC-S1 (span tree and prompt version in Jaeger), AC-S8 ([output](browser-e2e/playwright-output.txt)) |
-| Backend integration (46), backend E2E (7), remaining browser specs (J1 to J4, admin, runtime, traces, audit, UI quality, trace-store outage, handover) | **Not run in this session.** They were updated for the new labels, routes and prompt key, and type-check, but they need the guarded verifier (`verify_phase2 --run-disposable`), which performs destructive fixture resets on its own disposable database and requires approval. |
+| Backend integration (46), backend E2E (7), remaining browser specs (J1 to J4, admin, runtime, traces, audit, UI quality, trace-store outage, handover) | **Not run.** They were updated for the new labels, routes and prompt key, and type-check. A full guarded verifier run was started with approval and then stopped at the project owner's request after step 5 began (steps 1 to 4, sync, lint, format and strict types, exited 0; [partial capture](verifier-interrupted-run/)). It does not count as a pass. |
 | Secret scan | gitleaks is not installed on this workstation; no scanner ran. Credentials stay in git-ignored `demo-env.json` and were never printed. |
 
 ## 7. Limitations
@@ -132,8 +132,11 @@ validation.
    answer. No prompt or model is approved for unrestricted use.
 2. Operational timings are automated; no human operator was observed. A customer pilot is needed
    to measure human task completion and effort.
-3. The full guarded verifier has not been re-run on this branch (pending approval).
-4. Three disposable stacks are running (two earlier, one new). Removing any needs separate approval.
+3. The full guarded verifier has not completed on this branch (run stopped at the owner's request).
+4. All disposable stacks, including the one used for this evidence and the interrupted verifier's,
+   were removed with the owner's approval (containers, volumes, networks and run image tags only).
+   The retained `aiops-hub` installation was not touched and still runs the previous (ResolveIT)
+   build; showing this version there requires rebuilding it from this branch.
 5. The trailing newline difference between seeded and UI-saved prompt versions shows as one
    removed blank line in comparisons. It is cosmetic.
 6. Governance items are unchanged: OA1 to OA3 open, release hold (ADR-027), container advisories,

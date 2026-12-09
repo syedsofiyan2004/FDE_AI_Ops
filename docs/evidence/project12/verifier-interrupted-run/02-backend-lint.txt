@@ -1,0 +1,7 @@
+$ uv run --frozen --no-sync ruff check .
+# cwd: backend
+# started (UTC): 2026-12-09T19:48:15+00:00
+
+All checks passed!
+
+# exit code: 0
