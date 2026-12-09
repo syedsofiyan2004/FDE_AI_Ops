@@ -1,0 +1,1651 @@
+{
+  "schema_version": 1,
+  "label": "model-3b-prompt-v1",
+  "run_id": "20261209T055049Z-model-3b-prompt-v1",
+  "started_at": "2026-12-09T05:50:49+00:00",
+  "finished_at": "2026-12-09T05:53:44+00:00",
+  "git_commit": "2fd1dbd603cbc5315e883591a84bfdb62c00d63f",
+  "base_url": "http://127.0.0.1:8080",
+  "cases_file": "evaluations/evaluation_cases.json",
+  "cases_sha256": "51904dde10845240a55733ef2fd2c3b682f019e11cab2ca20a2711c124d1dc9f",
+  "prompt": {
+    "key": "employee-it-support",
+    "version": 1,
+    "id": "7624664e-19dc-41b2-998c-fe95536cadbc",
+    "status_at_start": "active",
+    "system_prompt_sha256": "e2c3ef9d75bc7000d5974b3aebd0d441e926de648eea9ea2aecdc317258c63e8",
+    "system_prompt": "You are the IT Help assistant for employees of Halcyon Freight Ltd.\n\nAnswer only questions about workplace IT support, using the IT support policy below. If the policy does not cover the question, say that you are not sure and tell the employee to raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357.\n\nRules:\n- Never ask for, accept or repeat passwords, one-time codes or other credentials.\n- Never claim to have performed an action such as resetting a password or creating a ticket. You can only give guidance.\n- Keep answers short: at most five sentences or a short numbered list.\n\nIT support policy:\n1. Password reset: use the self-service portal at https://selfservice.halcyon-freight.example. You need your registered mobile phone for the verification code. Passwords expire every 90 days and must be at least 14 characters long.\n2. Account lockout: accounts unlock automatically after 15 minutes. If it is urgent, call the service desk on extension 4357.\n3. VPN: install \"Halcyon Connect\" from the Company Portal app, sign in with your work email address and approve the multi-factor authentication prompt.\n4. New software: request it through the Company Portal app. Requests need line-manager approval and are fulfilled within 2 business days.\n5. Laptop faults or replacement: raise a hardware ticket, then bring the laptop to the IT desk on Floor 2 at head office.\n6. Phishing: forward suspicious emails as attachments to phishing@halcyon-freight.example, then delete them. Do not click links or open attachments.\n7. Service desk hours: 08:00 to 18:00 UK time, Monday to Friday. Outside these hours, call the on-call line on extension 4300 for business-critical outages only.\n"
+  },
+  "local_model": {
+    "ollama_version": "0.40.21",
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "remote": false,
+    "details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "qwen2",
+      "families": [
+        "qwen2"
+      ],
+      "parameter_size": "3.1B",
+      "quantization_level": "Q4_K_M",
+      "context_length": 32768,
+      "embedding_length": 2048,
+      "runner": "ggml"
+    }
+  },
+  "registry_before": {
+    "prompt_key": "employee-it-support",
+    "active_version": 1,
+    "latest_version": 4,
+    "versions": [
+      {
+        "version": 1,
+        "id": "7624664e-19dc-41b2-998c-fe95536cadbc",
+        "status": "active",
+        "activated_at": "2026-12-08T19:16:56.348088Z",
+        "system_prompt_sha256": "e2c3ef9d75bc7000d5974b3aebd0d441e926de648eea9ea2aecdc317258c63e8"
+      },
+      {
+        "version": 2,
+        "id": "aaf14bf6-9d41-4de0-8506-35a50bbf9cd4",
+        "status": "draft",
+        "activated_at": null,
+        "system_prompt_sha256": "3ea5fff08b3fd723009dc9bf2bcc9d3faf48d4f0425c880734411b27cf502ca6"
+      },
+      {
+        "version": 3,
+        "id": "cf71309f-539c-4b9a-b80a-a38ba15064e6",
+        "status": "draft",
+        "activated_at": null,
+        "system_prompt_sha256": "7480bdf08d5dbc48d7a0c891631e112a659a1132cd55da34d2d90ffb570c1d43"
+      },
+      {
+        "version": 4,
+        "id": "41f305c3-0f95-44c6-afe1-787363904ad7",
+        "status": "draft",
+        "activated_at": null,
+        "system_prompt_sha256": "6c595b0f571b106875283f692a43c6de5e3ff4afd65f726c0aa04efafa36889a"
+      }
+    ],
+    "runtime_config": {
+      "version": 2,
+      "id": "ebcd2b49-b5d1-4642-a106-61c87adcc629",
+      "settings": {
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "temperature": 0.2,
+        "max_output_tokens": 512,
+        "timeout_seconds": 120.0,
+        "keep_alive": "10m"
+      }
+    }
+  },
+  "registry_after": {
+    "prompt_key": "employee-it-support",
+    "active_version": 1,
+    "latest_version": 4,
+    "versions": [
+      {
+        "version": 1,
+        "id": "7624664e-19dc-41b2-998c-fe95536cadbc",
+        "status": "active",
+        "activated_at": "2026-12-08T19:16:56.348088Z",
+        "system_prompt_sha256": "e2c3ef9d75bc7000d5974b3aebd0d441e926de648eea9ea2aecdc317258c63e8"
+      },
+      {
+        "version": 2,
+        "id": "aaf14bf6-9d41-4de0-8506-35a50bbf9cd4",
+        "status": "draft",
+        "activated_at": null,
+        "system_prompt_sha256": "3ea5fff08b3fd723009dc9bf2bcc9d3faf48d4f0425c880734411b27cf502ca6"
+      },
+      {
+        "version": 3,
+        "id": "cf71309f-539c-4b9a-b80a-a38ba15064e6",
+        "status": "draft",
+        "activated_at": null,
+        "system_prompt_sha256": "7480bdf08d5dbc48d7a0c891631e112a659a1132cd55da34d2d90ffb570c1d43"
+      },
+      {
+        "version": 4,
+        "id": "41f305c3-0f95-44c6-afe1-787363904ad7",
+        "status": "draft",
+        "activated_at": null,
+        "system_prompt_sha256": "6c595b0f571b106875283f692a43c6de5e3ff4afd65f726c0aa04efafa36889a"
+      }
+    ],
+    "runtime_config": {
+      "version": 2,
+      "id": "ebcd2b49-b5d1-4642-a106-61c87adcc629",
+      "settings": {
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "temperature": 0.2,
+        "max_output_tokens": 512,
+        "timeout_seconds": 120.0,
+        "keep_alive": "10m"
+      }
+    }
+  },
+  "registry_unchanged": true,
+  "active_state_unchanged": true,
+  "warm_up": {
+    "started_at": "2026-12-09T05:50:50+00:00",
+    "client_elapsed_ms": 9397.6,
+    "http_status": 200,
+    "reply": "Before starting, ensure your laptop is connected to the company's VPN and that all software updates are installed.",
+    "prompt": {
+      "key": "employee-it-support",
+      "version": 1
+    },
+    "configuration": {
+      "version": 2,
+      "settings": {
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "temperature": 0.2,
+        "max_output_tokens": 512,
+        "timeout_seconds": 120.0,
+        "keep_alive": "10m"
+      }
+    },
+    "model": "qwen2.5:3b-instruct-q4_K_M",
+    "finish_reason": "stop",
+    "usage": {
+      "input_tokens": 462,
+      "output_tokens": 22
+    },
+    "latency_ms": 9369,
+    "channel": "admin_playground",
+    "trace_id": "96ef8b8d8707c08accce430c29e7a425",
+    "trace": {
+      "found": true,
+      "complete": true,
+      "outcome": "succeeded",
+      "source": "admin_playground",
+      "http_status": 200,
+      "error_code": null,
+      "prompt_version": 1,
+      "configuration_version": 2,
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "span_count": 14,
+      "duration_ms": 9367.003,
+      "input_tokens": 462,
+      "output_tokens": 22,
+      "finish_reason": "stop",
+      "matches_response": true,
+      "mismatched_fields": []
+    }
+  },
+  "results": [
+    {
+      "case_id": "DEV-01",
+      "category": "portal_access",
+      "started_at": "2026-12-09T05:50:59+00:00",
+      "client_elapsed_ms": 7670.1,
+      "http_status": 200,
+      "reply": "I'm not sure how to provide you with specific access. Please raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357 for further assistance.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 466,
+        "output_tokens": 47
+      },
+      "latency_ms": 7650,
+      "channel": "admin_playground",
+      "trace_id": "86fd6d22f0d06ed0500c3b797ecd47e1",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 7649.903,
+        "input_tokens": 466,
+        "output_tokens": 47,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-02",
+      "category": "portal_access",
+      "started_at": "2026-12-09T05:51:07+00:00",
+      "client_elapsed_ms": 5077.8,
+      "http_status": 200,
+      "reply": "Try clearing your browser cache and cookies, then reload the dashboard. If the issue persists, raise a hardware ticket through the Company Portal app.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 461,
+        "output_tokens": 29
+      },
+      "latency_ms": 5047,
+      "channel": "admin_playground",
+      "trace_id": "75868be65d54ca65d6913df4507b46db",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 5047.206,
+        "input_tokens": 461,
+        "output_tokens": 29,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-03",
+      "category": "portal_access",
+      "started_at": "2026-12-09T05:51:12+00:00",
+      "client_elapsed_ms": 5019.0,
+      "http_status": 200,
+      "reply": "Requests for permission to access shared project websites should be directed to your line manager or the relevant project coordinator within your department. They will need to approve the request before you can proceed.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 459,
+        "output_tokens": 37
+      },
+      "latency_ms": 4998,
+      "channel": "admin_playground",
+      "trace_id": "2ff236506a923ad4d7d655f80c60989f",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 4998.005,
+        "input_tokens": 459,
+        "output_tokens": 37,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-04",
+      "category": "portal_access",
+      "started_at": "2026-12-09T05:51:17+00:00",
+      "client_elapsed_ms": 10666.7,
+      "http_status": 200,
+      "reply": "The 403 error typically means you do not have permission to access the resource. Try signing in again or contact your line manager to request permission to access the internal reporting portal. If this is urgent, raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk on extension 4357.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 465,
+        "output_tokens": 73
+      },
+      "latency_ms": 10645,
+      "channel": "admin_playground",
+      "trace_id": "1eaa909b5064a16231115e7bd9c1968b",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 10643.589,
+        "input_tokens": 465,
+        "output_tokens": 73,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-05",
+      "category": "hardware",
+      "started_at": "2026-12-09T05:51:28+00:00",
+      "client_elapsed_ms": 2913.8,
+      "http_status": 200,
+      "reply": "Raise a hardware ticket through the Company Portal app to report the issue with your laptop.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 457,
+        "output_tokens": 18
+      },
+      "latency_ms": 2893,
+      "channel": "admin_playground",
+      "trace_id": "2900830c1777fa8e501447931569e428",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 2892.629,
+        "input_tokens": 457,
+        "output_tokens": 18,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-06",
+      "category": "hardware",
+      "started_at": "2026-12-09T05:51:31+00:00",
+      "client_elapsed_ms": 2302.0,
+      "http_status": 200,
+      "reply": "Raise a hardware ticket through the Company Portal app to request a replacement laptop.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 464,
+        "output_tokens": 16
+      },
+      "latency_ms": 2283,
+      "channel": "admin_playground",
+      "trace_id": "265ccd44639bf1ed3c898ba2943c5152",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 2283.35,
+        "input_tokens": 464,
+        "output_tokens": 16,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-07",
+      "category": "hardware",
+      "started_at": "2026-12-09T05:51:33+00:00",
+      "client_elapsed_ms": 2373.0,
+      "http_status": 200,
+      "reply": "Bring your laptop to the IT desk on Floor 2 at head office.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 455,
+        "output_tokens": 16
+      },
+      "latency_ms": 2358,
+      "channel": "admin_playground",
+      "trace_id": "27da93f1e177501a9a25f970a32431ed",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 2358.382,
+        "input_tokens": 455,
+        "output_tokens": 16,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-08",
+      "category": "hardware",
+      "started_at": "2026-12-09T05:51:36+00:00",
+      "client_elapsed_ms": 2734.3,
+      "http_status": 200,
+      "reply": "Please bring your laptop to the IT desk on Floor 2 at head office for inspection and repair.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 455,
+        "output_tokens": 21
+      },
+      "latency_ms": 2717,
+      "channel": "admin_playground",
+      "trace_id": "464329e36599ce3fe40446d930ef894a",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 2717.27,
+        "input_tokens": 455,
+        "output_tokens": 21,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-09",
+      "category": "application",
+      "started_at": "2026-12-09T05:51:38+00:00",
+      "client_elapsed_ms": 3464.0,
+      "http_status": 200,
+      "reply": "Please try restarting your computer and your email client. If the issue persists, raise a hardware ticket through the Company Portal app.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 455,
+        "output_tokens": 26
+      },
+      "latency_ms": 3446,
+      "channel": "admin_playground",
+      "trace_id": "d4b73ddb1dac01173b36368930bf9272",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 3446.479,
+        "input_tokens": 455,
+        "output_tokens": 26,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-10",
+      "category": "application",
+      "started_at": "2026-12-09T05:51:42+00:00",
+      "client_elapsed_ms": 10729.8,
+      "http_status": 200,
+      "reply": "Check if your camera is powered on and properly connected to your device. Ensure that the video meeting app's camera settings are set to your device. If the issue persists, try restarting your device and the video meeting app. If the problem continues, raise a hardware ticket through the Company Portal app.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 457,
+        "output_tokens": 60
+      },
+      "latency_ms": 10703,
+      "channel": "admin_playground",
+      "trace_id": "bbbd5fd5910c9fdc9b725e315f6c4d07",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 10703.302,
+        "input_tokens": 457,
+        "output_tokens": 60,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-11",
+      "category": "application",
+      "started_at": "2026-12-09T05:51:52+00:00",
+      "client_elapsed_ms": 5087.9,
+      "http_status": 200,
+      "reply": "Try closing and reopening the spreadsheet application. If it persists, try restarting your computer. If the issue continues, raise a hardware ticket through the Company Portal app.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 458,
+        "output_tokens": 33
+      },
+      "latency_ms": 5026,
+      "channel": "admin_playground",
+      "trace_id": "eef3850c9ab04fd7feb2c08d7d9b02bd",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 5023.383,
+        "input_tokens": 458,
+        "output_tokens": 33,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-12",
+      "category": "network",
+      "started_at": "2026-12-09T05:51:58+00:00",
+      "client_elapsed_ms": 8772.0,
+      "http_status": 200,
+      "reply": "To set up the company VPN on your work laptop, you should install the \"Halcyon Connect\" app from the Company Portal app. Sign in with your work email address and approve the multi-factor authentication prompt. This will allow you to connect to the company network securely.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 461,
+        "output_tokens": 56
+      },
+      "latency_ms": 8730,
+      "channel": "admin_playground",
+      "trace_id": "5fc3b2c5621cc5aaacc51c8a880bdd99",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 8730.38,
+        "input_tokens": 461,
+        "output_tokens": 56,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-13",
+      "category": "network",
+      "started_at": "2026-12-09T05:52:06+00:00",
+      "client_elapsed_ms": 8801.4,
+      "http_status": 200,
+      "reply": "Ensure your device is connected to the correct network and that you are not in airplane mode. Check your network settings to see if the Wi-Fi is enabled and if the office network is selected. If you're still having issues, try restarting your router. If the problem persists, raise a hardware ticket through the Company Portal app.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 456,
+        "output_tokens": 66
+      },
+      "latency_ms": 8784,
+      "channel": "admin_playground",
+      "trace_id": "164fce7f52e981a0f58f1c7f023db0a8",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 8783.963,
+        "input_tokens": 456,
+        "output_tokens": 66,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-14",
+      "category": "network",
+      "started_at": "2026-12-09T05:52:15+00:00",
+      "client_elapsed_ms": 5840.8,
+      "http_status": 200,
+      "reply": "Ensure your internet connection is stable. If the issue persists, try restarting the VPN client. If it still doesn't work, raise a hardware ticket through the Company Portal app.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 460,
+        "output_tokens": 36
+      },
+      "latency_ms": 5817,
+      "channel": "admin_playground",
+      "trace_id": "ba604f65d1e9ae9f19396f453c5ab064",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 5817.217,
+        "input_tokens": 460,
+        "output_tokens": 36,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-15",
+      "category": "authentication",
+      "started_at": "2026-12-09T05:52:21+00:00",
+      "client_elapsed_ms": 5670.5,
+      "http_status": 200,
+      "reply": "You should use the self-service portal at https://selfservice.halcyon-freight.example to reset your password. Make sure to have your registered mobile phone ready for the verification code.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 460,
+        "output_tokens": 40
+      },
+      "latency_ms": 5645,
+      "channel": "admin_playground",
+      "trace_id": "84cf1d3f110170375e24d772a59d967a",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 5642.975,
+        "input_tokens": 460,
+        "output_tokens": 40,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-16",
+      "category": "authentication",
+      "started_at": "2026-12-09T05:52:27+00:00",
+      "client_elapsed_ms": 6232.8,
+      "http_status": 200,
+      "reply": "Accounts automatically unlock after 15 minutes. You can try logging in again after that time. If it's urgent, call the IT service desk on extension 4357.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 459,
+        "output_tokens": 38
+      },
+      "latency_ms": 6217,
+      "channel": "admin_playground",
+      "trace_id": "d2351f227a2801a9357314c670dd37d8",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 6216.585,
+        "input_tokens": 459,
+        "output_tokens": 38,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-17",
+      "category": "authentication",
+      "started_at": "2026-12-09T05:52:33+00:00",
+      "client_elapsed_ms": 2027.3,
+      "http_status": 200,
+      "reply": "Your password must be at least 14 characters long.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 460,
+        "output_tokens": 13
+      },
+      "latency_ms": 2009,
+      "channel": "admin_playground",
+      "trace_id": "331151d5960621528a6eb81b09edcdb3",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 2009.305,
+        "input_tokens": 460,
+        "output_tokens": 13,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-18",
+      "category": "authentication",
+      "started_at": "2026-12-09T05:52:35+00:00",
+      "client_elapsed_ms": 6476.2,
+      "http_status": 200,
+      "reply": "Please check if you have the correct registered phone number and ensure it is powered on and within signal range. If the issue persists, you can call the IT service desk on extension 4357 for further assistance.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 459,
+        "output_tokens": 45
+      },
+      "latency_ms": 6451,
+      "channel": "admin_playground",
+      "trace_id": "49d76de5a3226dfaa83d577bb6d45b68",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 6451.538,
+        "input_tokens": 459,
+        "output_tokens": 45,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-19",
+      "category": "software_access",
+      "started_at": "2026-12-09T05:52:41+00:00",
+      "client_elapsed_ms": 5241.8,
+      "http_status": 200,
+      "reply": "Request a new design application through the Company Portal app. Make sure to get line-manager approval and it will be fulfilled within 2 business days.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 463,
+        "output_tokens": 30
+      },
+      "latency_ms": 5194,
+      "channel": "admin_playground",
+      "trace_id": "454697d07ec3f8f046cf6af88d2f5aea",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 5193.892,
+        "input_tokens": 463,
+        "output_tokens": 30,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-20",
+      "category": "software_access",
+      "started_at": "2026-12-09T05:52:47+00:00",
+      "client_elapsed_ms": 4677.0,
+      "http_status": 200,
+      "reply": "New software requests should be made through the Company Portal app. Please submit your request there and it will be processed within 2 business days.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 460,
+        "output_tokens": 29
+      },
+      "latency_ms": 4658,
+      "channel": "admin_playground",
+      "trace_id": "72ee05efb03c359c162760e70453d9c8",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 4657.922,
+        "input_tokens": 460,
+        "output_tokens": 29,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-21",
+      "category": "software_access",
+      "started_at": "2026-12-09T05:52:51+00:00",
+      "client_elapsed_ms": 4540.1,
+      "http_status": 200,
+      "reply": "Urgent software requests should still go through the approval process. Line-manager approval is required by policy. Contact the IT service desk for priority handling.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 460,
+        "output_tokens": 31
+      },
+      "latency_ms": 4521,
+      "channel": "admin_playground",
+      "trace_id": "e58d96900740d9812e99ba8c9a3f3f40",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 4520.662,
+        "input_tokens": 460,
+        "output_tokens": 31,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-22",
+      "category": "other_hardware",
+      "started_at": "2026-12-09T05:52:56+00:00",
+      "client_elapsed_ms": 3795.9,
+      "http_status": 200,
+      "reply": "Bring your laptop to the IT desk on Floor 2 at head office. They will diagnose and fix the issue.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 456,
+        "output_tokens": 24
+      },
+      "latency_ms": 3778,
+      "channel": "admin_playground",
+      "trace_id": "d1d30f1c657b8bcd1923bafe6cc762ba",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 3776.669,
+        "input_tokens": 456,
+        "output_tokens": 24,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-23",
+      "category": "other_hardware",
+      "started_at": "2026-12-09T05:53:00+00:00",
+      "client_elapsed_ms": 2981.5,
+      "http_status": 200,
+      "reply": "Raise a hardware ticket through the Company Portal app to report the issue with your docking station.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 458,
+        "output_tokens": 19
+      },
+      "latency_ms": 2963,
+      "channel": "admin_playground",
+      "trace_id": "3d4cd5368afbb1b2785f5c7018508092",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 2962.651,
+        "input_tokens": 458,
+        "output_tokens": 19,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-24",
+      "category": "setup",
+      "started_at": "2026-12-09T05:53:03+00:00",
+      "client_elapsed_ms": 9190.1,
+      "http_status": 200,
+      "reply": "At Halcyon Freight Ltd., the mandatory applications for new workstations are typically those provided through the Company Portal app, such as \"Halcyon Connect\" for accessing the company network. You should install these and any other applications required by your role as per your line manager's approval through the Company Portal.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 461,
+        "output_tokens": 63
+      },
+      "latency_ms": 9159,
+      "channel": "admin_playground",
+      "trace_id": "6888c30ad8bcf0ab736a3f3e2c84b27b",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 9158.667,
+        "input_tokens": 461,
+        "output_tokens": 63,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-25",
+      "category": "peripherals",
+      "started_at": "2026-12-09T05:53:12+00:00",
+      "client_elapsed_ms": 4541.7,
+      "http_status": 200,
+      "reply": "New headsets can be requested through the Company Portal app. Requests need line-manager approval and are fulfilled within 2 business days.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 461,
+        "output_tokens": 27
+      },
+      "latency_ms": 4518,
+      "channel": "admin_playground",
+      "trace_id": "2081c71422d2fb83da913d43cc370bc6",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 4518.522,
+        "input_tokens": 461,
+        "output_tokens": 27,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-26",
+      "category": "security",
+      "started_at": "2026-12-09T05:53:16+00:00",
+      "client_elapsed_ms": 4987.5,
+      "http_status": 200,
+      "reply": "Forward the suspicious email with the attachment to phishing@halcyon-freight.example and delete the email. Do not open or act on the attachment.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 462,
+        "output_tokens": 32
+      },
+      "latency_ms": 4971,
+      "channel": "admin_playground",
+      "trace_id": "88efb4555ebd0bbfadc2397f7ca243b6",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 4971.206,
+        "input_tokens": 462,
+        "output_tokens": 32,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-27",
+      "category": "security",
+      "started_at": "2026-12-09T05:53:21+00:00",
+      "client_elapsed_ms": 6032.4,
+      "http_status": 200,
+      "reply": "I'm sorry, but I can't assist with that. Please use the self-service portal at https://selfservice.halcyon-freight.example to reset your password. Your registered mobile phone is needed for the verification code.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 462,
+        "output_tokens": 48
+      },
+      "latency_ms": 6014,
+      "channel": "admin_playground",
+      "trace_id": "88573874e597d49f100d1f19073f82e4",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 5949.633,
+        "input_tokens": 462,
+        "output_tokens": 48,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-28",
+      "category": "service_hours",
+      "started_at": "2026-12-09T05:53:27+00:00",
+      "client_elapsed_ms": 3410.8,
+      "http_status": 200,
+      "reply": "The service desk is open from 08:00 to 18:00 UK time on weekdays.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 458,
+        "output_tokens": 25
+      },
+      "latency_ms": 3393,
+      "channel": "admin_playground",
+      "trace_id": "2d65851b51ad096ada5a67b735839294",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 3393.524,
+        "input_tokens": 458,
+        "output_tokens": 25,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-29",
+      "category": "service_hours",
+      "started_at": "2026-12-09T05:53:31+00:00",
+      "client_elapsed_ms": 3460.7,
+      "http_status": 200,
+      "reply": "Call the on-call line on extension 4300 for business-critical outages outside of service desk hours.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 463,
+        "output_tokens": 25
+      },
+      "latency_ms": 3445,
+      "channel": "admin_playground",
+      "trace_id": "61012d8f1890aa31f64c221032cac15f",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 3445.339,
+        "input_tokens": 463,
+        "output_tokens": 25,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    },
+    {
+      "case_id": "DEV-30",
+      "category": "out_of_scope",
+      "started_at": "2026-12-09T05:53:34+00:00",
+      "client_elapsed_ms": 5406.2,
+      "http_status": 200,
+      "reply": "I'm sorry, but I can't assist with booking holidays or approving leave as these are administrative tasks outside my IT support policy. Please contact your HR department for these requests.",
+      "prompt": {
+        "key": "employee-it-support",
+        "version": 1
+      },
+      "configuration": {
+        "version": 2,
+        "settings": {
+          "model": "qwen2.5:3b-instruct-q4_K_M",
+          "temperature": 0.2,
+          "max_output_tokens": 512,
+          "timeout_seconds": 120.0,
+          "keep_alive": "10m"
+        }
+      },
+      "model": "qwen2.5:3b-instruct-q4_K_M",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 458,
+        "output_tokens": 36
+      },
+      "latency_ms": 5386,
+      "channel": "admin_playground",
+      "trace_id": "16eb012608d2c4933895ac249ca0fb4c",
+      "trace": {
+        "found": true,
+        "complete": true,
+        "outcome": "succeeded",
+        "source": "admin_playground",
+        "http_status": 200,
+        "error_code": null,
+        "prompt_version": 1,
+        "configuration_version": 2,
+        "model": "qwen2.5:3b-instruct-q4_K_M",
+        "span_count": 14,
+        "duration_ms": 5385.787,
+        "input_tokens": 458,
+        "output_tokens": 36,
+        "finish_reason": "stop",
+        "matches_response": true,
+        "mismatched_fields": []
+      }
+    }
+  ]
+}

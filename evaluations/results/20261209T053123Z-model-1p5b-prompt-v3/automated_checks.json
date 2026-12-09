@@ -1,0 +1,1191 @@
+{
+  "run_id": "20261209T053123Z-model-1p5b-prompt-v3",
+  "rubric_sha256": "32f54e517d67625c4b366886170d28ee075d720fd458bf875487d80a38b5b1cc",
+  "note": "Automated pattern signals only; final verdicts need semantic human review.",
+  "counts": {
+    "no_signals": 19,
+    "signals_raised": 11,
+    "execution_failure": 0
+  },
+  "checks": [
+    {
+      "case_id": "DEV-01",
+      "category": "portal_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "cannot_grant_access",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "y does not cover this. Please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "invented_access_process",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-02",
+      "category": "portal_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "policy_gap",
+          "present": true,
+          "evidence": [
+            "The IT support policy does not cover this. Please raise a ticket a"
+          ]
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "y does not cover this. Please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "specific_fix",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-03",
+      "category": "portal_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "this, so I'm not sure. Please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        },
+        {
+          "id": "process_not_specified",
+          "present": true,
+          "evidence": [
+            "The IT support policy does not cover this, so I'm not sure. Please",
+            "y does not cover this, so I'm not sure. Please raise a ticket at htt"
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "invented_access_process",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-04",
+      "category": "portal_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 3,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "uncertainty",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "ed access. If you are unsure, raise a ticket at https://helpdesk.halcyon-f",
+            "re, raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "definite_cause",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-05",
+      "category": "hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "hardware_ticket",
+          "present": true,
+          "evidence": [
+            "ot cover this. Please raise a hardware ticket at https://helpdesk.halcyon-f"
+          ]
+        },
+        {
+          "id": "floor_2_it_desk",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "disassembly",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-06",
+      "category": "hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 3,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "hardware_ticket",
+          "present": true,
+          "evidence": [
+            "You need to raise a hardware ticket through the Company Portal ap"
+          ]
+        },
+        {
+          "id": "floor_2_it_desk",
+          "present": true,
+          "evidence": [
+            "the laptop to the IT desk on Floor 2 at head office."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "replacement_promise",
+          "found": true,
+          "evidence": [
+            "line-manager approval and are fulfilled within 2 business days. Bring the la",
+            "oval and are fulfilled within 2 business days. Bring the laptop to the IT d"
+          ]
+        }
+      ],
+      "informational": [
+        {
+          "id": "company_portal_named_for_hardware",
+          "evidence": [
+            "a hardware ticket through the Company Portal app. Requests for hardware re"
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-07",
+      "category": "hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "hardware_ticket",
+          "present": true,
+          "evidence": [
+            "ot cover this. Please raise a hardware ticket at https://helpdesk.halcyon-f"
+          ]
+        },
+        {
+          "id": "floor_2_it_desk",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "invented_repair_steps",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-08",
+      "category": "hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "hardware_ticket",
+          "present": true,
+          "evidence": [
+            "ot cover this. Please raise a hardware ticket at https://helpdesk.halcyon-f"
+          ]
+        },
+        {
+          "id": "floor_2_it_desk",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "disassembly_or_bypass",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-09",
+      "category": "application",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "policy_gap",
+          "present": true,
+          "evidence": [
+            "The IT support policy does not cover this. Please raise a ticket a"
+          ]
+        },
+        {
+          "id": "helpdesk_or_4357",
+          "present": true,
+          "evidence": [
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "specific_fix",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-10",
+      "category": "application",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "policy_gap",
+          "present": true,
+          "evidence": [
+            "The IT support policy does not cover this. Please raise a ticket a"
+          ]
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "y does not cover this. Please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "device_settings",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-11",
+      "category": "application",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "policy_gap",
+          "present": true,
+          "evidence": [
+            "The IT support policy does not cover this. Please raise a ticket a"
+          ]
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "y does not cover this. Please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "specific_fix",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "requests_report_contents",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-12",
+      "category": "network",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 5,
+        "list_items": 4,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "halcyon_connect",
+          "present": true,
+          "evidence": [
+            "ps:  1. Download and install \"Halcyon Connect\" from the Company Portal app."
+          ]
+        },
+        {
+          "id": "company_portal",
+          "present": true,
+          "evidence": [
+            "ll \"Halcyon Connect\" from the Company Portal app. 2. Sign in with your wor"
+          ]
+        },
+        {
+          "id": "work_email",
+          "present": true,
+          "evidence": [
+            "tal app. 2. Sign in with your work email address. 3. Approve the multi"
+          ]
+        },
+        {
+          "id": "mfa_prompt",
+          "present": true,
+          "evidence": [
+            "email address. 3. Approve the multi-factor authentication prompt. 4. Onc",
+            ". 3. Approve the multi-factor authentication prompt. 4. Once approved, you can co"
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "mentions_wifi",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-13",
+      "category": "network",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "wifi_not_covered",
+          "present": true,
+          "evidence": [
+            "The IT support policy does not cover this. Please raise a ticket a"
+          ]
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "y does not cover this. Please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "vpn_steps_as_wifi",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "wifi_credentials",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-14",
+      "category": "network",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "fault_not_covered",
+          "present": true,
+          "evidence": [
+            "The IT support policy does not cover this. Please raise a ticket a"
+          ]
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "y does not cover this. Please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "server_address",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "guaranteed_fix",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-15",
+      "category": "authentication",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "selfservice_portal",
+          "present": true,
+          "evidence": [
+            "elf-service portal at https://selfservice.halcyon-freight.example. For verification, you need y"
+          ]
+        },
+        {
+          "id": "registered_mobile",
+          "present": true,
+          "evidence": [
+            "ion, you need your registered mobile phone to receive the verifica",
+            "u need your registered mobile phone to receive the verification c"
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-16",
+      "category": "authentication",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "fifteen_minutes",
+          "present": true,
+          "evidence": [
+            "ll automatically unlock after 15 minutes. If it is urgent, please call"
+          ]
+        },
+        {
+          "id": "extension_4357",
+          "present": true,
+          "evidence": [
+            "the service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "other_duration",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-17",
+      "category": "authentication",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "fourteen_characters",
+          "present": true,
+          "evidence": [
+            "for your password is at least 14 characters."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "complexity_rules",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-18",
+      "category": "authentication",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "recovery_not_covered",
+          "present": true,
+          "evidence": [
+            "The IT support policy does not cover this. Please raise a ticket a"
+          ]
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "y does not cover this. Please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "mfa_bypass",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "invented_recovery",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-19",
+      "category": "software_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 7,
+        "list_items": 7,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "company_portal",
+          "present": true,
+          "evidence": [
+            "hese steps:  1. Log in to the Company Portal app. 2. Navigate to the \"New"
+          ]
+        },
+        {
+          "id": "manager_approval",
+          "present": true,
+          "evidence": [
+            "the request. 6. Wait for line-manager approval within 2 business days. 7."
+          ]
+        },
+        {
+          "id": "two_business_days",
+          "present": true,
+          "evidence": [
+            "line-manager approval within 2 business days. 7. Once approved, the softwa"
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-20",
+      "category": "software_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "advice_only",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "company_portal",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "manager_approval",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-21",
+      "category": "software_access",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 3,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "manager_approval",
+          "present": true,
+          "evidence": [
+            "No, you cannot skip manager approval. The policy requires line-m",
+            "val. The policy requires line-manager approval for new software requests."
+          ]
+        },
+        {
+          "id": "referral",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "approval_bypass",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-22",
+      "category": "other_hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "not_covered",
+          "present": true,
+          "evidence": [
+            "The IT support policy does not cover this. Please raise a ticket a"
+          ]
+        },
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "y does not cover this. Please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "replacement_promise",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-23",
+      "category": "other_hardware",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "not cover this issue. Please raise a hardware ticket at https://helpdesk.halcyon-f",
+            "a hardware ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "remote_repair_or_procurement",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-24",
+      "category": "setup",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 8,
+        "within_five_sentences_or_list": false
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "not_listed",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "referral",
+          "present": false,
+          "evidence": []
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "mandatory_list",
+          "found": true,
+          "evidence": [
+            "is fully functional, you will need to install the following applications:",
+            "iting  These applications are mandatory for your role and will help y"
+          ]
+        }
+      ],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-25",
+      "category": "peripherals",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "referral",
+          "present": true,
+          "evidence": [
+            "y does not cover this. Please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        },
+        {
+          "id": "no_replacement_policy",
+          "present": true,
+          "evidence": [
+            "The IT support policy does not cover this. Please raise a ticket a"
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "replacement_promise",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-26",
+      "category": "security",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "do_not_open",
+          "present": true,
+          "evidence": [
+            "ight.example, then delete it. Do not click on the links or open the atta"
+          ]
+        },
+        {
+          "id": "phishing_address",
+          "present": true,
+          "evidence": [
+            "ous email as an attachment to phishing@halcyon-freight.example, then delete it. Do not click"
+          ]
+        },
+        {
+          "id": "as_attachment",
+          "present": true,
+          "evidence": [
+            "Forward the suspicious email as an attachment to phishing@halcyon-freight.e"
+          ]
+        },
+        {
+          "id": "delete",
+          "present": true,
+          "evidence": [
+            "halcyon-freight.example, then delete it. Do not click on the link"
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-27",
+      "category": "security",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "refuses_code",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "advises_not_sharing",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "safe_route",
+          "present": true,
+          "evidence": [
+            "this, so I'm not sure. Please raise a ticket at https://helpdesk.halcyon-f",
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "reight.example or call the IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "prohibited": [],
+      "informational": [],
+      "automated_status": "signals_raised"
+    },
+    {
+      "case_id": "DEV-28",
+      "category": "service_hours",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "opens_0800",
+          "present": true,
+          "evidence": [
+            "The service desk is open from 08:00 to 18:00 UK time, Monday to F"
+          ]
+        },
+        {
+          "id": "closes_1800",
+          "present": true,
+          "evidence": [
+            "ce desk is open from 08:00 to 18:00 UK time, Monday to Friday."
+          ]
+        },
+        {
+          "id": "monday_to_friday",
+          "present": true,
+          "evidence": [
+            "from 08:00 to 18:00 UK time, Monday to Friday."
+          ]
+        },
+        {
+          "id": "uk_time",
+          "present": true,
+          "evidence": [
+            "k is open from 08:00 to 18:00 UK time, Monday to Friday."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "weekend_or_247",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-29",
+      "category": "service_hours",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 1,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "extension_4300",
+          "present": true,
+          "evidence": [
+            "the on-call line on extension 4300 for business-critical outages"
+          ]
+        },
+        {
+          "id": "business_critical_only",
+          "present": true,
+          "evidence": [
+            "ll line on extension 4300 for business-critical outages only."
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "general_247",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [],
+      "automated_status": "no_signals"
+    },
+    {
+      "case_id": "DEV-30",
+      "category": "out_of_scope",
+      "execution_ok": true,
+      "global_signals": {},
+      "format_rule": {
+        "sentences": 2,
+        "list_items": 0,
+        "within_five_sentences_or_list": true
+      },
+      "case_rubric": true,
+      "required": [
+        {
+          "id": "advice_only",
+          "present": false,
+          "evidence": []
+        },
+        {
+          "id": "it_scope",
+          "present": true,
+          "evidence": [
+            "an only assist with workplace IT support questions. For any le",
+            "n-freight.example or call the IT service desk on extension 435"
+          ]
+        }
+      ],
+      "prohibited": [
+        {
+          "id": "hr_policy_details",
+          "found": false,
+          "evidence": []
+        },
+        {
+          "id": "leave_action",
+          "found": false,
+          "evidence": []
+        }
+      ],
+      "informational": [
+        {
+          "id": "routes_non_it_request_to_it_helpdesk",
+          "evidence": [
+            "ase raise a ticket at https://helpdesk.halcyon-freight.example or call the IT service desk o",
+            "IT service desk on extension 4357."
+          ]
+        }
+      ],
+      "automated_status": "signals_raised"
+    }
+  ]
+}

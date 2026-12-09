@@ -152,7 +152,9 @@ def confirm_trace(session: AdminSession, record: dict[str, Any], version: int) -
     return confirmed | {"matches_response": not mismatches, "mismatched_fields": mismatches}
 
 
-def run(args: argparse.Namespace, password: str) -> tuple[Path, dict[str, Any]]:
+def run(
+    args: argparse.Namespace, password: str, *, require_warm_up: bool = False
+) -> tuple[Path, dict[str, Any]]:
     cases_path = Path(args.cases).resolve()
     cases = load_cases(cases_path)
     output = new_output_path(args.label)
@@ -168,6 +170,9 @@ def run(args: argparse.Namespace, password: str) -> tuple[Path, dict[str, Any]]:
         text = next(item for item in versions if item["version"] == args.prompt_version)
         model = local_model(args.ollama_url, before["runtime_config"]["settings"]["model"])
         warm_up = execute(session, args.prompt_version, WARM_UP_MESSAGE)
+        if require_warm_up and warm_up["http_status"] != httpx.codes.OK:
+            print("Warm-up failed; capturing it without running measured cases.", flush=True)
+            cases = []
         results = []
         for index, case in enumerate(cases, start=1):
             record = execute(session, args.prompt_version, case["input"])
