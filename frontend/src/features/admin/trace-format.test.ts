@@ -17,7 +17,7 @@ describe("describeFilters", () => {
       promptKey: "employee-it-support", promptVersion: "2", configVersion: "3", limit: "50",
     }));
     expect(parts).toEqual([
-      "Last 24 hours", "Outcome: Failed", "Source: Admin playground", "Latency at least 1500 ms",
+      "Last 24 hours", "Outcome: Failed", "Source: Playground", "Latency at least 1500 ms",
       "Latency at most 9000 ms", "Prompt: employee-it-support", "Prompt version: v2", "Configuration: v3", "Up to 50 results",
     ]);
   });

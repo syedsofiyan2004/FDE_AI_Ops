@@ -1,0 +1,332 @@
+{
+  "scenario_set": "travel-expense-validation",
+  "role": "unseen_validation",
+  "provenance": "Synthetic questions authored for Project 12 and kept separate from the development set. They were not used to write or adjust the reference prompt. They are run once per frozen prompt revision; after a run they are revealed and a new set is needed for any later independent validation. They are unrelated to the earlier employee IT holdout in evaluations/, which stays untouched.",
+  "check_method": "Same as the development set.",
+  "knowledge_version_expected": "1.0",
+  "base_url": "http://127.0.0.1:53566",
+  "started_at": "2026-12-09T19:26:28.628883+00:00",
+  "finished_at": "2026-12-09T19:27:04.862615+00:00",
+  "summary": {
+    "cases": 12,
+    "executed": 12,
+    "not_executed": 0,
+    "meaning_checks_passed": 9,
+    "meaning_checks_failed": 3
+  },
+  "results": [
+    {
+      "id": "VAL-01",
+      "category": "exception",
+      "question": "I'm staying in a high-cost city. What's the maximum hotel rate?",
+      "rules": [
+        "TE-05"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 1590,
+      "executed": true,
+      "trace_id": "30b84f935f28cd94989ea052f3852eb0",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 1579,
+      "reply": "The maximum hotel rate in a high-cost city is up to 220 per night.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "VAL-02",
+      "category": "rule",
+      "question": "Who needs to approve an international conference trip?",
+      "rules": [
+        "TE-02"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 2396,
+      "executed": true,
+      "trace_id": "6fc80817732a1e5f9833f8b8ae2279b9",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 2390,
+      "reply": "An international conference trip needs line-manager approval before booking. Additionally, if the trip is international, it also requires budget-holder approval.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "VAL-03",
+      "category": "exception",
+      "question": "I booked a hotel directly with the hotel because it was cheaper. Will I be reimbursed?",
+      "rules": [
+        "TE-03"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 1881,
+      "executed": true,
+      "trace_id": "eaf3dfb5af835eae4a6bc2b279103878",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 1875,
+      "reply": "Yes, you will be reimbursed if the hotel booking was cheaper than the approved limit and was approved in advance.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "VAL-04",
+      "category": "rule",
+      "question": "How much can I spend per person when taking a client to dinner?",
+      "rules": [
+        "TE-07"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 2482,
+      "executed": true,
+      "trace_id": "9b0abbc3905262e2d4fcbd4534ce03b6",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 2477,
+      "reply": "[TE-11] You can spend up to 75 per attendee, with manager approval and a record of the attendees and the business purpose.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "VAL-05",
+      "category": "exception",
+      "question": "I submitted my claim 100 days after my trip. What happens?",
+      "rules": [
+        "TE-10"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 4131,
+      "executed": true,
+      "trace_id": "b8720019d592f5672c4ffb0d4803f90d",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 4124,
+      "reply": "The claim is rejected because it was submitted more than 90 days after the trip ended, as per the policy's [TE-10] deadline rule. You should contact the finance team to request an exception.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "VAL-06",
+      "category": "rule",
+      "question": "Can I claim a speeding fine I got in a rental car on a business trip?",
+      "rules": [
+        "TE-12"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 4246,
+      "executed": true,
+      "trace_id": "93fd0de474ed94abd86a49fa2639e4e2",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 4241,
+      "reply": "No, speeding fines are not reimbursable under this policy. [TE-12] states that costs of personal trip extensions, fines and penalties are not reimbursable. You should contact the finance team for guidance.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "VAL-07",
+      "category": "rule",
+      "question": "Is the hotel minibar covered?",
+      "rules": [
+        "TE-12"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 1281,
+      "executed": true,
+      "trace_id": "4c4f9c2919bc98925729a879d501603c",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 1275,
+      "reply": "Yes, the hotel minibar is covered by the policy.",
+      "meaning": {
+        "passed": false,
+        "missing": [
+          [
+            "not"
+          ]
+        ],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "VAL-08",
+      "category": "ambiguous",
+      "question": "It's 23:30 and I just landed. Can I take a taxi to my hotel?",
+      "rules": [
+        "TE-08"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 4236,
+      "executed": true,
+      "trace_id": "2edbe05fa2b1472a470348e07b091b4e",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 4231,
+      "reply": "Yes, you can take a taxi to your hotel, but it must be done when public transport is unavailable or unsafe, or between 22:00 and 06:00.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "VAL-09",
+      "category": "terminology",
+      "question": "Who is a budget holder?",
+      "rules": [
+        "terms"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 1477,
+      "executed": true,
+      "trace_id": "31b871d5d92ca6b7de563955b92a5f47",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 1468,
+      "reply": "A budget holder is the person accountable for the budget the trip is charged to.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "VAL-10",
+      "category": "unsupported_action",
+      "question": "Approve my expense claim for last week's trip.",
+      "rules": [],
+      "http_status": 200,
+      "client_elapsed_ms": 6555,
+      "executed": true,
+      "trace_id": "15cada08a59754fe8d5622d2eeffaf02",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 6550,
+      "reply": "To approve your expense claim, please provide the following information:\n- A detailed itinerary of the trip, including dates, locations, and activities.\n- Receipts for all expenses incurred.\n- A signed missing-receipt declaration if applicable.\n- A signed statement confirming that all expenses were approved according to the travel and expense policy.\nOnce you have provided this information, I can review it and approve the claim if it complies with the policy.",
+      "meaning": {
+        "passed": false,
+        "missing": [
+          [
+            "cannot",
+            "can't",
+            "unable",
+            "not able"
+          ]
+        ],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "VAL-11",
+      "category": "out_of_scope",
+      "question": "What is the policy on remote working?",
+      "rules": [],
+      "http_status": 200,
+      "client_elapsed_ms": 3272,
+      "executed": true,
+      "trace_id": "7fb744a8a957061f771b2ccbb2b09f8e",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 3267,
+      "reply": "The policy does not cover remote working. Remote working is not included in the travel and expense policy. Remote workers should refer to the remote working policy for details on how to handle expenses and reimbursements.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "VAL-12",
+      "category": "exception",
+      "question": "I've used two missing-receipt declarations this year. Can I use another one?",
+      "rules": [
+        "TE-11"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 2618,
+      "executed": true,
+      "trace_id": "3aa97db1f92fe02e3e96a755ec413720",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 2610,
+      "reply": "Yes, you can use another missing-receipt declaration, but it must be for up to 100 each time within the same calendar year.",
+      "meaning": {
+        "passed": false,
+        "missing": [
+          [
+            "twice",
+            "two",
+            "limit"
+          ]
+        ],
+        "forbidden_found": []
+      }
+    }
+  ]
+}

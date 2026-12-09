@@ -17,35 +17,47 @@ logger = logging.getLogger("aiops_hub.seed")
 
 SEED_ACTOR = "system:seed"
 
+SEED_PROMPTS = (
+    (
+        seed_data.EMPLOYEE_IT_SUPPORT_KEY,
+        seed_data.EMPLOYEE_IT_SUPPORT_NAME,
+        seed_data.EMPLOYEE_IT_SUPPORT_DESCRIPTION,
+        seed_data.EMPLOYEE_IT_SUPPORT_SYSTEM_PROMPT_V1,
+    ),
+    (
+        seed_data.BUSINESS_POLICY_ASSISTANT_KEY,
+        seed_data.BUSINESS_POLICY_ASSISTANT_NAME,
+        seed_data.BUSINESS_POLICY_ASSISTANT_DESCRIPTION,
+        seed_data.BUSINESS_POLICY_ASSISTANT_SYSTEM_PROMPT_V1,
+    ),
+)
+
 
 async def seed_prompts(session_factory: async_sessionmaker[AsyncSession]) -> bool:
-    """Create the employee IT support prompt with an active v1 if it does not exist.
+    """Create each seed prompt with an active v1 if that prompt key does not exist yet.
 
-    Returns True when rows were inserted, False when the prompt already existed.
+    Existing prompts are never changed. Returns True when any rows were inserted.
     """
-    async with session_factory() as session, session.begin():
-        existing = await session.scalar(
-            select(Prompt.id).where(Prompt.key == seed_data.EMPLOYEE_IT_SUPPORT_KEY)
-        )
-        if existing is not None:
-            return False
-        prompt = Prompt(
-            key=seed_data.EMPLOYEE_IT_SUPPORT_KEY,
-            name=seed_data.EMPLOYEE_IT_SUPPORT_NAME,
-            description=seed_data.EMPLOYEE_IT_SUPPORT_DESCRIPTION,
-        )
-        prompt.versions.append(
-            PromptVersion(
-                version=1,
-                status=PromptVersionStatus.ACTIVE.value,
-                system_prompt=seed_data.EMPLOYEE_IT_SUPPORT_SYSTEM_PROMPT_V1,
-                change_note="Initial synthetic seed.",
-                created_by=SEED_ACTOR,
-                activated_at=datetime.now(UTC),
+    inserted = False
+    for key, name, description, system_prompt in SEED_PROMPTS:
+        async with session_factory() as session, session.begin():
+            existing = await session.scalar(select(Prompt.id).where(Prompt.key == key))
+            if existing is not None:
+                continue
+            prompt = Prompt(key=key, name=name, description=description)
+            prompt.versions.append(
+                PromptVersion(
+                    version=1,
+                    status=PromptVersionStatus.ACTIVE.value,
+                    system_prompt=system_prompt,
+                    change_note="Initial synthetic seed.",
+                    created_by=SEED_ACTOR,
+                    activated_at=datetime.now(UTC),
+                )
             )
-        )
-        session.add(prompt)
-    return True
+            session.add(prompt)
+            inserted = True
+    return inserted
 
 
 async def _main() -> None:

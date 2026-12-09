@@ -110,7 +110,7 @@ async def test_no_span_carries_message_content() -> None:
         assert not set(CONTENT_ATTRIBUTES) & set((span.attributes or {}).keys())
     assert USER_MARKER not in span_text(spans)
     assert "Restart the VPN client." not in span_text(spans)
-    assert "synthetic Halcyon Freight" not in span_text(spans)
+    assert "synthetic travel and expense" not in span_text(spans)
 
 
 async def test_missing_active_prompt_marks_the_engine_span_and_skips_the_model() -> None:

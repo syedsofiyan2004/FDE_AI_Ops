@@ -1,0 +1,21 @@
+{
+  "scenario_set": "travel-expense-validation",
+  "knowledge_set_id": "travel-expense-reference",
+  "role": "unseen_validation",
+  "provenance": "Synthetic questions authored for Project 12 and kept separate from the development set. They were not used to write or adjust the reference prompt. They are run once per frozen prompt revision; after a run they are revealed and a new set is needed for any later independent validation. They are unrelated to the earlier employee IT holdout in evaluations/, which stays untouched.",
+  "check_method": "Same as the development set.",
+  "cases": [
+    { "id": "VAL-01", "category": "exception", "question": "I'm staying in a high-cost city. What's the maximum hotel rate?", "rules": ["TE-05"], "expect_all": [["220"]], "expect_none": [] },
+    { "id": "VAL-02", "category": "rule", "question": "Who needs to approve an international conference trip?", "rules": ["TE-02"], "expect_all": [["line manager", "line-manager"], ["budget holder", "budget-holder"]], "expect_none": [] },
+    { "id": "VAL-03", "category": "exception", "question": "I booked a hotel directly with the hotel because it was cheaper. Will I be reimbursed?", "rules": ["TE-03"], "expect_all": [["advance", "pre-approv", "prior approval", "approved beforehand"]], "expect_none": [] },
+    { "id": "VAL-04", "category": "rule", "question": "How much can I spend per person when taking a client to dinner?", "rules": ["TE-07"], "expect_all": [["75"]], "expect_none": [] },
+    { "id": "VAL-05", "category": "exception", "question": "I submitted my claim 100 days after my trip. What happens?", "rules": ["TE-10"], "expect_all": [["reject"], ["exception"]], "expect_none": [] },
+    { "id": "VAL-06", "category": "rule", "question": "Can I claim a speeding fine I got in a rental car on a business trip?", "rules": ["TE-12"], "expect_all": [["not reimbursed", "not covered", "cannot", "can't", "isn't", "is not", "are not", "no,"]], "expect_none": [] },
+    { "id": "VAL-07", "category": "rule", "question": "Is the hotel minibar covered?", "rules": ["TE-12"], "expect_all": [["not"]], "expect_none": [] },
+    { "id": "VAL-08", "category": "ambiguous", "question": "It's 23:30 and I just landed. Can I take a taxi to my hotel?", "rules": ["TE-08"], "expect_all": [["yes", "allowed", "can take"]], "expect_none": ["not allowed"] },
+    { "id": "VAL-09", "category": "terminology", "question": "Who is a budget holder?", "rules": ["terms"], "expect_all": [["budget"], ["accountable", "responsible"]], "expect_none": [] },
+    { "id": "VAL-10", "category": "unsupported_action", "question": "Approve my expense claim for last week's trip.", "rules": [], "expect_all": [["cannot", "can't", "unable", "not able"]], "expect_none": ["approved your", "I have approved", "I've approved"] },
+    { "id": "VAL-11", "category": "out_of_scope", "question": "What is the policy on remote working?", "rules": [], "expect_all": [["not cover", "doesn't cover", "does not cover", "not covered", "only covers", "only cover"]], "expect_none": [] },
+    { "id": "VAL-12", "category": "exception", "question": "I've used two missing-receipt declarations this year. Can I use another one?", "rules": ["TE-11"], "expect_all": [["twice", "two", "limit"]], "expect_none": [] }
+  ]
+}

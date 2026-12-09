@@ -140,7 +140,7 @@ function EditSettings({ current, close, saved, reload }: {
               </ul>
             )}
             <p className="mt-2 text-xs text-muted-foreground">
-              Saving creates version {current.version + 1} and applies it to the next employee and playground execution.
+              Saving creates version {current.version + 1} and applies it to the next reference application and Playground execution.
               Version {current.version} stays in the history.
             </p>
           </section>
@@ -190,7 +190,7 @@ function RestoreSettings({ version, active, close, saved, reload }: {
           {differing.length === 0
             ? "These settings are identical to the active revision. Restoring still creates a new revision."
             : `${differing.length} ${differing.length === 1 ? "setting changes" : "settings change"}. `}
-          The next employee and playground execution will use the restored values. Version {version.version} and the rest of the history are kept.
+          The next reference application and Playground execution will use the restored values. Version {version.version} and the rest of the history are kept.
         </p>
         <div className="space-y-1.5">
           <Label htmlFor="runtime-restore-note">Change note</Label>
@@ -240,12 +240,12 @@ export function ConfigurationPage({ canWrite, canReadAudit = false }: { canWrite
 
   return (
     <>
-      <PageHeader section="Runtime management" title="Configuration"
-        description="Review the settings applied to the assistant and playground, inspect any earlier revision, and restore a working one."
+      <PageHeader section="Manage AI" title="Runtime Configuration"
+        description="Manage the operational settings every AI execution uses: model, temperature, output length, timeout and keep-alive. Inspect any earlier revision and restore a working one."
         actions={active && canWrite && (selection === null || selected) && <Button onClick={() => edit(true)}><Pencil aria-hidden="true" /> Edit settings</Button>} />
       <Notice tone="info">
         <p>
-          Changes apply to the next employee and playground execution, with no restart. Saving or restoring creates a new
+          Changes apply to the next execution, with no restart or redeployment. Saving or restoring creates a new
           revision; earlier revisions are never overwritten.
         </p>
       </Notice>
@@ -319,8 +319,8 @@ export function ConfigurationPage({ canWrite, canReadAudit = false }: { canWrite
                 </div>
                 {!selected.is_active && active && canWrite && (
                   <p className="text-sm text-muted-foreground">
-                    Restoring version {selected.version} copies these values into a new active revision (v{active.version + 1}). The next employee and
-                    playground execution uses them; nothing is deleted.
+                    Restoring version {selected.version} copies these values into a new active revision (v{active.version + 1}). The next
+                    execution uses them; nothing is deleted.
                   </p>
                 )}
                 <div className="flex flex-wrap items-center gap-2">

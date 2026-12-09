@@ -59,7 +59,7 @@ function ReferenceLookup() {
           </div>
           <Button disabled={!value.trim()}><SearchCode aria-hidden="true" /> Open trace</Button>
           <p id="trace-reference-help" className={cn("basis-full text-xs", error ? "text-destructive" : "text-muted-foreground")}>
-            {error || "Ask the employee for the reference ID only, never their message. It opens the exact execution, including requests that failed before reaching the model."}
+            {error || "Ask the person who reported the problem for the reference ID only, never their message. It opens the exact execution, including requests that failed before reaching the model."}
           </p>
         </form>
       </CardContent>
@@ -170,8 +170,8 @@ export function TracesPage({ user }: { user: CurrentUser }) {
 
   return (
     <>
-      <PageHeader section="Observability" title="Traces"
-        description="Find any assistant or playground execution and see what happened, step by step. Only execution metadata is shown; message content is never recorded." />
+      <PageHeader section="Investigate" title="Observability"
+        description="Investigate genuine AI executions recorded with OpenTelemetry: what failed or was slow, and which prompt and configuration revisions were used. Only execution metadata is shown; message content is never recorded." />
       <ReferenceLookup />
       <Card className="gap-4 py-5">
         <CardContent className="space-y-4">

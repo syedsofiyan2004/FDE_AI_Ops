@@ -102,8 +102,14 @@ async function request<T>(path: string, method = "GET", data?: object): Promise<
 
 const versionsPath = (key: string) => `/admin/prompts/${encodeURIComponent(key)}/versions`;
 
+export interface WorkspaceInfo {
+  reference_prompt_key: string;
+  deployment_mode: "research" | "customer";
+}
+
 export const adminApi = {
   me: () => request<CurrentUser>("/auth/me"),
+  workspace: () => request<WorkspaceInfo>("/admin/workspace"),
   runtimeCurrent: () => request<RuntimeVersion>("/admin/runtime-config"),
   login: (username: string, password: string) =>
     request<CurrentUser>("/auth/login", "POST", { username, password }),

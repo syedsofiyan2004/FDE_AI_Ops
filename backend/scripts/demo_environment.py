@@ -1,4 +1,4 @@
-"""Start one disposable, synthetic ResolveIT demonstration stack on loopback.
+"""Start one disposable, synthetic AI Operations Hub demonstration stack on loopback.
 
 It reuses the verifier's run ownership: a uniquely named Compose project, its own PostgreSQL and
 Jaeger volumes, ephemeral loopback ports, distinct credentials and no load of the workstation
@@ -71,8 +71,8 @@ def main() -> None:
         message = f"{exc} Only {run.target.project} may exist; nothing else was touched."
         raise SystemExit(message) from None
     print(f"Demonstration stack: {run.target.project}")
-    print(f"Open ResolveIT Assistant at {run.env['REGRESSION_WEB_URL']}/")
-    print(f"Open ResolveIT Admin Centre at {run.env['REGRESSION_WEB_URL']}/admin")
+    print(f"Open the AI Operations Hub workspace at {run.env['REGRESSION_WEB_URL']}/admin")
+    print(f"Open the reference application at {run.env['REGRESSION_WEB_URL']}/reference")
     print(f"Synthetic administrator: {run.env['E2E_ADMIN_USERNAME']}")
     print(f"Synthetic analyst: {run.env['E2E_ANALYST_USERNAME']}")
     print(f"Credentials and endpoints (not printed): {destination}")

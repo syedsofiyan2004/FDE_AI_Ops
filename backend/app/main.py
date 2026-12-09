@@ -22,6 +22,7 @@ from app.modules.ai_engine.ollama import OllamaChatBackend
 from app.modules.assistant.limits import AssistantLimit
 from app.modules.assistant.playground import router as playground_router
 from app.modules.assistant.router import router as assistant_router
+from app.modules.assistant.workspace import router as workspace_router
 from app.modules.audit.router import router as audit_router
 from app.modules.health.router import router as health_router
 from app.modules.iam.http import PrivateApiResponses
@@ -102,7 +103,7 @@ def create_app(
             tracer_provider.shutdown()
 
     app = FastAPI(
-        title="ResolveIT API",
+        title="AI Operations Hub API",
         version=settings.service_version,
         lifespan=lifespan,
         docs_url=None,
@@ -120,6 +121,7 @@ def create_app(
     app.include_router(runtime_config_router, prefix="/api/v1/admin")
     app.include_router(playground_router, prefix="/api/v1/admin")
     app.include_router(trace_router, prefix="/api/v1/admin")
+    app.include_router(workspace_router, prefix="/api/v1/admin")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,

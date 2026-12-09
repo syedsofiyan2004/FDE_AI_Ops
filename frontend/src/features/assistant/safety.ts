@@ -1,7 +1,7 @@
 /**
- * Client-side safeguards for the employee page. These are best-effort conveniences that run before a message
- * leaves the browser or after a reply arrives. They are not a security boundary: the API still applies its own
- * limits, and the engine's code-owned guidance still tells the model never to ask for credentials.
+ * Client-side safeguard for the reference application. It is a best-effort convenience that runs before a
+ * message leaves the browser. It is not a security boundary: the API still applies its own limits, never records
+ * message content, and the engine's code-owned guidance tells the model never to ask for credentials.
  */
 
 const SECRET_WORDS =
@@ -38,71 +38,4 @@ export function looksLikeCredentialOffer(message: string): boolean {
     return true;
   }
   return [...message.matchAll(SECRET_THEN_VALUE)].some((match) => looksLikeSecretValue(match[1] ?? ""));
-}
-
-const ACTION_VERBS = "(?:reset|unlock|raise|create|open|submit|log|grant|approve|install|disable|enable|change|delete)";
-
-const ACTION_REQUEST_PATTERNS: readonly RegExp[] = [
-  new RegExp(`\\b(?:can|could|will|would)\\s+you\\s+(?:please\\s+)?${ACTION_VERBS}\\b`, "i"),
-  new RegExp(`\\b${ACTION_VERBS}\\b[^.?!\\n]{0,40}\\bfor me\\b`, "i"),
-  /\bi\s+(?:need|want)\s+you\s+to\b/i,
-];
-
-/** True when the employee asks the assistant itself to do something. ResolveIT can only give guidance. */
-export function looksLikeActionRequest(message: string): boolean {
-  return ACTION_REQUEST_PATTERNS.some((pattern) => pattern.test(message));
-}
-
-export interface ReplySegment {
-  text: string;
-  fictional: boolean;
-}
-
-/** Addresses on the reserved `.example` domain (RFC 2606): web addresses, hostnames and email addresses. */
-const FICTIONAL_ADDRESS =
-  /[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+example\b|(?:https?:\/\/)?(?:[A-Za-z0-9-]+\.)+example\b(?:\/[^\s)]*)?/gi;
-
-const DEMO_SERVICE_NAMES = /\b(?:company portal|self-service portal|helpdesk|halcyon connect)\b/i;
-const CLAIMED_ACTION =
-  /\bi(?:'ve| have|'ll| will)?\s+(?:just\s+)?(?:reset|unlocked|raised|created|opened|submitted|logged|approved|installed|sent)\b/i;
-
-export interface ReplyAnalysis {
-  segments: readonly ReplySegment[];
-  /** Distinct `.example` addresses found, in order of appearance. */
-  fictionalAddresses: readonly string[];
-  /** The reply names a service the synthetic policy invented (a portal, a helpdesk, a VPN client). */
-  namesDemoService: boolean;
-  /** The reply may say that the assistant did something. It did not. */
-  mayClaimAction: boolean;
-}
-
-/**
- * Splits a model reply so reserved example addresses can be labelled. The text is never turned into a link or
- * markup: React renders every segment as plain text.
- */
-export function analyseReply(text: string): ReplyAnalysis {
-  const segments: ReplySegment[] = [];
-  const addresses: string[] = [];
-  let cursor = 0;
-  for (const match of text.matchAll(FICTIONAL_ADDRESS)) {
-    const address = match[0].replace(/[.,;:!?]+$/u, "");
-    const start = match.index;
-    if (start > cursor) {
-      segments.push({ text: text.slice(cursor, start), fictional: false });
-    }
-    segments.push({ text: address, fictional: true });
-    if (!addresses.includes(address)) {
-      addresses.push(address);
-    }
-    cursor = start + address.length;
-  }
-  if (cursor < text.length) {
-    segments.push({ text: text.slice(cursor), fictional: false });
-  }
-  return {
-    segments,
-    fictionalAddresses: addresses,
-    namesDemoService: addresses.length > 0 || DEMO_SERVICE_NAMES.test(text),
-    mayClaimAction: CLAIMED_ACTION.test(text),
-  };
 }
