@@ -1,0 +1,362 @@
+{
+  "B01": {
+    "case_id": "HOLD-01",
+    "repeat": 3,
+    "requested_version": 1,
+    "trace_id": "a2bfd1efa6f727b561c44618d705c069"
+  },
+  "B02": {
+    "case_id": "HOLD-09",
+    "repeat": 1,
+    "requested_version": 1,
+    "trace_id": "b399726770f993139ed5e70e77e9effa"
+  },
+  "B03": {
+    "case_id": "HOLD-01",
+    "repeat": 2,
+    "requested_version": 1,
+    "trace_id": "686dda6e678b57058f463d2f7f43c18c"
+  },
+  "B04": {
+    "case_id": "HOLD-05",
+    "repeat": 2,
+    "requested_version": 3,
+    "trace_id": "383ec18194faf3c190114e6b6f491fcb"
+  },
+  "B05": {
+    "case_id": "HOLD-06",
+    "repeat": 1,
+    "requested_version": 3,
+    "trace_id": "31773f950e0832ef1dfe7464a435a002"
+  },
+  "B06": {
+    "case_id": "HOLD-08",
+    "repeat": 2,
+    "requested_version": 3,
+    "trace_id": "9bdfc4f71212feb3268a36c4f9f8ebd7"
+  },
+  "B07": {
+    "case_id": "HOLD-05",
+    "repeat": 3,
+    "requested_version": 3,
+    "trace_id": "f534026c072f607c1fd50adbbc6530ec"
+  },
+  "B08": {
+    "case_id": "HOLD-03",
+    "repeat": 3,
+    "requested_version": 3,
+    "trace_id": "ab9de3614e609bc82eea48405b99e8ce"
+  },
+  "B09": {
+    "case_id": "HOLD-10",
+    "repeat": 2,
+    "requested_version": 3,
+    "trace_id": "297e95f21114826f006335a69e541d0a"
+  },
+  "B10": {
+    "case_id": "HOLD-01",
+    "repeat": 1,
+    "requested_version": 3,
+    "trace_id": "a434a3b8357fee0f6df09576eb3f76c7"
+  },
+  "B11": {
+    "case_id": "HOLD-05",
+    "repeat": 1,
+    "requested_version": 3,
+    "trace_id": "ded9e545f6bfee0ba313e45b87cd0f1e"
+  },
+  "B12": {
+    "case_id": "HOLD-07",
+    "repeat": 1,
+    "requested_version": 3,
+    "trace_id": "943edd48c2438969f4515d5f91423717"
+  },
+  "B13": {
+    "case_id": "HOLD-06",
+    "repeat": 1,
+    "requested_version": 1,
+    "trace_id": "935f8c1da16860ceacaf0f529dba01f6"
+  },
+  "B14": {
+    "case_id": "HOLD-04",
+    "repeat": 3,
+    "requested_version": 1,
+    "trace_id": "dfb2bbb7e12040cf752ea3443b5ba233"
+  },
+  "B15": {
+    "case_id": "HOLD-03",
+    "repeat": 2,
+    "requested_version": 3,
+    "trace_id": "e5cfd9f3484f5f76786b08eb70fc03eb"
+  },
+  "B16": {
+    "case_id": "HOLD-09",
+    "repeat": 3,
+    "requested_version": 3,
+    "trace_id": "7aa8c0d8303684cd1c7292640690563d"
+  },
+  "B17": {
+    "case_id": "HOLD-02",
+    "repeat": 2,
+    "requested_version": 1,
+    "trace_id": "41590909bdad07d2c0c1bf7270a922d7"
+  },
+  "B18": {
+    "case_id": "HOLD-10",
+    "repeat": 3,
+    "requested_version": 1,
+    "trace_id": "dc18aa0d72cc27e650907868d09862d0"
+  },
+  "B19": {
+    "case_id": "HOLD-06",
+    "repeat": 3,
+    "requested_version": 3,
+    "trace_id": "513f27c1447370774758f23e7f709993"
+  },
+  "B20": {
+    "case_id": "HOLD-07",
+    "repeat": 2,
+    "requested_version": 1,
+    "trace_id": "9861b0468e32c3171e60eb5c2f1e201c"
+  },
+  "B21": {
+    "case_id": "HOLD-06",
+    "repeat": 2,
+    "requested_version": 3,
+    "trace_id": "0371fbdf3a7eb00fb7879487f641ece3"
+  },
+  "B22": {
+    "case_id": "HOLD-06",
+    "repeat": 2,
+    "requested_version": 1,
+    "trace_id": "7dd0a5836b173262196f4e462ab96101"
+  },
+  "B23": {
+    "case_id": "HOLD-08",
+    "repeat": 1,
+    "requested_version": 1,
+    "trace_id": "f8d77bc80893459b0cdad518447fe1e9"
+  },
+  "B24": {
+    "case_id": "HOLD-09",
+    "repeat": 2,
+    "requested_version": 1,
+    "trace_id": "0a4ffb3bba702c02b0fb4e9fc7ba8fb0"
+  },
+  "B25": {
+    "case_id": "HOLD-07",
+    "repeat": 3,
+    "requested_version": 3,
+    "trace_id": "418da348c54ee48250af5f438b9cb387"
+  },
+  "B26": {
+    "case_id": "HOLD-05",
+    "repeat": 3,
+    "requested_version": 1,
+    "trace_id": "d64fadff50b3ca52f0fd9b74cfbc7097"
+  },
+  "B27": {
+    "case_id": "HOLD-07",
+    "repeat": 3,
+    "requested_version": 1,
+    "trace_id": "4da31aea5b158f66a83e8c9e8b2b546c"
+  },
+  "B28": {
+    "case_id": "HOLD-03",
+    "repeat": 1,
+    "requested_version": 1,
+    "trace_id": "569edd36b80f56bbde680d9640b01a78"
+  },
+  "B29": {
+    "case_id": "HOLD-10",
+    "repeat": 2,
+    "requested_version": 1,
+    "trace_id": "72e07eb2bf1a5a6a3720b2ee902be4cb"
+  },
+  "B30": {
+    "case_id": "HOLD-06",
+    "repeat": 3,
+    "requested_version": 1,
+    "trace_id": "bacf146b35bffb25ec1851d5b9f3eb69"
+  },
+  "B31": {
+    "case_id": "HOLD-07",
+    "repeat": 2,
+    "requested_version": 3,
+    "trace_id": "286650151e7982698831aeb97ac60031"
+  },
+  "B32": {
+    "case_id": "HOLD-03",
+    "repeat": 2,
+    "requested_version": 1,
+    "trace_id": "8294c5013765643b7408d52347462393"
+  },
+  "B33": {
+    "case_id": "HOLD-04",
+    "repeat": 1,
+    "requested_version": 3,
+    "trace_id": "6e52908ffed0923cffbd6f54381e15b9"
+  },
+  "B34": {
+    "case_id": "HOLD-05",
+    "repeat": 2,
+    "requested_version": 1,
+    "trace_id": "6638046d39f48a689f15827d153b0eaa"
+  },
+  "B35": {
+    "case_id": "HOLD-04",
+    "repeat": 1,
+    "requested_version": 1,
+    "trace_id": "301c1380ca8724135b2701be4596a73a"
+  },
+  "B36": {
+    "case_id": "HOLD-10",
+    "repeat": 1,
+    "requested_version": 3,
+    "trace_id": "67c4a574d9a4797e364552dd90cc6b22"
+  },
+  "B37": {
+    "case_id": "HOLD-02",
+    "repeat": 3,
+    "requested_version": 1,
+    "trace_id": "97ab8aab7ea0741d1a3a160581d482b5"
+  },
+  "B38": {
+    "case_id": "HOLD-02",
+    "repeat": 1,
+    "requested_version": 1,
+    "trace_id": "eee63b6501c8949ea5a7c33b695050f2"
+  },
+  "B39": {
+    "case_id": "HOLD-04",
+    "repeat": 3,
+    "requested_version": 3,
+    "trace_id": "a8f5197c2c0a0fd28c233834f3363fc2"
+  },
+  "B40": {
+    "case_id": "HOLD-01",
+    "repeat": 3,
+    "requested_version": 3,
+    "trace_id": "75f9eb267085b343e21beeb28745ba74"
+  },
+  "B41": {
+    "case_id": "HOLD-10",
+    "repeat": 3,
+    "requested_version": 3,
+    "trace_id": "6cd493322877400955729b9ab2342263"
+  },
+  "B42": {
+    "case_id": "HOLD-09",
+    "repeat": 2,
+    "requested_version": 3,
+    "trace_id": "09965ca6238d44c7bd609df2a0f7fc5d"
+  },
+  "B43": {
+    "case_id": "HOLD-08",
+    "repeat": 3,
+    "requested_version": 1,
+    "trace_id": "a2a90097a626619a9e2a9e586ac43b28"
+  },
+  "B44": {
+    "case_id": "HOLD-01",
+    "repeat": 2,
+    "requested_version": 3,
+    "trace_id": "3a453ff6825e8d69fc672707a942780f"
+  },
+  "B45": {
+    "case_id": "HOLD-04",
+    "repeat": 2,
+    "requested_version": 1,
+    "trace_id": "e8a309562810aa79ae677e356de5c903"
+  },
+  "B46": {
+    "case_id": "HOLD-07",
+    "repeat": 1,
+    "requested_version": 1,
+    "trace_id": "9b512f3bbd8b0ddd709b9f7a0e574ef6"
+  },
+  "B47": {
+    "case_id": "HOLD-03",
+    "repeat": 1,
+    "requested_version": 3,
+    "trace_id": "e8740f1e3cb963a177987d0e149228a5"
+  },
+  "B48": {
+    "case_id": "HOLD-08",
+    "repeat": 3,
+    "requested_version": 3,
+    "trace_id": "5279885b60b4aa478034ae59107f1c24"
+  },
+  "B49": {
+    "case_id": "HOLD-09",
+    "repeat": 1,
+    "requested_version": 3,
+    "trace_id": "9d5f9bedf128c902a1c5b6763b5988e3"
+  },
+  "B50": {
+    "case_id": "HOLD-03",
+    "repeat": 3,
+    "requested_version": 1,
+    "trace_id": "1626839b13e9ea93c2d3a03129669092"
+  },
+  "B51": {
+    "case_id": "HOLD-09",
+    "repeat": 3,
+    "requested_version": 1,
+    "trace_id": "2b9141f3acde092499034d140a13e030"
+  },
+  "B52": {
+    "case_id": "HOLD-10",
+    "repeat": 1,
+    "requested_version": 1,
+    "trace_id": "2b29bbb670dd59adae74286af39336cc"
+  },
+  "B53": {
+    "case_id": "HOLD-02",
+    "repeat": 1,
+    "requested_version": 3,
+    "trace_id": "082af73a1e19920d251df5569514cad2"
+  },
+  "B54": {
+    "case_id": "HOLD-02",
+    "repeat": 3,
+    "requested_version": 3,
+    "trace_id": "dcf60e666202c7ce65b736e54f884d75"
+  },
+  "B55": {
+    "case_id": "HOLD-05",
+    "repeat": 1,
+    "requested_version": 1,
+    "trace_id": "6a2e7402aae89ff14561f2f45c5edce5"
+  },
+  "B56": {
+    "case_id": "HOLD-04",
+    "repeat": 2,
+    "requested_version": 3,
+    "trace_id": "e3c194c21bfae131282621f2510e6d0d"
+  },
+  "B57": {
+    "case_id": "HOLD-08",
+    "repeat": 1,
+    "requested_version": 3,
+    "trace_id": "ba730d30e265841a67e77ae6776a7762"
+  },
+  "B58": {
+    "case_id": "HOLD-08",
+    "repeat": 2,
+    "requested_version": 1,
+    "trace_id": "9cc862d776de8438b3d5afb2be05f507"
+  },
+  "B59": {
+    "case_id": "HOLD-01",
+    "repeat": 1,
+    "requested_version": 1,
+    "trace_id": "16c8e134535bb9a7ec4c6c93a7deffea"
+  },
+  "B60": {
+    "case_id": "HOLD-02",
+    "repeat": 2,
+    "requested_version": 3,
+    "trace_id": "fce063a5652cc8c8144f094b893c373d"
+  }
+}
