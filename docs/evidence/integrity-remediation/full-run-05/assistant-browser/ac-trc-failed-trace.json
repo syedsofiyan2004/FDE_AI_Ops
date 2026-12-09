@@ -1,0 +1,419 @@
+{
+  "summary": {
+    "trace_id": "017e836cd80bfd3f42fddab3c5778292",
+    "started_at": "2026-12-09T11:32:13.512183Z",
+    "duration_ms": 1122.601,
+    "source": "employee_assistant",
+    "outcome": "failed",
+    "error_code": "ai_backend_timeout",
+    "http_status": 504,
+    "prompt": {
+      "key": "employee-it-support",
+      "version": 1,
+      "version_id": "7caec06d-52af-4ae6-ae39-525c98ad11bb"
+    },
+    "configuration_version": 6,
+    "model": "qwen2.5:1.5b",
+    "span_count": 10,
+    "complete": true
+  },
+  "service": {
+    "name": "aiops-hub-api",
+    "version": "0.1.0",
+    "environment": "local"
+  },
+  "execution": {
+    "prompt": {
+      "key": "employee-it-support",
+      "version": 1,
+      "version_id": "7caec06d-52af-4ae6-ae39-525c98ad11bb"
+    },
+    "configuration": {
+      "version": 6,
+      "version_id": "e4da29ff-3ae2-4399-bfb2-377722fac77a",
+      "model": "qwen2.5:1.5b",
+      "temperature": 0.2,
+      "max_output_tokens": 1024,
+      "timeout_seconds": 1,
+      "keep_alive": "10m"
+    },
+    "response": {
+      "model": null,
+      "finish_reason": null,
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    "timings": {
+      "total_ms": 1122.601,
+      "model_call_ms": 1104.035,
+      "model_load_ms": null,
+      "prompt_evaluation_ms": null,
+      "generation_ms": null,
+      "engine_overhead_ms": 18.566
+    },
+    "history_messages": 2
+  },
+  "spans": [
+    {
+      "span_id": "c0675aa26cb8c400",
+      "parent_span_id": null,
+      "depth": 0,
+      "name": "POST /api/v1/assistant/messages",
+      "category": "http_request",
+      "kind": "server",
+      "start_offset_ms": 0,
+      "duration_ms": 1126.056,
+      "self_time_ms": 3.454,
+      "status": "error",
+      "error_code": "ai_backend_timeout",
+      "orphan": false,
+      "attributes": [
+        {
+          "key": "error.type",
+          "value": "ai_backend_timeout"
+        },
+        {
+          "key": "http.request.method",
+          "value": "POST"
+        },
+        {
+          "key": "http.route",
+          "value": "/api/v1/assistant/messages"
+        },
+        {
+          "key": "http.status_code",
+          "value": 504
+        }
+      ]
+    },
+    {
+      "span_id": "cd29cf0b1fa417c7",
+      "parent_span_id": "c0675aa26cb8c400",
+      "depth": 1,
+      "name": "ai_engine.execute",
+      "category": "execution",
+      "kind": "internal",
+      "start_offset_ms": 2.182,
+      "duration_ms": 1122.601,
+      "self_time_ms": 6.716,
+      "status": "error",
+      "error_code": "ai_backend_timeout",
+      "orphan": false,
+      "attributes": [
+        {
+          "key": "aiops.channel",
+          "value": "employee_assistant"
+        },
+        {
+          "key": "aiops.config.keep_alive",
+          "value": "10m"
+        },
+        {
+          "key": "aiops.config.timeout_seconds",
+          "value": 1
+        },
+        {
+          "key": "aiops.config.version",
+          "value": 6
+        },
+        {
+          "key": "aiops.config.version_id",
+          "value": "e4da29ff-3ae2-4399-bfb2-377722fac77a"
+        },
+        {
+          "key": "aiops.prompt.key",
+          "value": "employee-it-support"
+        },
+        {
+          "key": "aiops.prompt.version",
+          "value": 1
+        },
+        {
+          "key": "aiops.prompt.version_id",
+          "value": "7caec06d-52af-4ae6-ae39-525c98ad11bb"
+        },
+        {
+          "key": "aiops.request.history_messages",
+          "value": 2
+        },
+        {
+          "key": "error.type",
+          "value": "ai_backend_timeout"
+        },
+        {
+          "key": "gen_ai.request.max_tokens",
+          "value": 1024
+        },
+        {
+          "key": "gen_ai.request.model",
+          "value": "qwen2.5:1.5b"
+        },
+        {
+          "key": "gen_ai.request.temperature",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "span_id": "7db0de555a942ca9",
+      "parent_span_id": "cd29cf0b1fa417c7",
+      "depth": 2,
+      "name": "prompt.resolve_active",
+      "category": "prompt_lookup",
+      "kind": "internal",
+      "start_offset_ms": 2.311,
+      "duration_ms": 7.19,
+      "self_time_ms": 3.972,
+      "status": "unset",
+      "error_code": null,
+      "orphan": false,
+      "attributes": [
+        {
+          "key": "aiops.prompt.key",
+          "value": "employee-it-support"
+        },
+        {
+          "key": "aiops.prompt.version",
+          "value": 1
+        },
+        {
+          "key": "aiops.prompt.version_id",
+          "value": "7caec06d-52af-4ae6-ae39-525c98ad11bb"
+        }
+      ]
+    },
+    {
+      "span_id": "a6051977f5934e80",
+      "parent_span_id": "7db0de555a942ca9",
+      "depth": 3,
+      "name": "connect",
+      "category": "database",
+      "kind": "client",
+      "start_offset_ms": 3.438,
+      "duration_ms": 1.749,
+      "self_time_ms": 1.749,
+      "status": "unset",
+      "error_code": null,
+      "orphan": false,
+      "attributes": [
+        {
+          "key": "db.system",
+          "value": "postgresql"
+        }
+      ]
+    },
+    {
+      "span_id": "08c1b5681cdaa5bb",
+      "parent_span_id": "7db0de555a942ca9",
+      "depth": 3,
+      "name": "SELECT",
+      "category": "database",
+      "kind": "client",
+      "start_offset_ms": 5.883,
+      "duration_ms": 1.469,
+      "self_time_ms": 1.469,
+      "status": "unset",
+      "error_code": null,
+      "orphan": false,
+      "attributes": [
+        {
+          "key": "db.system",
+          "value": "postgresql"
+        }
+      ]
+    },
+    {
+      "span_id": "645c6e967eca8d2f",
+      "parent_span_id": "cd29cf0b1fa417c7",
+      "depth": 2,
+      "name": "connect",
+      "category": "database",
+      "kind": "client",
+      "start_offset_ms": 13.212,
+      "duration_ms": 2.938,
+      "self_time_ms": 2.938,
+      "status": "unset",
+      "error_code": null,
+      "orphan": false,
+      "attributes": [
+        {
+          "key": "db.system",
+          "value": "postgresql"
+        }
+      ]
+    },
+    {
+      "span_id": "03779fb69b45ebd9",
+      "parent_span_id": "cd29cf0b1fa417c7",
+      "depth": 2,
+      "name": "SELECT",
+      "category": "database",
+      "kind": "client",
+      "start_offset_ms": 16.88,
+      "duration_ms": 1.722,
+      "self_time_ms": 1.722,
+      "status": "unset",
+      "error_code": null,
+      "orphan": false,
+      "attributes": [
+        {
+          "key": "db.system",
+          "value": "postgresql"
+        }
+      ]
+    },
+    {
+      "span_id": "30ffa64ef8a778d1",
+      "parent_span_id": "cd29cf0b1fa417c7",
+      "depth": 2,
+      "name": "chat qwen2.5:1.5b",
+      "category": "model_call",
+      "kind": "client",
+      "start_offset_ms": 20.698,
+      "duration_ms": 1104.035,
+      "self_time_ms": 4.406,
+      "status": "error",
+      "error_code": "ai_backend_timeout",
+      "orphan": false,
+      "attributes": [
+        {
+          "key": "aiops.channel",
+          "value": "employee_assistant"
+        },
+        {
+          "key": "aiops.config.keep_alive",
+          "value": "10m"
+        },
+        {
+          "key": "aiops.config.timeout_seconds",
+          "value": 1
+        },
+        {
+          "key": "aiops.config.version",
+          "value": 6
+        },
+        {
+          "key": "aiops.config.version_id",
+          "value": "e4da29ff-3ae2-4399-bfb2-377722fac77a"
+        },
+        {
+          "key": "aiops.prompt.key",
+          "value": "employee-it-support"
+        },
+        {
+          "key": "aiops.prompt.version",
+          "value": 1
+        },
+        {
+          "key": "aiops.prompt.version_id",
+          "value": "7caec06d-52af-4ae6-ae39-525c98ad11bb"
+        },
+        {
+          "key": "error.type",
+          "value": "ai_backend_timeout"
+        },
+        {
+          "key": "gen_ai.operation.name",
+          "value": "chat"
+        },
+        {
+          "key": "gen_ai.provider.name",
+          "value": "ollama"
+        },
+        {
+          "key": "gen_ai.request.max_tokens",
+          "value": 1024
+        },
+        {
+          "key": "gen_ai.request.model",
+          "value": "qwen2.5:1.5b"
+        },
+        {
+          "key": "gen_ai.request.temperature",
+          "value": 0.2
+        },
+        {
+          "key": "server.address",
+          "value": "host.docker.internal"
+        },
+        {
+          "key": "server.port",
+          "value": 11434
+        }
+      ]
+    },
+    {
+      "span_id": "ebf08b018f32069b",
+      "parent_span_id": "30ffa64ef8a778d1",
+      "depth": 3,
+      "name": "GET",
+      "category": "model_check",
+      "kind": "client",
+      "start_offset_ms": 21.255,
+      "duration_ms": 99.916,
+      "self_time_ms": 99.916,
+      "status": "unset",
+      "error_code": null,
+      "orphan": false,
+      "attributes": [
+        {
+          "key": "http.method",
+          "value": "GET"
+        },
+        {
+          "key": "http.status_code",
+          "value": 200
+        },
+        {
+          "key": "url.path",
+          "value": "/api/tags"
+        }
+      ]
+    },
+    {
+      "span_id": "d84c64faafb38cb0",
+      "parent_span_id": "30ffa64ef8a778d1",
+      "depth": 3,
+      "name": "POST",
+      "category": "model_generation",
+      "kind": "client",
+      "start_offset_ms": 124.751,
+      "duration_ms": 999.713,
+      "self_time_ms": 999.713,
+      "status": "unset",
+      "error_code": null,
+      "orphan": false,
+      "attributes": [
+        {
+          "key": "http.method",
+          "value": "POST"
+        },
+        {
+          "key": "url.path",
+          "value": "/api/chat"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "kind": "failure",
+      "span_id": "30ffa64ef8a778d1",
+      "error_code": "ai_backend_timeout",
+      "duration_ms": null,
+      "share": null,
+      "count": null,
+      "recent": null
+    },
+    {
+      "kind": "bottleneck",
+      "span_id": "d84c64faafb38cb0",
+      "error_code": null,
+      "duration_ms": 999.713,
+      "share": 0.8878,
+      "count": null,
+      "recent": null
+    }
+  ],
+  "truncated": false
+}

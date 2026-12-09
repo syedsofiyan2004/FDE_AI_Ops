@@ -13,6 +13,7 @@ from opentelemetry.util.types import AttributeValue
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.core import semconv
+from app.core.config import MODEL_NAME_PATTERN, Settings
 from app.core.errors import (
     LLMContractError,
     LLMTimeoutError,
@@ -23,8 +24,13 @@ from app.modules.ai_engine.types import ChatCompletion, ChatMessage, ModelSettin
 
 NS_PER_MS = 1_000_000
 CLOUD_MODEL_SUFFIXES = (":cloud", "-cloud")
-MODEL_NAME_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9./_:-]{0,199}$"
 CONNECT_TIMEOUT_SECONDS = 5.0
+RESEARCH_ONLY_NAME = re.compile(r"(?:^|/)qwen2\.5:3b(?:$|[-_.])", re.IGNORECASE)
+RESEARCH_ONLY_DIGESTS = frozenset(
+    {
+        "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    }
+)
 
 
 class ModelNotInstalledError(LLMUnavailableError):
@@ -65,7 +71,7 @@ class OllamaChatResponse(BaseModel):
     created_at: datetime
     message: OllamaChatMessage
     done: Literal[True]
-    done_reason: str | None = None
+    done_reason: object = None
     total_duration: int | None = Field(default=None, ge=0)
     load_duration: int | None = Field(default=None, ge=0)
     prompt_eval_count: int | None = Field(default=None, ge=0)
@@ -79,6 +85,7 @@ class OllamaModelEntry(BaseModel):
 
     name: str
     model: str
+    digest: str | None = None
     remote_host: str | None = None
     remote_model: str | None = None
 
@@ -123,8 +130,10 @@ class OllamaChatBackend:
     Upstream error bodies are never copied into exception messages (ADR-021).
     """
 
-    def __init__(self, http: httpx.AsyncClient) -> None:
+    def __init__(self, http: httpx.AsyncClient, settings: Settings | None = None) -> None:
         self._http = http
+        self._customer = settings is not None and settings.model_deployment_mode == "customer"
+        self._approved = dict(settings.customer_model_digests or {}) if settings else {}
         parts = urlsplit(str(http.base_url))
         self._server_address = parts.hostname or ""
         self._server_port = parts.port or (443 if parts.scheme == "https" else 80)
@@ -155,10 +164,32 @@ class OllamaChatBackend:
         except ValidationError:
             raise LLMContractError("ollama /api/tags failed contract validation") from None
 
+    def verify_deployment_model(self, model: str, installed: Sequence[OllamaModelEntry]) -> None:
+        if self._customer and (RESEARCH_ONLY_NAME.search(model) or model not in self._approved):
+            raise ModelNotPermittedError("model is not eligible for customer deployment")
+        verify_local_model(model, installed)
+        if not self._customer:
+            return
+        pin = self._approved.get(model)
+        matches = [entry for entry in installed if model in (entry.name, entry.model)]
+        if (
+            pin is None
+            or len(matches) != 1
+            or any(
+                entry.name != model
+                or entry.model != model
+                or RESEARCH_ONLY_NAME.search(entry.name)
+                or entry.digest in RESEARCH_ONLY_DIGESTS
+                or entry.digest != pin
+                for entry in matches
+            )
+        ):
+            raise ModelNotPermittedError("model is not eligible for customer deployment")
+
     async def ensure_local_model(self, model: str) -> None:
         if is_cloud_model_name(model):
             raise ModelNotPermittedError("configured model has a cloud-style name")
-        verify_local_model(model, await self.list_models())
+        self.verify_deployment_model(model, await self.list_models())
 
     async def local_model_names(self) -> list[str]:
         installed = await self.list_models()
@@ -167,7 +198,7 @@ class OllamaChatBackend:
             if not re.fullmatch(MODEL_NAME_PATTERN, entry.model):
                 continue
             try:
-                verify_local_model(entry.model, installed)
+                self.verify_deployment_model(entry.model, installed)
             except ModelNotPermittedError:
                 continue
             names.add(entry.model)
@@ -221,7 +252,7 @@ class OllamaChatBackend:
         return ChatCompletion(
             text=body.message.content,
             response_model=body.model,
-            finish_reason=body.done_reason,
+            finish_reason=semconv.safe_finish_reason(body.done_reason),
             input_tokens=body.prompt_eval_count,
             output_tokens=body.eval_count,
             provider_attributes=_timing_attributes(body),

@@ -436,6 +436,39 @@ use case. The work changes presentation and client-side behaviour only.
 
 ---
 
+## ADR-027: Application integrity boundaries
+
+The independent release review accepted targeted remediation for findings 1, 2, 3, 6, 7 and 8.
+This decision supersedes only the affected details of ADR-007/008/009/010/021/023 and the
+handover composition; the release hold and outstanding approvals are unchanged.
+
+- Use one database setting for ordinary Compose. Retain the research registry `aiops_hub_test`
+  and its trace history in place; Alembic refuses it. An isolated verifier checks a fresh
+  project and volume labels, loopback bindings, and a database run marker on Alembic's actual
+  connection and fixture transactions. Do not mount retained volumes or use shared image tags
+  in tests. Backup, recovery and handover use an operator-only effective database preflight.
+- Use stored revision IDs as well as numbers when linking traces and audit to history.
+  Configuration already has an immutable UUID; no schema rewrite or legacy trace backfill
+  is needed. Traces without an identity remain readable but cannot link to an unverified revision.
+- Handover uses a separate PostgreSQL and Jaeger project and explicit customer mode. The local
+  operator supplies exact model tag/digest pairs, none by default. Locality and eligibility are
+  independently verified on every catalog/save/restore and inference call; the known
+  research-only 3B tag family and tested digest are denied even if entered into the policy.
+  The local Ollama operator controls model inventory writes. No test fixture or installed model
+  constitutes deployment or employee advice approval.
+- Originate a 100%-sampled HTTP server span in an empty OpenTelemetry context, ignoring all
+  inbound tracing state. Library and application children keep their natural parentage. Treat
+  `stop` and `length` as the only recognized Ollama finish reasons; omit all other provider
+  reasons and unexpected metadata from export and Explorer. Use stable error codes, exception
+  class and genuine reference only in unexpected-error logs.
+- Publish and rollback require the reviewed active version UUID, or explicit null for first
+  publication. Check it under the existing prompt lock before any mutation or audit write.
+- Cap request bodies at 512 KiB at both nginx and the API; compact JSON at the supported
+  message and history sizes fits even with escaped surrogate pairs. Proxy-generated errors
+  have no trace ID. Readiness failures retain check names and the actual application reference.
+
+---
+
 ## Dependency and licence register
 
 All versions were checked against the public registries on 8 December 2026 **[V]**. Copyleft or unknown licences are flagged. In P1 the full transitive dependency trees of `uv.lock` and `package-lock.json` must be scanned and any flagged licence added below before merge (NFR-SEC-06).

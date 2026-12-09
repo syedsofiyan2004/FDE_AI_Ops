@@ -1,5 +1,7 @@
 # Use with: docker compose -f docker-compose.yml -f compose.handover.yml up -d --build
-# Keep the project, storage and internal service addresses unchanged.
+# Use a separate project by default so research and handover never share trace volumes.
+name: aiops-handover
+
 services:
   postgres:
     ports: !reset []
@@ -7,3 +9,6 @@ services:
     ports: !reset []
   api:
     ports: !reset []
+    environment:
+      MODEL_DEPLOYMENT_MODE: customer
+      AUTH_ALLOWED_ORIGINS: '${HANDOVER_AUTH_ALLOWED_ORIGINS:-["http://127.0.0.1:8080"]}'

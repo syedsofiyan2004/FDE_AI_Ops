@@ -24,7 +24,10 @@ target_metadata = Base.metadata
 def _database_url() -> URL:
     """Tests pass `database_url` through `Config.attributes`; otherwise use the app settings."""
     url = config.attributes.get("database_url")
-    return url if isinstance(url, URL) else get_settings().database_url
+    target = url if isinstance(url, URL) else get_settings().database_url
+    if target.database == "aiops_hub_test":
+        raise RuntimeError("The retained research database is not a migration target.")
+    return target
 
 
 def run_migrations_offline() -> None:
@@ -48,6 +51,10 @@ async def _run_async_migrations() -> None:
     engine = create_async_engine(_database_url(), poolclass=NullPool, hide_parameters=True)
     try:
         async with engine.connect() as connection:
+            verify = config.attributes.get("verify_target")
+            if verify is not None:
+                await verify(connection)
+                await connection.rollback()
             await connection.run_sync(_run_migrations)
     finally:
         await engine.dispose()

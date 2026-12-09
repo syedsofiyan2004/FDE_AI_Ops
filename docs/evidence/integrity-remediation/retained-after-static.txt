@@ -1,0 +1,21 @@
+database=aiops_hub
+prompt employee-it-support 1 2af0f93d-f4e4-40d1-8967-92268c555b07 active e2c3ef9d75bc7000d5974b3aebd0d441e926de648eea9ea2aecdc317258c63e8 2026-12-08 06:28:44.827917+00
+runtime 1 2c8b7113-fb09-4ebe-9b51-1dabe350757a t 2026-12-08 15:38:14.83956+00 - 0d6338bff1c96f7ba567c3ef4be0771b59422d6ab78a1a056675c88a91ed4fc2
+users=0
+role_bundles=0
+sessions=0
+sign_in_windows=0
+audit_events=0
+database=aiops_hub_test
+prompt employee-it-support 1 7624664e-19dc-41b2-998c-fe95536cadbc active e2c3ef9d75bc7000d5974b3aebd0d441e926de648eea9ea2aecdc317258c63e8 2026-12-08 19:16:56.348088+00
+prompt employee-it-support 2 aaf14bf6-9d41-4de0-8506-35a50bbf9cd4 draft 3ea5fff08b3fd723009dc9bf2bcc9d3faf48d4f0425c880734411b27cf502ca6 -
+prompt employee-it-support 3 cf71309f-539c-4b9a-b80a-a38ba15064e6 draft 7480bdf08d5dbc48d7a0c891631e112a659a1132cd55da34d2d90ffb570c1d43 -
+prompt employee-it-support 4 41f305c3-0f95-44c6-afe1-787363904ad7 draft 6c595b0f571b106875283f692a43c6de5e3ff4afd65f726c0aa04efafa36889a -
+runtime 1 a2385eca-49a7-41cf-9086-2632aa27302c f 2026-12-08 19:16:56.362548+00 - 0d6338bff1c96f7ba567c3ef4be0771b59422d6ab78a1a056675c88a91ed4fc2
+runtime 2 ebcd2b49-b5d1-4642-a106-61c87adcc629 f 2026-12-09 05:47:11.970562+00 - 3c998be9498cfa0ac99462de875bdd44e9a938cdf729c84611545cfd64b51822
+runtime 3 6208cf13-ce4f-4323-b097-3d34d1e43ad8 t 2026-12-09 05:53:45.722973+00 1 0d6338bff1c96f7ba567c3ef4be0771b59422d6ab78a1a056675c88a91ed4fc2
+users=1
+role_bundles=1
+sessions=0
+sign_in_windows=1
+audit_events=46

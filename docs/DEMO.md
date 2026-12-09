@@ -34,7 +34,7 @@ automatically provisions disposable browser accounts, exercises the flow, and re
 actual request IDs, screenshots and audit records. From `backend/`:
 
 ```sh
-uv run --frozen python -m scripts.verify_phase2 --evidence-dir ../docs/evidence/phase5-new-run
+uv run --frozen python -m scripts.verify_phase2 --run-disposable --evidence-dir ../docs/evidence/example-new-run
 ```
 
 See the [delivery report](evidence/phase5/REPORT.md) for the recorded run and the

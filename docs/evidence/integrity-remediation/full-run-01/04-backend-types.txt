@@ -1,0 +1,7 @@
+$ uv run --frozen --no-sync mypy
+# cwd: backend
+# started (UTC): 2026-12-09T10:39:49+00:00
+
+Success: no issues found in 94 source files
+
+# exit code: 0

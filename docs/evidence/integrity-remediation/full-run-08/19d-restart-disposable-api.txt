@@ -1,0 +1,16 @@
+$ docker --context desktop-linux compose --env-file backend/scripts/regression.env -f docker-compose.yml -p aiops-regression-2779e454913e4ffca27b4749 start api
+# cwd: .
+# started (UTC): 2026-12-09T12:00:11+00:00
+
+ Container aiops-regression-2779e454913e4ffca27b4749-postgres-1  Waiting
+ Container aiops-regression-2779e454913e4ffca27b4749-postgres-1  Healthy
+ Container aiops-regression-2779e454913e4ffca27b4749-migrate-1  Starting
+ Container aiops-regression-2779e454913e4ffca27b4749-migrate-1  Started
+ Container aiops-regression-2779e454913e4ffca27b4749-migrate-1  Waiting
+ Container aiops-regression-2779e454913e4ffca27b4749-jaeger-1  Waiting
+ Container aiops-regression-2779e454913e4ffca27b4749-jaeger-1  Healthy
+ Container aiops-regression-2779e454913e4ffca27b4749-migrate-1  Exited
+ Container aiops-regression-2779e454913e4ffca27b4749-api-1  Starting
+ Container aiops-regression-2779e454913e4ffca27b4749-api-1  Started
+
+# exit code: 0

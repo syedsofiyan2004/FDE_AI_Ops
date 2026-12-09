@@ -33,7 +33,7 @@ it("filters by actor and action and only links to permitted details", async () =
   await user.click(await screen.findByRole("button", { name: "View details" }));
   const details = within(screen.getByRole("region", { name: "Event details" }));
   expect(details.getByText("Restore tested settings.")).toBeVisible();
-  expect(details.getByRole("link", { name: "Open configuration history" })).toHaveAttribute("href", "/admin/configuration?version=3");
+  expect(details.getByRole("link", { name: "Open configuration history" })).toHaveAttribute("href", "/admin/configuration?version=3&revisionId=revision");
   expect(details.queryByRole("link", { name: "Open request trace" })).not.toBeInTheDocument();
   const query = api.mock.lastCall?.[0];
   expect(query?.get("actor")).toBe("test.admin");

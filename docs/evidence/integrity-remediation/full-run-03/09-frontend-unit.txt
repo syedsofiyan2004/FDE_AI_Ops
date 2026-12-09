@@ -1,0 +1,22 @@
+$ npm run test
+# cwd: frontend
+# started (UTC): 2026-12-09T11:10:08+00:00
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aiops-hub-web@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 D:/Admin_Centre/frontend
+
+
+ Test Files  14 passed (14)
+      Tests  92 passed (92)
+   Start at  16:40:10
+   Duration  22.15s (tests 43%, environment 23%, import 20%, setup 8%, transform 6%)
+
+    Isolate  14 workers spawned · ~2.65s startup each (spawn + environment, per file)
+             at least ~2.65s faster with isolate: false — reuses workers across files instead of one per file
+
+# exit code: 0

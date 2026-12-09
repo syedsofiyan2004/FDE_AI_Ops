@@ -130,6 +130,7 @@ def execution_spans(
         "aiops.prompt.version": prompt_version,
         "aiops.prompt.version_id": "f1c737df-d669-46e5-bdc2-be62885e2416",
         "aiops.config.version": config_version,
+        "aiops.config.version_id": "dbbe2221-9af0-4314-939b-30b78f691a5f",
         "aiops.config.timeout_seconds": 120.0,
         "aiops.config.keep_alive": "10m",
         "gen_ai.request.model": MODEL,
@@ -505,6 +506,7 @@ def test_detail_explains_the_execution_and_its_bottleneck() -> None:
     assert execution is not None
     assert execution.configuration.model_dump() == {
         "version": 3,
+        "version_id": "dbbe2221-9af0-4314-939b-30b78f691a5f",
         "model": MODEL,
         "temperature": 0.2,
         "max_output_tokens": 512,
@@ -543,6 +545,22 @@ def test_only_allow_listed_metadata_leaves_the_explorer() -> None:
     assert tags == {"http.method": "GET", "http.status_code": 200, "url.path": "/api/tags"}
     generate = {attribute.key: attribute.value for attribute in view(detail, GENERATE).attributes}
     assert generate["url.path"] == "/api/chat"
+
+
+def test_unexpected_stored_provider_metadata_is_hidden() -> None:
+    spans = execution_spans()
+    chat = next(span for span in spans if span["spanId"] == CHAT)
+    chat["attributes"].extend(
+        [
+            {"key": "gen_ai.response.finish_reasons", "value": {"stringValue": f'["{MARKER}"]'}},
+            {"key": "gen_ai.provider.name", "value": {"stringValue": MARKER}},
+            {"key": "ollama.load_duration_ms", "value": {"stringValue": MARKER}},
+        ]
+    )
+    detail = detail_of(*spans)
+    assert detail.execution is not None
+    assert detail.execution.response.finish_reason is None
+    assert MARKER not in detail.model_dump_json()
 
 
 def test_unsafe_names_and_values_are_withheld() -> None:

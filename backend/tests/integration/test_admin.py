@@ -17,6 +17,8 @@ from app.modules.iam.models import User, UserSession
 from app.modules.iam.schemas import CreateLocalUser
 from app.modules.iam.service import ACCOUNT_FAILURE_LIMIT, IdentityService
 from app.modules.prompts.models import PromptVersion
+from app.modules.runtime_config.models import RuntimeConfigVersion
+from app.modules.runtime_config.service import initial_runtime_values
 from tests.integration.harness import MESSAGES_URL, running_api
 from tests.support import CONTENT_ATTRIBUTES, PROMPT_KEY, span_named, span_text
 
@@ -131,7 +133,11 @@ async def test_every_admin_endpoint_requires_authentication(admin_settings: Sett
             ("POST", PROMPTS, {"name": "Synthetic", "key": "synthetic-prompt"}),
             ("GET", VERSIONS, None),
             ("POST", VERSIONS, {"system_prompt": "Synthetic prompt."}),
-            ("POST", f"{VERSIONS}/1/publish", {"change_note": "Synthetic note."}),
+            (
+                "POST",
+                f"{VERSIONS}/1/publish",
+                {"change_note": "Synthetic note.", "expected_active_id": None},
+            ),
             ("GET", USERS, None),
             ("PUT", f"{USERS}/{uuid4()}/bundles", {"bundles": []}),
             ("GET", AUDIT, None),
@@ -227,7 +233,7 @@ async def test_admin_session_permissions_audit_and_csrf(
             assert (
                 await limited.post(
                     f"{VERSIONS}/1/publish",
-                    json={"change_note": "Synthetic"},
+                    json={"change_note": "Synthetic", "expected_active_id": None},
                     headers=_csrf(limited),
                 )
             ).status_code == 403
@@ -300,6 +306,7 @@ async def test_concurrent_publishes_preserve_single_active_version_and_audit(
         client = api.client
         assert (await _login(client, admin)).status_code == 200
         csrf = _csrf(client)
+        original = (await client.get(VERSIONS)).json()[0]
         for number in (2, 3):
             draft = await client.post(
                 VERSIONS,
@@ -316,12 +323,18 @@ async def test_concurrent_publishes_preserve_single_active_version_and_audit(
                 client.post(
                     f"{VERSIONS}/{number}/publish",
                     headers=csrf,
-                    json={"change_note": f"Synthetic concurrent publish {number}."},
+                    json={
+                        "change_note": f"Synthetic concurrent publish {number}.",
+                        "expected_active_id": original["id"],
+                    },
                 )
                 for number in (2, 3)
             )
         )
-        assert [response.status_code for response in responses] == [200, 200]
+        assert sorted(response.status_code for response in responses) == [200, 409]
+        winning = next(response.json() for response in responses if response.status_code == 200)
+        rejected = next(response for response in responses if response.status_code == 409)
+        assert rejected.json()["error"]["code"] == "prompt_active_changed"
         async with seeded() as session:
             active = list(
                 await session.scalars(
@@ -339,12 +352,71 @@ async def test_concurrent_publishes_preserve_single_active_version_and_audit(
             and event["change_note"].startswith("Synthetic concurrent publish")
         ]
         trace_ids = {event["trace_id"] for event in published}
-        assert len(published) == 2
+        assert len(published) == 1
         assert None not in trace_ids
-        assert len(trace_ids) == 2
+        assert len(trace_ids) == 1
         answer = await client.post(MESSAGES_URL, json={"message": "Where can I get IT help?"})
         assert answer.status_code == 200
         assert answer.json()["prompt"]["version"] == active[0]
+        stale = await client.post(
+            f"{VERSIONS}/1/publish",
+            headers=csrf,
+            json={"change_note": "Synthetic stale rollback.", "expected_active_id": original["id"]},
+        )
+        assert stale.status_code == 409
+        assert stale.json()["error"]["code"] == "prompt_active_changed"
+        assert (await client.get(AUDIT)).json() == events
+        refreshed = await client.post(
+            f"{VERSIONS}/1/publish",
+            headers=csrf,
+            json={"change_note": "Synthetic fresh rollback.", "expected_active_id": winning["id"]},
+        )
+        assert refreshed.status_code == 200
+        assert refreshed.json()["id"] == original["id"]
+        rolled_back = next(
+            event
+            for event in (await client.get(AUDIT)).json()
+            if event["action"] == "prompt.rolled_back"
+            and event["change_note"] == "Synthetic fresh rollback."
+        )
+        assert rolled_back["before"] == {"active_version": winning["version"]}
+
+
+async def test_first_publication_requires_explicit_no_active_confirmation(
+    admin_settings: Settings,
+    identities: IdentityService,
+    seeded: async_sessionmaker[AsyncSession],
+) -> None:
+    admin = _account("first-publication")
+    await identities.create_local_user(admin, bootstrap_admin=True)
+    async with running_api(admin_settings) as api:
+        client = api.client
+        assert (await _login(client, admin)).status_code == 200
+        csrf = _csrf(client)
+        key = f"synthetic-{uuid4().hex[:8]}"
+        assert (
+            await client.post(PROMPTS, headers=csrf, json={"name": "Synthetic", "key": key})
+        ).status_code == 201
+        versions = f"{PROMPTS}/{key}/versions"
+        draft = await client.post(versions, headers=csrf, json={"system_prompt": "Synthetic."})
+        assert draft.status_code == 201
+        path = f"{versions}/1/publish"
+        note = {"change_note": "Synthetic first publication."}
+        assert (await client.post(path, headers=csrf, json=note)).status_code == 422
+        stale = await client.post(
+            path, headers=csrf, json={**note, "expected_active_id": str(uuid4())}
+        )
+        assert stale.status_code == 409
+        assert (await client.get(versions)).json()[0]["status"] == "draft"
+        fresh = await client.post(path, headers=csrf, json={**note, "expected_active_id": None})
+        assert fresh.status_code == 200
+        assert fresh.json()["id"] == draft.json()["id"]
+        event = next(
+            row
+            for row in (await client.get(AUDIT)).json()
+            if row["action"] == "prompt.published" and row["target_id"] == draft.json()["id"]
+        )
+        assert event["before"] == {"active_version": None}
 
 
 @pytest.mark.parametrize(
@@ -374,6 +446,64 @@ async def test_runtime_role_cannot_modify_audit_or_version_content(
         await engine.dispose()
 
 
+async def test_customer_policy_blocks_save_restore_and_execution_but_preserves_history(
+    admin_settings: Settings,
+    identities: IdentityService,
+    seeded: async_sessionmaker[AsyncSession],
+) -> None:
+    admin = _account("deployment")
+    await identities.create_local_user(admin, bootstrap_admin=True)
+    research = "qwen2.5:3b-instruct-q4_K_M"
+    values = initial_runtime_values(admin_settings)
+    async with seeded.begin() as session:
+        session.add(
+            RuntimeConfigVersion(
+                version=2,
+                is_active=False,
+                settings={**values.model_dump(), "model": research},
+                change_note="Historical synthetic research configuration.",
+            )
+        )
+    # Deliberately different fixture digests; no installed model is enrolled in deployment.
+    customer = admin_settings.model_copy(
+        update={
+            "model_deployment_mode": "customer",
+            "customer_model_digests": {values.model: "0" * 64, research: "0" * 64},
+        }
+    )
+    async with running_api(customer) as api:
+        assert (await _login(api.client, admin)).status_code == 200
+        csrf = _csrf(api.client)
+        history = (await api.client.get(f"{CONFIG}/versions")).json()
+        assert history[0]["settings"]["model"] == research
+        assert (await api.client.get(f"{ADMIN}/models")).json() == {"models": []}
+        for model in (research, values.model):
+            rejected = await api.client.post(
+                CONFIG,
+                headers=csrf,
+                json={
+                    "settings": {**values.model_dump(), "model": model},
+                    "change_note": "Synthetic rejected deployment.",
+                    "expected_version": 1,
+                },
+            )
+            assert rejected.status_code == 422
+            assert rejected.json()["error"]["code"] == "configuration_model_not_permitted"
+        rejected = await api.client.post(
+            f"{CONFIG}/versions/2/restore",
+            headers=csrf,
+            json={"change_note": "Synthetic rejected restore.", "expected_version": 1},
+        )
+        assert rejected.status_code == 422
+        assert rejected.json()["error"]["code"] == "configuration_model_not_permitted"
+        execution = await api.client.post(
+            MESSAGES_URL, json={"message": "Synthetic customer smoke."}
+        )
+        assert execution.status_code == 503
+        assert execution.json()["error"]["code"] == "ai_model_not_permitted"
+        assert (await api.client.get(f"{CONFIG}/versions")).json() == history
+
+
 async def test_failed_audit_insert_rolls_back_publication(
     admin_settings: Settings,
     identities: IdentityService,
@@ -392,6 +522,9 @@ async def test_failed_audit_insert_rolls_back_publication(
             },
         )
         assert draft.status_code == 201
+        original = next(
+            row for row in (await api.client.get(VERSIONS)).json() if row["status"] == "active"
+        )
         async with seeded.begin() as session:
             await session.execute(
                 text("""
@@ -405,6 +538,7 @@ async def test_failed_audit_insert_rolls_back_publication(
                 headers=csrf,
                 json={
                     "change_note": "Synthetic rejected audit write.",
+                    "expected_active_id": original["id"],
                 },
             )
             assert failed.status_code == 500

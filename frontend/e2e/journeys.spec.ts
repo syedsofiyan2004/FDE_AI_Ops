@@ -171,7 +171,7 @@ test("J1: an employee's reference ID takes an analyst to the exact versions and 
     await expect(desk.getByText(referenceId, { exact: true })).toBeVisible();
 
     await desk.getByRole("link", { name: /Open prompt history/ }).click(); interactions += 1;
-    await expect(desk).toHaveURL(new RegExp(`/admin/prompts/${KEY}\\?version=${promptVersion}$`));
+    await expect(desk).toHaveURL(new RegExp(`/admin/prompts/${KEY}\\?version=${promptVersion}&revisionId=[a-f0-9-]{36}$`));
     await expect(desk.getByRole("button", { name: new RegExp(`^Version ${promptVersion}\\b`) })).toHaveAttribute("aria-pressed", "true");
     const seconds = Math.round((Date.now() - started) / 100) / 10;
     await desk.screenshot({ path: `${OUT}/j1-exact-prompt-version.png`, fullPage: true });
@@ -179,7 +179,7 @@ test("J1: an employee's reference ID takes an analyst to the exact versions and 
     await desk.goBack();
     await expect(desk.getByRole("heading", { name: "Successful execution" })).toBeVisible();
     await desk.getByRole("link", { name: /Open configuration history/ }).click();
-    await expect(desk).toHaveURL(new RegExp(`/admin/configuration\\?version=${configurationVersion}$`));
+    await expect(desk).toHaveURL(new RegExp(`/admin/configuration\\?version=${configurationVersion}&revisionId=[a-f0-9-]{36}$`));
     await expect(desk.getByRole("button", { name: new RegExp(`^Version ${configurationVersion}\\b`) })).toHaveAttribute("aria-pressed", "true");
     await desk.goBack();
     await expect(desk.getByRole("heading", { name: "Successful execution" })).toBeVisible();
@@ -269,7 +269,7 @@ test("J2: a draft is compared, tested and traced without changing what employees
     expect(trace.summary).toMatchObject({ source: "admin_playground", outcome: "succeeded" });
     await page.getByRole("link", { name: "Open trace" }).click();
     await expect(page.getByRole("heading", { name: "Successful execution" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Open prompt history/ })).toHaveAttribute("href", `/admin/prompts/${KEY}?version=${draftVersion.version}`);
+    await expect(page.getByRole("link", { name: /Open prompt history/ })).toHaveAttribute("href", `/admin/prompts/${KEY}?version=${draftVersion.version}&revisionId=${draftVersion.id}`);
 
     // What employees receive did not change.
     const afterTest = await versions(page);
@@ -307,7 +307,7 @@ test("J2: a draft is compared, tested and traced without changing what employees
     const details = page.getByRole("region", { name: "Event details" });
     await expect(details.getByText(note)).toBeVisible();
     await expect(details.getByRole("link", { name: "Open prompt history" }))
-      .toHaveAttribute("href", `/admin/prompts/${KEY}?version=${draftVersion.version}`);
+      .toHaveAttribute("href", `/admin/prompts/${KEY}?version=${draftVersion.version}&revisionId=${draftVersion.id}`);
     await page.screenshot({ path: `${OUT}/j2-audit-publication.png`, fullPage: true });
 
     // Roll back to the earlier version with a note.
@@ -315,12 +315,13 @@ test("J2: a draft is compared, tested and traced without changing what employees
     await page.getByRole("button", { name: "Roll back", exact: true }).click();
     await page.getByRole("dialog").getByLabel("Change note").fill("Synthetic journey rollback.");
     await page.getByRole("dialog").getByRole("button", { name: "Confirm rollback" }).click();
-    await expect(page.getByText(`Active: v${original.version}`)).toBeVisible();
+    await expect(page.getByText(`Active: v${original.version}`, { exact: true })).toBeVisible();
     expect((await auditEvents(page, "action=prompt.rolled_back&limit=5")).some((event) => event.target_id === original.id)).toBe(true);
   } finally {
-    if ((await versions(page)).find(({ status }) => status === "active")?.id !== original.id) {
+    const active = (await versions(page)).find(({ status }) => status === "active");
+    if (active?.id !== original.id) {
       const restore = await page.request.post(`${VERSIONS}/${original.version}/publish`, {
-        headers, data: { change_note: "Restore the pre-test version after an interrupted browser journey." },
+        headers, data: { change_note: "Restore the pre-test version after an interrupted browser journey.", expected_active_id: active?.id ?? null },
       });
       expect(restore.status()).toBe(200);
     }
@@ -379,7 +380,7 @@ test("J3: a model timeout is diagnosed from its reference ID, recovered by resto
 
     // Follow the exact configuration, compare it with the last working one, and restore that.
     await page.getByRole("link", { name: "Open configuration history" }).click();
-    await expect(page).toHaveURL(new RegExp(`/admin/configuration\\?version=${faulty.version}$`));
+    await expect(page).toHaveURL(new RegExp(`/admin/configuration\\?version=${faulty.version}&revisionId=${faulty.id}$`));
     await expect(page.getByRole("heading", { name: `Current settings · v${faulty.version}` })).toBeVisible();
     await page.getByRole("button", { name: `Version ${original.version}`, exact: true }).click();
     await expect(page.getByRole("heading", { name: `Saved settings · v${original.version}` })).toBeVisible();

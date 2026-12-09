@@ -4,12 +4,14 @@ x-api-environment: &api-environment
   APP_ENV: local
   POSTGRES_HOST: postgres
   POSTGRES_PORT: "5432"
-  POSTGRES_DB: ${POSTGRES_RUNTIME_DB:-${POSTGRES_DB:-aiops_hub}}
+  POSTGRES_DB: ${POSTGRES_DB:-aiops_hub}
   POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:-}
   AUTH_ALLOWED_ORIGINS: '${AUTH_ALLOWED_ORIGINS:-["http://127.0.0.1:8080","http://localhost:8080","http://127.0.0.1:5173","http://localhost:5173"]}'
   AUTH_SECURE_COOKIES: ${AUTH_SECURE_COOKIES:-false}
   OLLAMA_BASE_URL: ${OLLAMA_BASE_URL_CONTAINER:-http://host.docker.internal:11434}
   OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
+  MODEL_DEPLOYMENT_MODE: ${MODEL_DEPLOYMENT_MODE:-research}
+  CUSTOMER_MODEL_DIGESTS: '${CUSTOMER_MODEL_DIGESTS:-null}'
   OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-10m}
   LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.2}
   LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-512}
@@ -65,7 +67,7 @@ services:
 
   migrate:
     build: ./backend
-    image: aiops-hub-api:local
+    image: ${AIOPS_API_IMAGE:-aiops-hub-api:local}
     command: ["sh", "-c", "alembic upgrade head && python -m app.db.provision && python -m app.seed"]
     environment:
       <<: *api-environment
@@ -79,7 +81,7 @@ services:
 
   api:
     build: ./backend
-    image: aiops-hub-api:local
+    image: ${AIOPS_API_IMAGE:-aiops-hub-api:local}
     environment: *api-environment
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -105,7 +107,7 @@ services:
 
   web:
     build: ./frontend
-    image: aiops-hub-web:local
+    image: ${AIOPS_WEB_IMAGE:-aiops-hub-web:local}
     depends_on:
       api:
         condition: service_healthy

@@ -44,6 +44,7 @@ class PublishVersion(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     change_note: Annotated[Note, StringConstraints(min_length=1)]
+    expected_active_id: UUID | None
 
 
 class PromptSummary(BaseModel):

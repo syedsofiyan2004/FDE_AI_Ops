@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { PlaygroundResult, RuntimeVersion, Version } from "../src/features/admin/contracts";
 
 const OUT = process.env.E2E_SCREENSHOT_DIR ?? "test-results";
-const JAEGER = process.env.E2E_JAEGER_URL ?? "http://127.0.0.1:16686";
+const JAEGER = process.env.REGRESSION_JAEGER_URL;
 const CONFIG = "/api/v1/admin/runtime-config";
 const KEY = "employee-it-support";
 const PROMPTS = `/api/v1/admin/prompts/${KEY}/versions`;

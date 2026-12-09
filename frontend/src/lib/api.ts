@@ -70,8 +70,13 @@ function parseErrorEnvelope(value: unknown): { code: string; message: string; tr
 export function buildHistory(turns: readonly ChatTurn[]): ChatTurn[] {
   return turns.slice(-MAX_HISTORY_ITEMS).map((turn) => ({
     role: turn.role,
-    content: turn.content.slice(0, MAX_HISTORY_ITEM_CHARS),
+    content: capCharacters(turn.content, MAX_HISTORY_ITEM_CHARS),
   }));
+}
+
+export function capCharacters(text: string, limit: number): string {
+  // Measure Unicode code points like the API, and do not send lone UTF-16 surrogates.
+  return Array.from(text.replace(/[\uD800-\uDFFF]/gu, "\uFFFD")).slice(0, limit).join("");
 }
 
 export async function sendAssistantMessage(

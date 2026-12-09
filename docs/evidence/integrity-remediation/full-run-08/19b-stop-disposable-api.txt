@@ -1,0 +1,8 @@
+$ docker --context desktop-linux compose --env-file backend/scripts/regression.env -f docker-compose.yml -p aiops-regression-2779e454913e4ffca27b4749 stop api
+# cwd: .
+# started (UTC): 2026-12-09T11:59:59+00:00
+
+ Container aiops-regression-2779e454913e4ffca27b4749-api-1  Stopping
+ Container aiops-regression-2779e454913e4ffca27b4749-api-1  Stopped
+
+# exit code: 0

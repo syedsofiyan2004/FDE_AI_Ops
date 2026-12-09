@@ -36,7 +36,7 @@ it("compares a historical revision with the active settings and says what restor
   await user.click(screen.getByRole("button", { name: "Version 2" }));
 
   expect(screen.getByRole("heading", { name: "Saved settings · v2" })).toBeVisible();
-  expect(window.location.search).toBe("?version=2");
+  expect(window.location.search).toBe("?version=2&revisionId=c2");
   expect(screen.getByText("Active is v3")).toBeVisible();
   const timeout = within(screen.getByRole("row", { name: /Request timeout/ }));
   expect(timeout.getByText("1 s")).toBeVisible();
@@ -54,9 +54,20 @@ it("marks the active revision and shows each revision's note in the history", as
   expect(screen.getByRole("button", { name: "Version 2" })).toHaveAccessibleDescription(/one-second timeout/);
 });
 
+it.each(["?version=6", "?version=3&revisionId=foreign-registry"])(
+  "never selects or offers to mutate a different revision for %s", async (query) => {
+    window.history.replaceState(null, "", `/admin/configuration${query}`);
+    render(<ConfigurationPage canWrite />);
+    expect(await screen.findByText(/requested configuration revision is missing or does not match/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Version 3 Active" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("button", { name: "Edit settings" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Restore settings" })).not.toBeInTheDocument();
+  },
+);
+
 it("shows what a restore changes before it is confirmed, and writes nothing when cancelled", async () => {
   const restore = vi.spyOn(adminApi, "restoreRuntime");
-  window.history.replaceState(null, "", "/admin/configuration?version=2");
+  window.history.replaceState(null, "", "/admin/configuration?version=2&revisionId=c2");
   render(<ConfigurationPage canWrite />);
   const user = userEvent.setup();
 

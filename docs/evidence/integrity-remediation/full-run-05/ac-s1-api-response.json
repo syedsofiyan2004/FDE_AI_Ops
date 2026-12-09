@@ -1,0 +1,15 @@
+{
+  "reply": "To connect to the office Wi-Fi, follow these steps:\n\n1. Ensure your device is connected to the internet.\n2. Open the Settings app on your device.\n3. Go to the Wi-Fi settings.\n4. Tap on \"Add Wi-Fi network.\"\n5. Enter the name of the office Wi-Fi network.\n6. Tap \"Next\" and then \"Connect.\"\n\nIf you encounter any issues, try restarting your device or the router.",
+  "prompt": {
+    "key": "employee-it-support",
+    "version": 1
+  },
+  "model": "qwen2.5:1.5b",
+  "finish_reason": "stop",
+  "usage": {
+    "input_tokens": 471,
+    "output_tokens": 90
+  },
+  "latency_ms": 5716,
+  "trace_id": "dc9ca9ea098a402fce67a061fdeb4ffc"
+}

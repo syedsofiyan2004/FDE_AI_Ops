@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
+from uuid import UUID
 
 from opentelemetry.util.types import AttributeValue
 
@@ -54,6 +55,7 @@ class ModelSettings:
     timeout_seconds: float
     keep_alive: str
     version: int
+    version_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)

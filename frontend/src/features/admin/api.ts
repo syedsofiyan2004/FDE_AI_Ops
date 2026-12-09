@@ -114,8 +114,8 @@ export const adminApi = {
   versions: (key: string) => request<Version[]>(versionsPath(key)),
   createVersion: (key: string, system_prompt: string, change_note: string, source_version: number | null) =>
     request<Version>(versionsPath(key), "POST", { system_prompt, change_note, source_version }),
-  publish: (key: string, version: number, change_note: string) =>
-    request<Version>(`${versionsPath(key)}/${version}/publish`, "POST", { change_note }),
+  publish: (key: string, version: number, change_note: string, expected_active_id: string | null) =>
+    request<Version>(`${versionsPath(key)}/${version}/publish`, "POST", { change_note, expected_active_id }),
   accounts: () => request<Accounts>("/admin/users"),
   assignBundles: (id: string, bundles: Bundle[]) =>
     request<Account>(`/admin/users/${encodeURIComponent(id)}/bundles`, "PUT", { bundles }),

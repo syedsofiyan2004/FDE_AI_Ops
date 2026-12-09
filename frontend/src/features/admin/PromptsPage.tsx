@@ -9,8 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/notice";
 import { StatusPill, type Tone } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
-import { adminApi, type CurrentUser, type PromptSummary, type Version } from "@/features/admin/api";
+import { AdminApiError, adminApi, type CurrentUser, type PromptSummary, type Version } from "@/features/admin/api";
 import { diffLines, type DiffLine } from "@/features/admin/prompt-diff";
+import { requestedRevision, revisionQuery, selectRevision } from "@/features/admin/revision-selection";
 import { Loading, PageHeader, Problem, selectClass } from "@/features/admin/ui";
 import { useRemote } from "@/features/admin/use-remote";
 import { cn } from "@/lib/utils";
@@ -187,22 +188,23 @@ function VersionEditor({ promptKey, source, close, saved }: {
   );
 }
 
-function PublishDialog({ promptKey, version, active, close, saved }: {
-  promptKey: string; version: Version; active: Version | undefined; close: () => void; saved: (version: Version) => void;
+function PublishDialog({ promptKey, version, active, close, saved, reload }: {
+  promptKey: string; version: Version; active: Version | undefined; close: () => void; saved: (version: Version) => void; reload: () => void;
 }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const rollback = version.status === "archived";
+  const stale = error instanceof AdminApiError && error.code === "prompt_active_changed";
   const verb = rollback ? "Roll back" : "Publish";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!note.trim() || busy) return;
+    if (!note.trim() || busy || stale) return;
     setBusy(true);
     setError(null);
     try {
-      saved(await adminApi.publish(promptKey, version.version, note));
+      saved(await adminApi.publish(promptKey, version.version, note, active?.id ?? null));
     } catch (failure) {
       setError(failure);
     } finally {
@@ -232,7 +234,8 @@ function PublishDialog({ promptKey, version, active, close, saved }: {
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button>
-          <Button disabled={busy || !note.trim()}>{busy ? "Applying…" : `Confirm ${rollback ? "rollback" : "publication"}`}</Button>
+          {stale ? <Button type="button" onClick={reload}>Reload prompt history</Button>
+            : <Button disabled={busy || !note.trim()}>{busy ? "Applying…" : `Confirm ${rollback ? "rollback" : "publication"}`}</Button>}
         </div>
       </form>
     </Dialog>
@@ -305,33 +308,29 @@ function selectionHint(version: Version, active: Version | undefined): string {
   return `Archived: it was active earlier${active ? ` and employees now receive v${active.version}` : ""}. It can be restored with a note.`;
 }
 
-function PromptDetails({ prompt, initialVersions, user }: {
-  prompt: PromptSummary; initialVersions: Version[]; user: CurrentUser;
+function PromptDetails({ prompt, initialVersions, user, reload, refreshed }: {
+  prompt: PromptSummary; initialVersions: Version[]; user: CurrentUser; reload: () => void; refreshed: boolean;
 }) {
   const [versions, setVersions] = useState(initialVersions);
-  const [selection, setSelection] = useState(() => {
-    const requested = Number(new URLSearchParams(window.location.search).get("version"));
-    return initialVersions.find(({ version }) => version === requested)?.version
-      ?? initialVersions.find((value) => value.status === "active")?.version ?? initialVersions[0]?.version;
-  });
+  const [selection, setSelection] = useState(() => requestedRevision(window.location.search));
   const [editor, setEditor] = useState<{ source: Version | null } | null>(null);
-  const [publishing, setPublishing] = useState<Version | null>(null);
+  const [publishing, setPublishing] = useState<{ version: Version; active: Version | undefined } | null>(null);
   const [compare, setCompare] = useState<[number | undefined, number | undefined] | null>(null);
   const [notice, setNotice] = useState("");
-  const selected = versions.find(({ version }) => version === selection);
   const canWrite = user.permissions.includes("prompts:write");
   const canPublish = user.permissions.includes("prompts:publish");
   const canTest = user.permissions.includes("playground:run");
   const active = versions.find(({ status }) => status === "active");
+  const selected = selectRevision(versions, selection, active ?? versions[0]);
 
-  function select(version: number) {
-    setSelection(version);
-    window.history.replaceState(null, "", `${promptPath(prompt.key)}?version=${version}`);
+  function select(version: Version) {
+    setSelection({ version: String(version.version), id: version.id });
+    window.history.replaceState(null, "", `${promptPath(prompt.key)}${revisionQuery(version.version, version.id)}`);
   }
 
   function added(version: Version) {
     setVersions((current) => [version, ...current]);
-    select(version.version);
+    select(version);
     setEditor(null);
     setNotice(`Version ${version.version} saved as a draft.`);
   }
@@ -339,7 +338,7 @@ function PromptDetails({ prompt, initialVersions, user }: {
   function activated(version: Version) {
     setVersions((current) => current.map((entry) => entry.id === version.id ? version :
       entry.status === "active" ? { ...entry, status: "archived" } : entry));
-    select(version.version);
+    select(version);
     setPublishing(null);
     setNotice(`Version ${version.version} is now active.`);
   }
@@ -362,6 +361,7 @@ function PromptDetails({ prompt, initialVersions, user }: {
         <span className="text-muted-foreground">{active ? `Active: v${active.version}` : "No active version"}</span>
       </div>
       <EvaluationLimits />
+      {refreshed && <Notice tone="info">History reloaded. {active ? `Version ${active.version} is now active.` : "There is no active version."} Review it before confirming again.</Notice>}
       {notice && <p role="status" className="rounded-md border border-success-border bg-success-soft p-3 text-sm font-medium text-success">{notice}</p>}
       {editor && <VersionEditor promptKey={prompt.key} source={editor.source} close={() => setEditor(null)} saved={added} />}
       {compare && <CompareVersions versions={versions} initial={compare} close={() => setCompare(null)} />}
@@ -373,14 +373,14 @@ function PromptDetails({ prompt, initialVersions, user }: {
             {versions.length < 1 ? <p className="text-sm text-muted-foreground">No versions yet.</p> : (
               <ul className="space-y-1.5">
                 {versions.map((version) => {
-                  const isSelected = version.version === selection;
+                  const isSelected = version.id === selected?.id;
                   const base = `version-${version.id}`;
                   return (
                     <li key={version.id}>
                       <button type="button" aria-pressed={isSelected} aria-labelledby={`${base}-title`} aria-describedby={`${base}-meta`}
                         className={cn("relative flex w-full flex-col gap-0.5 rounded-md border px-3 py-2 text-left transition-colors duration-150 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary before:transition-opacity before:duration-150 hover:bg-muted",
                           isSelected ? "border-primary/40 bg-secondary before:opacity-100" : "border-transparent before:opacity-0")}
-                        onClick={() => select(version.version)}>
+                        onClick={() => select(version)}>
                         <span id={`${base}-title`} className="flex items-center justify-between gap-2 text-sm font-medium">
                           Version {version.version} <Status status={version.status} />
                         </span>
@@ -432,7 +432,7 @@ function PromptDetails({ prompt, initialVersions, user }: {
                     <CopyPlus aria-hidden="true" /> Copy to draft
                   </Button>}
                   {canPublish && selected.status !== "active" && (
-                    <Button variant={canTest ? "outline" : "default"} size="sm" onClick={() => setPublishing(selected)}>
+                    <Button variant={canTest ? "outline" : "default"} size="sm" onClick={() => setPublishing({ version: selected, active })}>
                       {selected.status === "archived" ? <><RotateCcw aria-hidden="true" /> Roll back</> :
                         <><Send aria-hidden="true" /> Publish version</>}
                     </Button>
@@ -446,19 +446,21 @@ function PromptDetails({ prompt, initialVersions, user }: {
             ) : (
               <div className="space-y-2 text-muted-foreground">
                 <FileText className="size-5" aria-hidden="true" />
-                <p className="text-sm">Saved drafts and published versions will appear here.</p>
+                {selection ? <p role="status" className="text-sm">The requested prompt revision is missing or does not match this registry. No revision was selected.</p>
+                  : <p className="text-sm">Saved drafts and published versions will appear here.</p>}
               </div>
             )}
           </CardContent>
         </Card>
       </div>
-      {publishing && <PublishDialog promptKey={prompt.key} version={publishing} active={active}
-        close={() => setPublishing(null)} saved={activated} />}
+      {publishing && <PublishDialog promptKey={prompt.key} version={publishing.version} active={publishing.active}
+        close={() => setPublishing(null)} saved={activated} reload={reload} />}
     </>
   );
 }
 
 export function PromptDetailPage({ promptKey, user }: { promptKey: string; user: CurrentUser }) {
+  const [refreshed, setRefreshed] = useState(false);
   const load = useCallback(async () => {
     const prompts = await adminApi.prompts();
     const prompt = prompts.find(({ key }) => key === promptKey);
@@ -470,5 +472,6 @@ export function PromptDetailPage({ promptKey, user }: { promptKey: string; user:
   if (!remote.data) return <PageHeader section="Prompt registry" title="Prompt not found"
     description="This prompt is not in the registry."
     actions={<Button asChild variant="outline"><a href="/admin/prompts">Open prompt registry <ArrowRight aria-hidden="true" /></a></Button>} />;
-  return <PromptDetails prompt={remote.data.prompt} initialVersions={remote.data.versions} user={user} />;
+  return <PromptDetails prompt={remote.data.prompt} initialVersions={remote.data.versions} user={user} refreshed={refreshed}
+    reload={() => { setRefreshed(true); retry(); }} />;
 }

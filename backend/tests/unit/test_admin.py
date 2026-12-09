@@ -62,11 +62,12 @@ def test_prompt_transition_distinguishes_publish_rollback_and_conflict() -> None
 
 
 def test_publish_note_is_required_and_trimmed() -> None:
-    assert (
-        PublishVersion(change_note="  Synthetic revision.  ").change_note == "Synthetic revision."
-    )
+    body = PublishVersion(change_note="  Synthetic revision.  ", expected_active_id=None)
+    assert body.change_note == "Synthetic revision."
     with pytest.raises(ValidationError):
-        PublishVersion(change_note=" ")
+        PublishVersion(change_note=" ", expected_active_id=None)
+    with pytest.raises(ValidationError):
+        PublishVersion.model_validate({"change_note": "The active identity must be explicit."})
 
 
 def test_api_can_connect_with_runtime_secret_but_not_without_it() -> None:

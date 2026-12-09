@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 import pytest
 
+from app.core.http_boundary import MAX_REQUEST_BYTES
 from tests.e2e.conftest import docker_compose, flatten_spans, wait_for_trace, write_evidence
 from tests.support import CONTENT_ATTRIBUTES, MODEL
 
@@ -101,6 +102,74 @@ def test_readiness_through_nginx_reports_every_check_ok(web: httpx.Client) -> No
     }
 
 
+def test_untrusted_trace_parent_never_controls_the_application_reference(
+    direct_api: httpx.Client, jaeger: httpx.Client, evidence_dir: Path | None
+) -> None:
+    foreign_id = "1" * 32
+    observed: dict[str, str] = {}
+    for flags in ("00", "01"):
+        response = direct_api.post(
+            MESSAGES_URL,
+            headers={"traceparent": f"00-{foreign_id}-{'2' * 16}-{flags}"},
+            json={"message": "Who handles IT support?"},
+        )
+        response.raise_for_status()
+        reference = response.json()["trace_id"]
+        assert reference != foreign_id
+        assert reference not in observed.values()
+        trace = wait_for_trace(jaeger, reference, {SERVER_SPAN, "ai_engine.execute", CHAT_SPAN})
+        spans = flatten_spans(trace)
+        server = _one(spans, SERVER_SPAN)
+        assert server["parentSpanId"] == ""
+        assert _one(spans, "ai_engine.execute")["parentSpanId"] == server["spanId"]
+        observed[flags] = reference
+    write_evidence(evidence_dir, "trusted-trace-references.json", observed)
+
+
+def test_legal_multibyte_history_and_size_rejections(
+    web: httpx.Client, direct_api: httpx.Client, jaeger: httpx.Client, evidence_dir: Path | None
+) -> None:
+    history_text = "\U0001f6a2" * 4000
+    payload = {
+        "message": "Who handles IT support?",
+        "history": [
+            {"role": "user" if i % 2 == 0 else "assistant", "content": history_text}
+            for i in range(10)
+        ],
+    }
+    data = json.dumps(payload, ensure_ascii=True).encode()
+    assert 320 * 1024 < len(data) < MAX_REQUEST_BYTES
+    headers = {"Content-Type": "application/json"}
+    accepted = web.post(MESSAGES_URL, content=data, headers=headers)
+    accepted.raise_for_status()
+    reference = accepted.json()["trace_id"]
+    trace = wait_for_trace(jaeger, reference, {"ai_engine.execute"})
+    attributes = _one(flatten_spans(trace), "ai_engine.execute")["attrs"]
+    assert attributes["aiops.request.history_messages"] == 10
+    padding = f" {MARKER}".encode() + b" " * MAX_REQUEST_BYTES
+    oversized = (data + padding)[: MAX_REQUEST_BYTES + 1]
+    edge = web.post(MESSAGES_URL, content=oversized, headers=headers)
+    application = direct_api.post(MESSAGES_URL, content=oversized, headers=headers)
+    assert edge.status_code == application.status_code == 413
+    assert edge.json()["error"]["code"] == "proxy_request_too_large"
+    assert edge.json()["error"]["trace_id"] is None
+    assert application.json()["error"]["code"] == "request_too_large"
+    wait_for_trace(jaeger, application.json()["error"]["trace_id"], {SERVER_SPAN})
+    assert MARKER not in edge.text
+    assert MARKER not in application.text
+    write_evidence(
+        evidence_dir,
+        "request-size-boundary.json",
+        {
+            "accepted_bytes": len(data),
+            "accepted_reference": reference,
+            "rejected_bytes": len(oversized),
+            "proxy": edge.json(),
+            "api": application.json(),
+        },
+    )
+
+
 def test_markers_never_reach_responses_logs_or_stored_traces(
     web: httpx.Client, jaeger: httpx.Client
 ) -> None:
@@ -144,14 +213,21 @@ def test_published_ports_bind_to_loopback_and_containers_run_as_non_root() -> No
     assert {"postgres", "jaeger", "api", "web"} <= set(running)
 
     published = [
-        (c["Service"], p["URL"], p["PublishedPort"])
+        (c["Service"], p["URL"], p["TargetPort"], p["PublishedPort"])
         for c in containers
         for p in c.get("Publishers") or []
         if p.get("PublishedPort")
     ]
     assert published, "no published ports found"
-    assert all(url == "127.0.0.1" for _, url, _ in published), published
-    assert {port for _, _, port in published} == {5432, 4318, 16686, 8001, 8080}
+    assert all(url == "127.0.0.1" for _, url, _, _ in published), published
+    assert {(service, target) for service, _, target, _ in published} == {
+        ("postgres", 5432),
+        ("jaeger", 4318),
+        ("jaeger", 16686),
+        ("api", 8000),
+        ("web", 8080),
+    }
+    assert len({port for _, _, _, port in published}) == 5
 
     for service in ("api", "web"):
         uid = docker_compose("exec", "-T", service, "id", "-u").strip()

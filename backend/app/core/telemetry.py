@@ -6,6 +6,7 @@ from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExport
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter, SpanExportResult
+from opentelemetry.sdk.trace.sampling import ALWAYS_ON
 from opentelemetry.trace import Span, SpanKind, Status, StatusCode
 from opentelemetry.util.types import Attributes, AttributeValue
 
@@ -34,6 +35,15 @@ CLIENT_CONTROLLED_SERVER_ATTRIBUTES = frozenset(
 # and dropped when no route matched.
 SERVER_PATH_ATTRIBUTES = frozenset({"http.target", "url.path"})
 HTTP_ROUTE = "http.route"
+PRIVATE_ATTRIBUTES = frozenset(
+    {
+        "gen_ai.system_instructions",
+        "gen_ai.input.messages",
+        "gen_ai.output.messages",
+        "db.statement",
+        "db.query.text",
+    }
+)
 
 
 def build_resource(settings: Settings) -> Resource:
@@ -49,7 +59,7 @@ def build_resource(settings: Settings) -> Resource:
 def build_tracer_provider(
     settings: Settings, exporter: SpanExporter | None = None
 ) -> TracerProvider:
-    provider = TracerProvider(resource=build_resource(settings))
+    provider = TracerProvider(resource=build_resource(settings), sampler=ALWAYS_ON)
     inner = exporter or OTLPSpanExporter(endpoint=settings.otlp_traces_endpoint, timeout=10)
     provider.add_span_processor(BatchSpanProcessor(SanitizingSpanExporter(inner)))
     return provider
@@ -106,14 +116,28 @@ def sanitize_span(span: ReadableSpan) -> ReadableSpan:
     server_attributes = (
         _sanitized_server_attributes(span.attributes) if span.kind is SpanKind.SERVER else None
     )
-    if description_is_safe and not has_exception_events and server_attributes is None:
+    attributes = dict(server_attributes if server_attributes is not None else span.attributes or {})
+    for key in list(attributes):
+        if key in PRIVATE_ATTRIBUTES or key.startswith(
+            ("http.request.header.", "http.response.header.", "exception.")
+        ):
+            attributes.pop(key)
+    if semconv.GEN_AI_RESPONSE_FINISH_REASONS in attributes:
+        raw = attributes.pop(semconv.GEN_AI_RESPONSE_FINISH_REASONS)
+        if isinstance(raw, (tuple, list)):
+            allowed = tuple(
+                reason for value in raw if (reason := semconv.safe_finish_reason(value))
+            )
+            if allowed:
+                attributes[semconv.GEN_AI_RESPONSE_FINISH_REASONS] = allowed
+    if description_is_safe and not has_exception_events and attributes == (span.attributes or {}):
         return span
     return ReadableSpan(
         name=span.name,
         context=span.context,
         parent=span.parent,
         resource=span.resource,
-        attributes=server_attributes if server_attributes is not None else span.attributes,
+        attributes=attributes,
         events=tuple(event for event in span.events if event.name != EXCEPTION_EVENT_NAME),
         links=span.links,
         kind=span.kind,

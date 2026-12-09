@@ -88,16 +88,17 @@ On the reference workstation, run local regression and acceptance from `backend/
 
 ```sh
 uv sync --frozen
-uv run --frozen python -m scripts.verify_phase2 --evidence-dir ../docs/evidence/phase5-new-run
+uv run --frozen python -m scripts.verify_phase2 --run-disposable --evidence-dir ../docs/evidence/example-new-run
 ```
 
-The verifier temporarily points Compose at the disposable `aiops_hub_test` database, rebuilds
-that test schema, creates fresh synthetic accounts, runs the demonstration workload, and briefly
-points the API at an unreachable trace store to check the "unavailable" state. It then verifies
-the handover ports and exercises the connected timeout-recovery and audit flow in Edge.
-Afterwards it restores the ordinary development stack.
-Run it only with the local project stack available for testing. Omit `--evidence-dir` to run
-without publishing repository evidence. The verifier never overwrites an existing capture.
+Obtain approval for destructive fixture and migration tests before running the verifier. Each
+invocation creates a uniquely named local Compose project, named DB, PostgreSQL and Jaeger
+volumes, ephemeral loopback ports and distinct credentials without loading the workstation `.env`.
+The verifier checks ownership before migrations, fixture resets and browser requests. It never
+switches the existing stack or touches the ordinary `aiops_hub` and retained `aiops_hub_test`
+databases. An interrupted run leaves only its own resources; remove those only with separately
+scoped approval. Use a new capture destination. Handover ports and customer-mode denial are
+checked separately from the synthetic browser journeys; no model is approved by those journeys.
 
 ## Documents
 

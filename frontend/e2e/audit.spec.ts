@@ -90,7 +90,7 @@ test("AC-AUD @handover: diagnose a live timeout, restore configuration, and revi
     await page.screenshot({ path: `${OUT}/ac-aud-timeout.png`, fullPage: true });
 
     const failingConfig = page.getByRole("link", { name: "Open configuration history" });
-    await expect(failingConfig).toHaveAttribute("href", `/admin/configuration?version=${faulty.version}`);
+    await expect(failingConfig).toHaveAttribute("href", `/admin/configuration?version=${faulty.version}&revisionId=${faulty.id}`);
     await failingConfig.click();
     await expect(page.getByRole("heading", { name: `Current settings · v${faulty.version}` })).toBeVisible();
     await page.getByRole("button", { name: `Version ${original.version}`, exact: true }).click();
@@ -138,7 +138,7 @@ test("AC-AUD @handover: diagnose a live timeout, restore configuration, and revi
       expect((await desk.request.get(`/api/v1/admin/traces/${successId}`)).status()).toBe(403);
       await desk.screenshot({ path: `${OUT}/ac-aud-restore-details.png`, fullPage: true });
       const restoredConfig = details.getByRole("link", { name: "Open configuration history" });
-      await expect(restoredConfig).toHaveAttribute("href", `/admin/configuration?version=${restored.version}`);
+      await expect(restoredConfig).toHaveAttribute("href", `/admin/configuration?version=${restored.version}&revisionId=${restored.id}`);
       await restoredConfig.click();
       await expect(desk.getByRole("heading", { name: `Current settings · v${restored.version}` })).toBeVisible();
       await expect(desk.getByRole("button", { name: "Edit settings" })).toHaveCount(0);

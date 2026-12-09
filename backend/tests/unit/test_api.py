@@ -14,6 +14,7 @@ from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind, StatusCode
 
+from app.core.http_boundary import MAX_REQUEST_BYTES
 from app.dependencies import AppServices
 from app.main import create_app
 from app.modules.ai_engine.engine import ExecutionEngine
@@ -24,6 +25,7 @@ from tests.support import (
     FakeConfiguration,
     FakeOllama,
     FakePromptSource,
+    chat_response_body,
     make_settings,
     span_named,
     span_text,
@@ -234,7 +236,9 @@ async def test_unexpected_exception_returns_500_envelope_without_leaking(
         "trace_id": error["trace_id"],
     }
     assert len(error["trace_id"]) == 32
-    assert "unhandled error type=RuntimeError" in caplog.text
+    assert f"code=internal_error type=RuntimeError trace_id={error['trace_id']}" in caplog.text
+    assert "Traceback" not in caplog.text
+    assert "test_api.py" not in caplog.messages[-1]
     server = span_named(spans, SERVER_SPAN)
     assert server.status.status_code is StatusCode.ERROR
     assert (server.attributes or {})["error.type"] == "internal_error"
@@ -260,3 +264,77 @@ async def test_liveness_is_not_traced() -> None:
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
     assert spans == ()
+
+
+async def test_unknown_provider_metadata_does_not_leave_the_api_or_exporter() -> None:
+    provider = chat_response_body()
+    provider["done_reason"] = UPSTREAM_MARKER
+    provider["debug"] = UPSTREAM_MARKER
+    async with running_api(ollama=FakeOllama(chat_body=json.dumps(provider).encode())) as api:
+        response = await api.client.post(MESSAGES_URL, json={"message": "Synthetic question."})
+        spans = api.spans()
+    assert response.status_code == 200
+    assert response.json()["finish_reason"] is None
+    assert UPSTREAM_MARKER not in response.text
+    assert UPSTREAM_MARKER not in span_text(spans)
+    attributes = span_named(spans, f"chat {MODEL}").attributes or {}
+    assert "gen_ai.response.finish_reasons" not in attributes
+
+
+async def test_external_trace_context_cannot_set_parent_or_sampling() -> None:
+    foreign_id = "1" * 32
+    expected: set[str] = set()
+    async with running_api() as api:
+        for flags in ("00", "01"):
+            response = await api.client.post(
+                MESSAGES_URL,
+                headers={"traceparent": f"00-{foreign_id}-{'2' * 16}-{flags}"},
+                json={"message": "Synthetic tracing check."},
+            )
+            response.raise_for_status()
+            reference = response.json()["trace_id"]
+            assert reference != foreign_id
+            assert reference not in expected
+            expected.add(reference)
+        spans = api.spans()
+    for reference in expected:
+        matching = [span for span in spans if format(span.context.trace_id, "032x") == reference]
+        server = span_named(matching, SERVER_SPAN)
+        engine = span_named(matching, "ai_engine.execute")
+        assert server.parent is None
+        assert engine.parent == server.context
+
+
+async def test_maximum_escaped_history_and_message_fit_the_request_limit() -> None:
+    payload = {
+        "message": "\U0001f6a2" * 2000,
+        "history": [
+            {"role": "user" if i % 2 == 0 else "assistant", "content": "\U0001f6a2" * 4000}
+            for i in range(10)
+        ],
+    }
+    data = json.dumps(payload, ensure_ascii=True).encode()
+    assert 480 * 1024 < len(data) < MAX_REQUEST_BYTES
+    async with running_api() as api:
+        response = await api.client.post(
+            MESSAGES_URL, headers={"Content-Type": "application/json"}, content=data
+        )
+    assert response.status_code == 200
+
+
+async def test_chunked_request_size_guard_never_invokes_provider() -> None:
+    async def body() -> AsyncIterator[bytes]:
+        for _ in range(3):
+            yield (MARKER.encode() + b"x" * (MAX_REQUEST_BYTES // 2))
+
+    async with running_api() as api:
+        response = await api.client.post(
+            MESSAGES_URL, headers={"Content-Type": "application/json"}, content=body()
+        )
+        spans = api.spans()
+        assert api.ollama.requests == []
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "request_too_large"
+    assert response.json()["error"]["trace_id"] == format(spans[0].context.trace_id, "032x")
+    assert MARKER not in response.text
+    assert MARKER not in span_text(spans)

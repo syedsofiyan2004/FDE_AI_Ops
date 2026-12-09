@@ -1,0 +1,15 @@
+$ uv run --frozen --no-sync ruff check .
+# cwd: backend
+# started (UTC): 2026-12-09T11:49:06+00:00
+
+N818 Exception name `ComposeHealthTimeout` should be named with an Error suffix
+  --> scripts\verify_phase2.py:35:7
+   |
+35 | class ComposeHealthTimeout(GateError):
+   |       ^^^^^^^^^^^^^^^^^^^^
+36 |     """Compose did not observe a healthy stack before the wait deadline."""
+   |
+
+Found 1 error.
+
+# exit code: 1

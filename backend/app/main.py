@@ -7,13 +7,13 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 from opentelemetry.sdk.trace.export import SpanExporter
 
 from app.core.config import Settings, get_settings
 from app.core.errors import CatchAllErrorsMiddleware, register_error_handlers
+from app.core.http_boundary import BoundedRequestBody, TrustedHttpTrace
 from app.core.telemetry import build_tracer_provider
 from app.db.session import create_db_engine, create_session_factory
 from app.dependencies import AppServices
@@ -69,7 +69,7 @@ def create_app(
             timeout=settings.jaeger_query_timeout_seconds,
         )
         session_factory = create_session_factory(db_engine)
-        ollama = OllamaChatBackend(http)
+        ollama = OllamaChatBackend(http, settings)
         prompts = PromptResolver(session_factory, tracer_provider=tracer_provider)
         configuration = RuntimeConfiguration(session_factory, ollama)
         engine = ExecutionEngine(
@@ -126,12 +126,8 @@ def create_app(
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
     )
+    app.add_middleware(BoundedRequestBody)
     app.add_middleware(CatchAllErrorsMiddleware)
     app.add_middleware(PrivateApiResponses)
-    FastAPIInstrumentor.instrument_app(
-        app,
-        tracer_provider=tracer_provider,
-        excluded_urls="/api/v1/health/live",
-        exclude_spans=["receive", "send"],
-    )
+    app.add_middleware(TrustedHttpTrace, provider=tracer_provider, paths=app.openapi()["paths"])
     return app

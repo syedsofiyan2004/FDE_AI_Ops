@@ -47,7 +47,7 @@ class ConfigurationModelUnavailableError(AppError):
 class ConfigurationModelNotPermittedError(AppError):
     status_code = 422
     code = "configuration_model_not_permitted"
-    public_message = "Remote models are not allowed. Select an installed local model."
+    public_message = "This model is not eligible. Select an available deployment model."
     field_path = ("body", "settings", "model")
 
 
@@ -126,6 +126,7 @@ class RuntimeConfiguration:
             timeout_seconds=values.timeout_seconds,
             keep_alive=values.keep_alive,
             version=current.version,
+            version_id=current.id,
         )
 
     async def current(self) -> RuntimeVersion:

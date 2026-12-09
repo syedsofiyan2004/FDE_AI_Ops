@@ -3,12 +3,14 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
+from opentelemetry import trace
 from pydantic import BaseModel
 from sqlalchemy import text
 
 from app.core.errors import AppError
+from app.core.telemetry import current_trace_id, mark_span_error
 from app.dependencies import AppServices, get_services
-from app.modules.ai_engine.ollama import OllamaModelEntry, verify_local_model
+from app.modules.ai_engine.ollama import OllamaModelEntry
 
 logger = logging.getLogger("aiops_hub.health")
 
@@ -26,12 +28,17 @@ class ReadyResponse(BaseModel):
     checks: dict[str, CheckStatus]
 
 
+class NotReadyResponse(ReadyResponse):
+    status: Literal["not_ready"]
+    trace_id: str | None
+
+
 @router.get("/live")
 async def live() -> LiveResponse:
     return LiveResponse(status="ok")
 
 
-@router.get("/ready", responses={503: {"model": ReadyResponse}})
+@router.get("/ready", response_model=ReadyResponse, responses={503: {"model": NotReadyResponse}})
 async def ready(services: Annotated[AppServices, Depends(get_services)]) -> JSONResponse:
     checks: dict[str, CheckStatus] = {}
 
@@ -56,7 +63,7 @@ async def ready(services: Annotated[AppServices, Depends(get_services)]) -> JSON
     else:
         try:
             settings = await services.runtime_config.resolve_model_settings()
-            verify_local_model(settings.model, installed)
+            services.ollama.verify_deployment_model(settings.model, installed)
             checks["model"] = "ok"
         except Exception as exc:
             code = exc.code if isinstance(exc, AppError) else type(exc).__qualname__
@@ -74,6 +81,8 @@ async def ready(services: Annotated[AppServices, Depends(get_services)]) -> JSON
             logger.warning("readiness check failed check=active_prompt code=%s", code)
             checks["active_prompt"] = "failed"
 
-    is_ready = all(status == "ok" for status in checks.values())
-    body = ReadyResponse(status="ready" if is_ready else "not_ready", checks=checks)
-    return JSONResponse(status_code=200 if is_ready else 503, content=body.model_dump())
+    if all(status == "ok" for status in checks.values()):
+        return JSONResponse(content=ReadyResponse(status="ready", checks=checks).model_dump())
+    mark_span_error(trace.get_current_span(), "not_ready")
+    body = NotReadyResponse(status="not_ready", checks=checks, trace_id=current_trace_id())
+    return JSONResponse(status_code=503, content=body.model_dump())

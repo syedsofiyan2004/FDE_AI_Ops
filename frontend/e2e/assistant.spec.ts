@@ -2,7 +2,7 @@ import { writeFile } from "node:fs/promises";
 
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
-const JAEGER_URL = process.env.E2E_JAEGER_URL ?? "http://127.0.0.1:16686";
+const JAEGER_URL = process.env.REGRESSION_JAEGER_URL;
 const SCREENSHOT_DIR = process.env.E2E_SCREENSHOT_DIR ?? "test-results";
 
 interface JaegerTraceResponse {

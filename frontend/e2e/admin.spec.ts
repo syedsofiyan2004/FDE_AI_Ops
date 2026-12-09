@@ -4,7 +4,7 @@ import { writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 const OUT = process.env.E2E_SCREENSHOT_DIR ?? "test-results";
-const JAEGER = process.env.E2E_JAEGER_URL ?? "http://127.0.0.1:16686";
+const JAEGER = process.env.REGRESSION_JAEGER_URL;
 const KEY = "employee-it-support";
 const VERSIONS = `/api/v1/admin/prompts/${KEY}/versions`;
 
@@ -85,7 +85,7 @@ test("AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, a
   await page.locator(`a[href="/admin/prompts/${KEY}"]`).click();
   const original = (await versions(page)).find(({ status }) => status === "active");
   if (!original) throw new Error("The employee prompt must have an active version.");
-  await expect(page.getByText(`Active: v${original.version}`)).toBeVisible();
+  await expect(page.getByText(`Active: v${original.version}`, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Copy to draft" }).click();
   const editor = page.getByLabel("Business instructions");
   await expect(editor).not.toHaveValue("");
@@ -111,7 +111,7 @@ test("AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, a
     await expect(confirm).toBeDisabled();
     await publish.getByLabel("Change note").fill("Synthetic browser publication.");
     await confirm.click();
-    await expect(page.getByText(`Active: v${draft.version}`)).toBeVisible();
+    await expect(page.getByText(`Active: v${draft.version}`, { exact: true })).toBeVisible();
     await page.screenshot({ path: `${OUT}/ac-prm-prompt-history.png`, fullPage: true });
 
     const assistant = await page.context().newPage();
@@ -144,7 +144,7 @@ test("AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, a
     const rollback = page.getByRole("dialog");
     await rollback.getByLabel("Change note").fill("Synthetic browser rollback.");
     await rollback.getByRole("button", { name: "Confirm rollback" }).click();
-    await expect(page.getByText(`Active: v${original.version}`)).toBeVisible();
+    await expect(page.getByText(`Active: v${original.version}`, { exact: true })).toBeVisible();
     const restored = await page.request.post("/api/v1/assistant/messages", {
       data: { message: "Who handles IT support?" }, timeout: 120_000,
     });
@@ -168,7 +168,7 @@ test("AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, a
       const csrf = (await page.context().cookies()).find(({ name }) => name === "aiops_csrf")?.value ?? "";
       const restore = await page.request.post(`${VERSIONS}/${original.version}/publish`, {
         headers: { Origin: new URL(baseURL).origin, "X-CSRF-Token": csrf },
-        data: { change_note: "Restore the pre-test version after a browser-test interruption." },
+        data: { change_note: "Restore the pre-test version after a browser-test interruption.", expected_active_id: draft.id },
       });
       expect(restore.status()).toBe(200);
     }

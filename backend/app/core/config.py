@@ -1,13 +1,16 @@
 from functools import lru_cache
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import AnyHttpUrl, Field, SecretStr, model_validator
+from pydantic import AnyHttpUrl, Field, SecretStr, StringConstraints, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
 DEFAULT_OLLAMA_ALLOWED_HOSTS = ["localhost", "127.0.0.1", "::1", "host.docker.internal", "ollama"]
 DEFAULT_JAEGER_ALLOWED_HOSTS = ["localhost", "127.0.0.1", "::1", "jaeger"]
 APPLICATION_DB_ROLE = "aiops_runtime"
+MODEL_NAME_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9./_:-]{0,199}$"
+ModelName = Annotated[str, StringConstraints(pattern=MODEL_NAME_PATTERN)]
+ModelDigest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
 
 
 def _is_allowed_local_url(url: AnyHttpUrl, allowed_hosts: list[str]) -> bool:
@@ -43,6 +46,12 @@ class Settings(BaseSettings):
     postgres_password: SecretStr | None = None
     postgres_app_password: SecretStr | None = None
 
+    # Used only by the local regression harness; never exposed over HTTP.
+    regression_run_id: str = ""
+    regression_web_url: str = ""
+    regression_jaeger_url: str = ""
+    regression_api_url: str = ""
+
     auth_allowed_origins: list[str] = [
         "http://127.0.0.1:8080",
         "http://localhost:8080",
@@ -56,6 +65,8 @@ class Settings(BaseSettings):
         default_factory=lambda: list(DEFAULT_OLLAMA_ALLOWED_HOSTS), min_length=1
     )
     ollama_model: str = Field(default="qwen2.5:1.5b", min_length=1, max_length=200)
+    model_deployment_mode: Literal["research", "customer"] = "research"
+    customer_model_digests: dict[ModelName, ModelDigest] | None = None
     ollama_keep_alive: str = Field(default="10m", pattern=r"^-?\d+[smh]?$")
     llm_temperature: float = Field(default=0.2, ge=0.0, le=2.0)
     llm_max_output_tokens: int = Field(default=512, ge=1, le=4096)

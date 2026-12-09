@@ -1,0 +1,24 @@
+$ docker --context desktop-linux compose --env-file backend/scripts/regression.env -f docker-compose.yml -p aiops-regression-cf206ad71b2c4e46a4ac0611 up -d --wait --wait-timeout 180 postgres jaeger
+# cwd: .
+# started (UTC): 2026-12-09T10:41:11+00:00
+
+ Network aiops-regression-cf206ad71b2c4e46a4ac0611_default  Creating
+ Network aiops-regression-cf206ad71b2c4e46a4ac0611_default  Created
+ Volume aiops-regression-cf206ad71b2c4e46a4ac0611_jaeger_badger  Creating
+ Volume aiops-regression-cf206ad71b2c4e46a4ac0611_jaeger_badger  Created
+ Volume aiops-regression-cf206ad71b2c4e46a4ac0611_pgdata  Creating
+ Volume aiops-regression-cf206ad71b2c4e46a4ac0611_pgdata  Created
+ Container aiops-regression-cf206ad71b2c4e46a4ac0611-jaeger-1  Creating
+ Container aiops-regression-cf206ad71b2c4e46a4ac0611-postgres-1  Creating
+ Container aiops-regression-cf206ad71b2c4e46a4ac0611-postgres-1  Created
+ Container aiops-regression-cf206ad71b2c4e46a4ac0611-jaeger-1  Created
+ Container aiops-regression-cf206ad71b2c4e46a4ac0611-jaeger-1  Starting
+ Container aiops-regression-cf206ad71b2c4e46a4ac0611-postgres-1  Starting
+ Container aiops-regression-cf206ad71b2c4e46a4ac0611-postgres-1  Started
+ Container aiops-regression-cf206ad71b2c4e46a4ac0611-jaeger-1  Started
+ Container aiops-regression-cf206ad71b2c4e46a4ac0611-postgres-1  Waiting
+ Container aiops-regression-cf206ad71b2c4e46a4ac0611-jaeger-1  Waiting
+ Container aiops-regression-cf206ad71b2c4e46a4ac0611-jaeger-1  Healthy
+ Container aiops-regression-cf206ad71b2c4e46a4ac0611-postgres-1  Healthy
+
+# exit code: 0

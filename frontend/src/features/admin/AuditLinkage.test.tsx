@@ -78,7 +78,7 @@ it("states which recorded values changed and keeps every value in the table", as
   const rows = details.getAllByRole("row");
   expect(rows).toHaveLength(1 + 4);
   for (const row of rows.slice(1)) expect(within(row).getAllByRole("cell")).toHaveLength(2);
-  expect(details.getByRole("link", { name: "Open configuration history" })).toHaveAttribute("href", "/admin/configuration?version=3");
+  expect(details.getByRole("link", { name: "Open configuration history" })).toHaveAttribute("href", "/admin/configuration?version=3&revisionId=revision");
   expect(details.queryByRole("link", { name: "Open request trace" })).not.toBeInTheDocument();
 });
 

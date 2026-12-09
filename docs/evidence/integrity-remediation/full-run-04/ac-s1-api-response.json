@@ -1,0 +1,15 @@
+{
+  "reply": "To connect to the office Wi-Fi, follow these steps:\n\n1. Ensure your device is connected to the internet.\n2. Open the Company Portal app on your device.\n3. Tap on \"Wi-Fi\" or \"Network\" to access the Wi-Fi settings.\n4. Select \"Connect to a network\" or \"Add a network.\"\n5. Enter the network name (SSID) \"Halcyon\" or \"Office Wi-Fi.\"\n6. If prompted, enter the password you have set for the office network.\n7. Confirm the connection by tapping \"Connect.\"\n\nIf you encounter any issues, try restarting your device or the app. If the problem persists, contact the IT service desk on extension 4357.",
+  "prompt": {
+    "key": "employee-it-support",
+    "version": 1
+  },
+  "model": "qwen2.5:1.5b",
+  "finish_reason": "stop",
+  "usage": {
+    "input_tokens": 471,
+    "output_tokens": 147
+  },
+  "latency_ms": 9792,
+  "trace_id": "a2333a7fad6fc67134fafb4d349a2f6e"
+}

@@ -116,6 +116,7 @@ class SpanView(BaseModel):
 
 class ExecutionConfiguration(BaseModel):
     version: int | None
+    version_id: str | None
     model: str | None
     temperature: float | None
     max_output_tokens: int | None

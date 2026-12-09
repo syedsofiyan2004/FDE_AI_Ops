@@ -1,3 +1,4 @@
+import math
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -98,6 +99,8 @@ class ExecutionEngine:
                 semconv.GEN_AI_REQUEST_TEMPERATURE: settings.temperature,
                 semconv.GEN_AI_REQUEST_MAX_TOKENS: settings.max_output_tokens,
             }
+            if settings.version_id is not None:
+                execution_attributes[semconv.AIOPS_CONFIG_VERSION_ID] = str(settings.version_id)
             span.set_attributes(execution_attributes)
             completion = await self._invoke_model(prompt, request, settings, execution_attributes)
             latency_ms = round((time.perf_counter() - started) * 1000)
@@ -107,7 +110,7 @@ class ExecutionEngine:
                 prompt_version=prompt.version,
                 configuration=settings,
                 model=completion.response_model,
-                finish_reason=completion.finish_reason,
+                finish_reason=semconv.safe_finish_reason(completion.finish_reason),
                 input_tokens=completion.input_tokens,
                 output_tokens=completion.output_tokens,
                 latency_ms=latency_ms,
@@ -147,14 +150,24 @@ class ExecutionEngine:
             _span_errors(span),
         ):
             completion = await self._backend.chat(settings=settings, messages=messages)
-            span.set_attribute(semconv.GEN_AI_RESPONSE_MODEL, completion.response_model)
-            if completion.finish_reason is not None:
-                span.set_attribute(
-                    semconv.GEN_AI_RESPONSE_FINISH_REASONS, [completion.finish_reason]
-                )
+            if completion.response_model == settings.model:
+                span.set_attribute(semconv.GEN_AI_RESPONSE_MODEL, settings.model)
+            reason = semconv.safe_finish_reason(completion.finish_reason)
+            if reason is not None:
+                span.set_attribute(semconv.GEN_AI_RESPONSE_FINISH_REASONS, [reason])
             if completion.input_tokens is not None:
                 span.set_attribute(semconv.GEN_AI_USAGE_INPUT_TOKENS, completion.input_tokens)
             if completion.output_tokens is not None:
                 span.set_attribute(semconv.GEN_AI_USAGE_OUTPUT_TOKENS, completion.output_tokens)
-            span.set_attributes(completion.provider_attributes)
+            span.set_attributes(
+                {
+                    key: value
+                    for key, value in completion.provider_attributes.items()
+                    if key in semconv.OLLAMA_TIMING_ATTRIBUTES
+                    and type(value) in (int, float)
+                    and isinstance(value, int | float)
+                    and 0 <= value <= 1e15
+                    and math.isfinite(value)
+                }
+            )
             return completion

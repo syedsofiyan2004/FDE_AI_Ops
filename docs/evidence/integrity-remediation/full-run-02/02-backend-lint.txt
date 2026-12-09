@@ -1,0 +1,18 @@
+$ uv run --frozen --no-sync ruff check .
+# cwd: backend
+# started (UTC): 2026-12-09T10:44:59+00:00
+
+E501 Line too long (102 > 100)
+   --> scripts\verify_phase2.py:175:101
+    |
+173 |             )
+174 |         if result.returncode != expected_exit or required_output not in output:
+175 |             raise GateError(f"{label} did not produce the expected result (exit {result.returncode})")
+    |                                                                                                     ^^
+176 |
+177 |     def checks(self, *, stop_after_storage: bool = False) -> None:
+    |
+
+Found 1 error.
+
+# exit code: 1
