@@ -103,7 +103,7 @@ async function main(): Promise<void> {
 
     const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { name }).first().waitFor({ timeout: 30_000 });
 
-    await shot("01-assistant-welcome", "ANON", "/", async (page) => { await heading(page, /IT Help|help you/i); });
+    await shot("01-assistant-welcome", "ANON", "/", async (page) => { await heading(page, /How can we help/i); });
     await shot("02-assistant-reply", "ANON", "/", async (page) => {
       await page.getByLabel("Your question").fill("How do I reset my password?");
       await page.getByRole("button", { name: "Send" }).click();

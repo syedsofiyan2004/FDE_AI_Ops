@@ -1,0 +1,24 @@
+$ uv run --frozen pytest tests/e2e -v --evidence-dir ../backend/.pytest_cache/aiops-regression-9089e5a586b345148e937ce8
+# cwd: backend
+# started (UTC): 2026-12-09T18:11:57+00:00
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- D:\Admin_Centre\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Admin_Centre\backend
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collecting ... collected 7 items
+
+tests/e2e/test_stack.py::test_assistant_request_produces_a_complete_genuine_trace PASSED [ 14%]
+tests/e2e/test_stack.py::test_readiness_through_nginx_reports_every_check_ok PASSED [ 28%]
+tests/e2e/test_stack.py::test_untrusted_trace_parent_never_controls_the_application_reference PASSED [ 42%]
+tests/e2e/test_stack.py::test_legal_multibyte_history_and_size_rejections PASSED [ 57%]
+tests/e2e/test_stack.py::test_markers_never_reach_responses_logs_or_stored_traces PASSED [ 71%]
+tests/e2e/test_stack.py::test_published_ports_bind_to_loopback_and_containers_run_as_non_root PASSED [ 85%]
+tests/e2e/test_stack.py::test_nginx_serves_the_ui_with_security_headers PASSED [100%]
+
+============================= 7 passed in 56.18s ==============================
+
+# exit code: 0

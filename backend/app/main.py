@@ -102,7 +102,7 @@ def create_app(
             tracer_provider.shutdown()
 
     app = FastAPI(
-        title="AI Operations Hub API",
+        title="ResolveIT API",
         version=settings.service_version,
         lifespan=lifespan,
         docs_url=None,

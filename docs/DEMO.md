@@ -7,7 +7,7 @@ the recorded change. Do not induce a timeout on the customer’s working install
 1. In **Configuration**, note the active working version. Edit the configuration, keeping the
    installed local model. Set **Request timeout** to `1` second and **Maximum output tokens** to
    `1024`, and save with the note `Synthetic recovery drill: set a one-second model timeout.`
-2. In the **Employee assistant**, ask for a detailed step-by-step guide for troubleshooting VPN
+2. In **ResolveIT Assistant**, type (do not use a guided issue card, which makes no model call) a request for a detailed step-by-step guide for troubleshooting VPN
    sign-in on a fictional work laptop. On the reference CPU the model call times out. Copy the
    actual reference ID from the error. A fast workstation might answer in time; in that case
    retry with a longer synthetic task or report that the timeout did not occur. Never stand

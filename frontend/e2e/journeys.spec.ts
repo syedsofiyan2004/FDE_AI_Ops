@@ -116,14 +116,16 @@ test("J1: an employee's reference ID takes an analyst to the exact versions and 
   const originalBundles = analystAccount.bundles;
   const context = await browser.newContext({ baseURL });
   try {
-    // Employee: a starter question only fills the box; the employee sends it deliberately.
+    // Employee: guided help never calls the AI; the employee then sends a typed question deliberately.
     const employee = await page.context().newPage();
     await grantClipboard(employee.context(), baseURL);
     let sent = 0;
     employee.on("request", (request) => { if (request.url().endsWith("/api/v1/assistant/messages")) sent += 1; });
     await employee.goto("/");
-    await employee.getByRole("group", { name: "Suggested questions" }).getByRole("button", { name: /Connect to the VPN/ }).click();
-    await expect(employee.getByLabel("Your question")).toHaveValue("How do I connect to the VPN?");
+    await employee.getByRole("group", { name: "Common issues" }).getByRole("button", { name: /Connect to the VPN/ }).click();
+    await expect(employee.getByText("Have you already installed the VPN client, Halcyon Connect?")).toBeVisible();
+    expect(sent).toBe(0);
+    await employee.getByLabel("Your question").fill("How do I connect to the VPN?");
     expect(sent).toBe(0);
     await employee.getByRole("button", { name: "Send" }).click();
     const reference = employee.getByTestId("reply-trace-id");

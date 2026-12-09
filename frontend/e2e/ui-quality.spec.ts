@@ -157,11 +157,16 @@ test("the keyboard reaches a skip link first, focus is always visible, and reduc
 test("the employee assistant is usable at 390 px with the keyboard alone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "How can we help you today?" })).toBeVisible();
-  const first = page.getByRole("group", { name: "Suggested questions" }).getByRole("button").first();
+  await expect(page.getByRole("heading", { name: "How can we help?" })).toBeVisible();
+  // The synthetic-demo status and the credential warning stay visible on a narrow screen.
+  await expect(page.getByText("Synthetic demo", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Never type passwords or one-time codes/)).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(1);
+  const first = page.getByRole("group", { name: "Common issues" }).getByRole("button").first();
   await first.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByLabel("Your question")).toBeFocused();
-  await expect(page.getByLabel("Your question")).toHaveValue(/\?$/);
+  await expect(page.getByRole("group", { name: "Reply options" }).getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("guided-message").last()).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(1);
 });

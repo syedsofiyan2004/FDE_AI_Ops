@@ -12,6 +12,10 @@ AI Operations Hub is a **modular monolith** (ADR-001): one FastAPI service, one 
 
 Both user experiences, the employee assistant and the admin portal, call the same **ExecutionEngine** inside the API (FR-ENG-01). The admin portal never talks to the model or to Jaeger directly from the browser; it goes through the API so that authentication and permission checks apply, and every change is audited (ADR-018, ADR-024).
 
+**Product naming (ADR-028).** The employee page is shown as *ResolveIT Assistant* and the admin portal as *ResolveIT Admin Centre*. Internal identities (`employee_assistant`, prompt keys, database names, API paths, Compose projects) are unchanged.
+
+**Employee experience (ADR-028).** The browser holds two kinds of assistant turn. *Guided* turns come from a reviewed content graph in `frontend/src/features/assistant/guided-support.ts`, make no request and create no trace. *AI* turns are the only ones sent to `POST /api/v1/assistant/messages` and through the shared ExecutionEngine; nothing about that path changed. Before sending, `safety.ts` withholds an apparent credential and routes action requests to a guided reply (best effort, not a security boundary). Replies are plain text; `.example` addresses are labelled fictional and never linked. The copyable support summary is assembled in the browser from fixed choices, policy sources and AI reference IDs only. No API, schema, telemetry attribute or dependency was added.
+
 ## 2. System context
 
 ```mermaid
@@ -537,7 +541,7 @@ ignored, never trusted. None of this adds an API.
 
 | Address | Query parameters | Meaning |
 |---|---|---|
-| `/` | none | Employee assistant. |
+| `/` | none | ResolveIT Assistant (employee page). |
 | `/admin/prompts/<key>` | `version` | Selected saved version (also updated as the selection changes). |
 | `/admin/playground` | `prompt`, `version` | Preselects a prompt and saved version. A prompt or version that does not exist is reported, never replaced. |
 | `/admin/configuration` | `version`, `revisionId` | Selected configuration revision; when present, ID and number must both match. |

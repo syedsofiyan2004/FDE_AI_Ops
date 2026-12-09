@@ -1,0 +1,15 @@
+{
+  "reply": "To connect to the office Wi-Fi, follow these steps:\n\n1. Ensure you have your registered mobile phone with you.\n2. Open the Company Portal app on your device.\n3. Tap on the \"Wi-Fi\" or \"Connect\" option.\n4. Enter the Wi-Fi password provided by your IT department.\n5. Confirm the connection by tapping \"Connect.\"\n\nIf you encounter any issues, please check the network settings on your device and try restarting the app.",
+  "prompt": {
+    "key": "employee-it-support",
+    "version": 1
+  },
+  "model": "qwen2.5:1.5b",
+  "finish_reason": "stop",
+  "usage": {
+    "input_tokens": 471,
+    "output_tokens": 94
+  },
+  "latency_ms": 5443,
+  "trace_id": "20805616f9bdd9ae67e2a537fc7d27c3"
+}

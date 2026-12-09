@@ -1,0 +1,7 @@
+$ uv run --frozen python -m scripts.reset_regression_schema
+# cwd: backend
+# started (UTC): 2026-12-09T18:11:09+00:00
+
+
+
+# exit code: 0

@@ -177,7 +177,7 @@ test("AC-TRC: an analyst follows a reference ID to the cause of a failure and fi
     await desk.getByRole("button", { name: "Search" }).click();
     await expect(table.getByRole("link", { name: run.trace_id })).toBeVisible();
     await expect(table.getByRole("link", { name: successId })).toHaveCount(0);
-    await expect(table.getByText("Employee assistant", { exact: true })).toHaveCount(0);
+    await expect(table.getByText("ResolveIT Assistant", { exact: true })).toHaveCount(0);
     await desk.screenshot({ path: `${OUT}/ac-trc-search-playground.png`, fullPage: true });
 
     const range = new URLSearchParams({
