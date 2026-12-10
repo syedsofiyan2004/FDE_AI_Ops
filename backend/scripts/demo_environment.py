@@ -1,20 +1,23 @@
 """Start one disposable, synthetic AI Operations Hub demonstration stack on loopback.
 
 It reuses the verifier's run ownership: a uniquely named Compose project, its own PostgreSQL and
-Jaeger volumes, ephemeral loopback ports, distinct credentials and no load of the workstation
-`.env`. The retained installation is never selected. The stack is left running so a person can
-rehearse and present; this script deletes nothing. Credentials for two synthetic accounts are
+Jaeger volumes, ephemeral loopback ports and distinct credentials. The default launch does not
+load the workstation `.env`. The opt-in Bedrock trial loads the API key through Settings for the
+API container only. The retained installation is never selected. The stack is left running for
+rehearsal and presentation; this script deletes nothing. Credentials for two synthetic accounts are
 written to a git-ignored file under `backend/.pytest_cache/` and are never printed.
 """
 
+import argparse
 import asyncio
 import json
 import os
 import subprocess
 from pathlib import Path
 
+from app.core.config import get_settings
 from scripts.test_target import TargetError
-from scripts.verify_phase2 import BACKEND, GateError, Run
+from scripts.verify_phase2 import BACKEND, ROOT, GateError, Run
 
 ENV_KEYS = (
     "REGRESSION_RUN_ID",
@@ -33,10 +36,25 @@ ENV_KEYS = (
 
 
 class DemoRun(Run):
+    def __init__(self, *, bedrock_trial: bool = False) -> None:
+        super().__init__()
+        self.bedrock_trial = bedrock_trial
+
+    @property
+    def compose(self) -> list[str]:
+        args = super().compose
+        if self.bedrock_trial:
+            args.extend(("-f", str(ROOT / "compose.bedrock-trial.yml")))
+        return args
+
     def provision(self, role: str, action: str, display: str) -> None:
         self._create_test_account(role, action, display)
 
     def start(self) -> Path:
+        settings = get_settings() if self.bedrock_trial else None
+        key = settings.bedrock_model_api_key if settings else None
+        if self.bedrock_trial and not key:
+            raise GateError("The Bedrock trial requires a server-side API key.")
         up = ["up", "-d", "--wait", "--wait-timeout", "180"]
         self.target.verify_fresh()
         self.run("d1-compose-up-storage", [*self.compose, *up, "postgres", "jaeger"])
@@ -51,7 +69,17 @@ class DemoRun(Run):
             cwd=BACKEND,
         )
         self.run("d3-build-images", [*self.compose, "build", "api", "web"])
-        self.run("d4-compose-up-application", [*self.compose, *up, "--no-build"])
+        if key:
+            credential = key.get_secret_value()
+            self.redact.append(credential)
+            self.env["AWS_BEARER_TOKEN_BEDROCK"] = credential
+        if settings and settings.bedrock_approved_profiles:
+            self.env["BEDROCK_APPROVED_PROFILES"] = json.dumps(settings.bedrock_approved_profiles)
+        try:
+            self.run("d4-compose-up-application", [*self.compose, *up, "--no-build"])
+        finally:
+            self.env.pop("AWS_BEARER_TOKEN_BEDROCK", None)
+            self.env.pop("BEDROCK_APPROVED_PROFILES", None)
         self.target.verify_stack(jaeger=True)
         self.provision("ADMIN", "bootstrap-admin", "Synthetic administrator")
         self.provision("ANALYST", "create-user", "Synthetic analyst")
@@ -64,7 +92,10 @@ class DemoRun(Run):
 
 
 def main() -> None:
-    run = DemoRun()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bedrock-trial", action="store_true", help="Enable the synthetic trial.")
+    args = parser.parse_args()
+    run = DemoRun(bedrock_trial=args.bedrock_trial)
     try:
         destination = run.start()
     except (GateError, TargetError, subprocess.TimeoutExpired) as exc:

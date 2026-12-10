@@ -85,6 +85,60 @@ it("shows a revision conflict without forgetting the change note or reporting a 
   expect(screen.getByRole("heading", { name: "Current settings · v1" })).toBeVisible();
 });
 
+it("selects the regional Bedrock trial model with provider-specific settings and restores Ollama", async () => {
+  const localBedrockModel = "mistral.ministral-3-8b-instruct";
+  const model = "in.anthropic.claude-sonnet-5";
+  vi.spyOn(adminApi, "runtimeHistory").mockResolvedValue([initial]);
+  vi.spyOn(adminApi, "localModels").mockResolvedValue({
+    models: [initial.settings.model],
+    bedrock: {
+      model: localBedrockModel, region: "ap-south-1", max_output_tokens: 256, max_timeout_seconds: 60,
+      models: [
+        { id: localBedrockModel, label: "Ministral 3 8B", routing: "Mumbai only", temperature_supported: true },
+        { id: model, label: "Claude Sonnet 5", routing: "India", temperature_supported: false },
+        { id: "global.anthropic.claude-sonnet-4-6", label: "Claude Sonnet 4.6", routing: "Global", temperature_supported: true },
+        { id: "apac.amazon.nova-lite-v1:0", label: "Amazon Nova Lite", routing: "Asia-Pacific", temperature_supported: true },
+      ],
+    },
+  });
+  const settings = {
+    provider: "bedrock" as const, model, keep_alive: null,
+    temperature: null, max_output_tokens: 96, timeout_seconds: 60,
+  };
+  const save = vi.spyOn(adminApi, "saveRuntime").mockResolvedValue({
+    ...initial, id: "bedrock", version: 2, settings,
+  });
+  const restore = vi.spyOn(adminApi, "restoreRuntime").mockResolvedValue({
+    ...initial, id: "restored", version: 3, restored_from_version: 1,
+  });
+  const user = userEvent.setup();
+  render(<ConfigurationPage canWrite />);
+  await user.click(await screen.findByRole("button", { name: "Edit settings" }));
+  const dialog = within(screen.getByRole("dialog"));
+  const provider = await dialog.findByLabelText("Provider");
+  expect(provider).toHaveValue("ollama");
+  await user.selectOptions(provider, "bedrock");
+  expect(dialog.getByLabelText("Bedrock model")).toHaveValue(localBedrockModel);
+  await user.selectOptions(dialog.getByLabelText("Bedrock model"), model);
+  expect(dialog.getByLabelText("Bedrock model")).toHaveValue(model);
+  expect(dialog.getByText("Inference routing · India")).toBeVisible();
+  expect(dialog.queryByLabelText("Temperature")).not.toBeInTheDocument();
+  expect(dialog.queryByLabelText("Keep-alive")).not.toBeInTheDocument();
+  expect(dialog.getByText(/ap-south-1.*Synthetic data only/)).toBeVisible();
+  await user.type(dialog.getByLabelText("Change note"), "Enable the synthetic Bedrock trial");
+  await user.click(dialog.getByRole("button", { name: "Save configuration" }));
+  expect(save).toHaveBeenCalledWith(settings, "Enable the synthetic Bedrock trial", 1);
+  expect(await screen.findByRole("heading", { name: "Current settings · v2" })).toBeVisible();
+  expect(screen.getByText("Amazon Bedrock")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Version 1" }));
+  await user.click(screen.getByRole("button", { name: "Restore settings" }));
+  const confirmation = within(screen.getByRole("dialog"));
+  await user.type(confirmation.getByLabelText("Change note"), "Restore Ollama");
+  await user.click(confirmation.getByRole("button", { name: "Confirm restore" }));
+  expect(restore).toHaveBeenCalledWith(1, "Restore Ollama", 2);
+  expect(await screen.findByText("Ollama")).toBeVisible();
+});
+
 it("runs a selected draft with one trimmed message and renders a plain-text reply and actual versions", async () => {
   vi.spyOn(adminApi, "prompts").mockResolvedValue([{
     id: "prompt", key: "employee-it-support", name: "Employee IT support", description: "",

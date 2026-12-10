@@ -44,7 +44,7 @@ function ActiveConfiguration() {
       {remote.state === "ready" && (
         <>
           <p className="mt-1 text-muted-foreground">
-            v{remote.data.version} · {formatSetting("model", remote.data.settings)} · temperature {remote.data.settings.temperature} ·
+            v{remote.data.version} · {formatSetting("model", remote.data.settings)} · temperature {formatSetting("temperature", remote.data.settings)} ·
             up to {remote.data.settings.max_output_tokens} output tokens · {formatSetting("timeout_seconds", remote.data.settings)} timeout
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">

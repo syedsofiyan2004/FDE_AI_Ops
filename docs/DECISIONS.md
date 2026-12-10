@@ -587,6 +587,71 @@ are unchanged.
 
 ---
 
+## ADR-030: Proposed regional Amazon Bedrock provider exception
+
+**Status: Implemented as a disabled-by-default trial.** The project owner reopened the
+feature and authorized a synthetic-data trial in `ap-south-1`. The selected target is
+Ministral 3 8B, `mistral.ministral-3-8b-instruct`, with in-region Converse support.
+The normal application, presentation baseline and customer handover stay Ollama-only.
+See the [trial](project12/BEDROCK_TRIAL.md) and [approval gate](project12/BEDROCK_GATE.md)
+for the scope of the owner decision and the outstanding sign-offs.
+
+- **Scope of supersession, only after approval:** allow one narrowly defined exception to
+  ADR-008's local-only premise and NFR-LOC-02: the server may use the approved regional
+  Bedrock endpoints for the approved installation, operations, data and exact inference
+  targets. The applicable governance text must reflect the written decision before enabling
+  any AWS access. The Ollama URL, name, live catalog, reply identity and customer digest
+  checks from ADR-008/027 are unchanged. Ollama remains the default and works offline.
+  No new cloud infrastructure, automatic fallback, general internet access,
+  prompt-content telemetry or customer release is authorized by this decision.
+  Cross-region inference is off by default and requires separate routing approval.
+- **One engine and one active snapshot:** reuse `ai_engine.ChatBackend`, with provider selection
+  inside the existing `ExecutionEngine` and provider-specific eligibility shared by catalog,
+  save, restore and execution. Both `/reference` and Playground keep their existing engine,
+  prompt resolution, revision binding, permission and admission behavior. Add explicit
+  provider/model identities to new immutable runtime settings and audit only safe fields.
+  Old JSONB values without a provider decode as Ollama without a rewrite. Evaluate whether
+  JSONB is sufficient; do not alter existing migrations or apply a new one without approval.
+- **Converse and credentials:** use the existing pinned HTTPX async client with the official
+  [`Converse` REST API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html)
+  and [Bedrock bearer authentication](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys-use.html).
+  The trial launcher injects the key into the API container only using
+  `AWS_BEARER_TOKEN_BEDROCK`. The local settings loader accepts the operator's existing
+  `BEDROCK_MODEL_API_KEY` name as well. Derive the endpoint
+  from the approved region; do not accept endpoint, region overrides or credentials from the
+  browser. Validate typed request/response data. Send system instructions, conversation and
+  supported `inferenceConfig` fields only; no Ollama keep-alive or arbitrary SDK parameters.
+  Bound the async request by the active timeout and the trial limit. One request per execution,
+  no redirects or retries.
+- **Eligibility and availability:** the operator policy defaults to denying Bedrock. Require
+  exact approved region and model ID or inference profile ID/ARN, deployment/channel and IAM
+  permission (including `bedrock:InvokeModel` on applicable resources). The regional endpoint
+  alone does not establish residency. The initial scope is single-region. The owner later
+  approved the India Claude Sonnet 5, Global Claude Sonnet 4.6 and Asia-Pacific Amazon Nova Lite
+  profiles for the separate synthetic application. These exact profiles require explicit
+  per-installation opt-in through `BEDROCK_APPROVED_PROFILES` and the separate sign-offs
+  in the approval gate. All other profile IDs are rejected. Only consult authorized,
+  bounded discovery; distinguish discovered, approved and demonstrably
+  accessible. A listed model, configured credential or metadata response does not prove
+  invocation rights. Do not generate content or incur inference charges to check readiness
+  or populate the selector. A revoked option remains readable in history but cannot be
+  selected, restored to active use or invoked.
+- **Trace and error contracts:** keep the existing manual GenAI span and exporter/Explorer
+  allowlists. Record the approved provider and requested ID, a reported model ID only if
+  actually supplied by a validated response, real latency, token usage, recognized stop
+  reasons and exact prompt/configuration numbers and UUIDs. Converse's standard response
+  does not name the model, so do not copy the requested ID into the reported field. Keep
+  Ollama-only fields off Bedrock spans. Map SDK authentication, permission, unsupported
+  target, throttling, timeout, malformed response and service failures to safe application
+  codes. An upstream auth failure is not an expired portal session. Never export authorization
+  headers, conversation or system text, raw SDK error bodies or exception events.
+
+**Alternatives:** a second engine or a browser-to-AWS client would bypass existing controls.
+Allowing every discovered model or sending Ollama requests through a cloud proxy would bypass
+eligibility and residency checks. A regional server-only adapter preserves those boundaries.
+
+---
+
 ## Dependency and licence register
 
 All versions were checked against the public registries on 8 December 2026 **[V]**. Copyleft or unknown licences are flagged. In P1 the full transitive dependency trees of `uv.lock` and `package-lock.json` must be scanned and any flagged licence added below before merge (NFR-SEC-06).
@@ -601,6 +666,9 @@ the Python standard library. The existing external images now have manifest pins
 **UI refinement (9 December 2026, ADR-026).** No dependency was added, removed or upgraded; neither
 `package.json` nor `package-lock.json` changed. React Bits, MotionSites and other reference products
 were used as visual inspiration only; no third-party source code or asset was copied.
+
+**Bedrock trial (ADR-030).** The implementation reuses pinned HTTPX.
+Dependency, lockfile and image pins are unchanged.
 
 ### Backend runtime (Python 3.12)
 

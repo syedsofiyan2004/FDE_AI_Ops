@@ -79,11 +79,11 @@ After submission, before any pilot or customer release:
    conduct new unseen human-reviewed scenarios with no critical failures. Observe a real
    operator pilot and establish a baseline before claiming time savings or broader readiness.
 
-**Future model provider option — AWS Bedrock.** The owner reported adding Bedrock settings to
-the local, Git-ignored `.env`; those settings were not inspected or tested. Bedrock could
-provide access to a broader model catalog in a future, separately approved cloud integration.
-The submitted build lists and runs local Ollama models only. It does not read Bedrock
-settings or list or invoke Bedrock models, and the demo does not depend on them.
+**Separate Bedrock trial.** The submitted build lists and runs local Ollama models only.
+The owner later authorized an opt-in synthetic trial in `ap-south-1`. The
+[trial guide](BEDROCK_TRIAL.md) records the supported target and operator workflow.
+The [approval gate](BEDROCK_GATE.md) records authenticated catalog discovery and the
+remaining validation for the separate trial.
 
 No phase approval, model approval, remote deployment, customer acceptance or production
 readiness is conferred by this handover.

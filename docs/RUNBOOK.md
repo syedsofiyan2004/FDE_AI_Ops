@@ -112,6 +112,24 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
   the administrative request, not the employee execution; audit entries can outlive
   their Jaeger traces.
 
+### Bedrock synthetic trial
+
+The [trial launcher](project12/BEDROCK_TRIAL.md#start-and-use-the-trial) starts a separate
+loopback installation with its own database and trace store. It passes the local API key
+only to the backend workload. Keep the credential out of command lines, repository files,
+Compose configuration output and evidence. Use the [approval and smoke-test gate](project12/BEDROCK_GATE.md)
+before enabling inference.
+
+**Rollback:** restore the last working Ollama settings through
+Runtime Configuration and confirm the next local execution and its audit event. This must
+work even if Bedrock connectivity or credentials have been revoked. End trial egress and
+remove the API workload's trial credential injection through the approved operator procedure;
+on a suspected disclosure, deny egress first. Keep immutable Bedrock revisions, traces and
+audit history. Do not point an older Ollama-only binary at a database containing new-format
+settings: its strict history decoder does not understand them. For a binary rollback, use an
+untouched verified baseline environment or a separately approved and tested restore of its
+pre-change backup.
+
 ## Investigate a reference ID
 
 1. Ask for the 32-character reference ID only, not the employee’s question or reply. The

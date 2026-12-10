@@ -66,6 +66,7 @@ async def run(body: PlaygroundRequest, services: Services, _: Runner) -> Playgro
                 max_output_tokens=config.max_output_tokens,
                 timeout_seconds=config.timeout_seconds,
                 keep_alive=config.keep_alive,
+                provider=config.provider,
             ),
         ),
     )

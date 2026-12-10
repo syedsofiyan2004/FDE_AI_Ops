@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.db.session import create_db_engine
+from app.modules.ai_engine.ollama import OllamaChatBackend
+from app.modules.ai_engine.policy import BEDROCK_MODEL
 from app.modules.iam.http import CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE
 from app.modules.iam.models import User, UserSession
 from app.modules.iam.schemas import CreateLocalUser
@@ -19,7 +21,12 @@ from app.modules.iam.service import ACCOUNT_FAILURE_LIMIT, IdentityService
 from app.modules.prompts.models import Prompt, PromptVersion
 from app.modules.prompts.seed_data import EMPLOYEE_IT_SUPPORT_KEY
 from app.modules.runtime_config.models import RuntimeConfigVersion
-from app.modules.runtime_config.service import initial_runtime_values
+from app.modules.runtime_config.schemas import RuntimeValues
+from app.modules.runtime_config.service import (
+    ConfigurationModelNotPermittedError,
+    RuntimeConfiguration,
+    initial_runtime_values,
+)
 from tests.integration.harness import MESSAGES_URL, running_api
 from tests.support import CONTENT_ATTRIBUTES, PROMPT_KEY, span_named, span_text
 
@@ -559,6 +566,40 @@ async def test_failed_audit_insert_rolls_back_publication(
                 await session.execute(
                     text("ALTER TABLE audit_events DROP CONSTRAINT test_reject_publish_audit")
                 )
+
+
+async def test_bedrock_revision_can_restore_a_historical_ollama_configuration(
+    admin_settings: Settings,
+    identities: IdentityService,
+    seeded: async_sessionmaker[AsyncSession],
+) -> None:
+    actor = await identities.create_local_user(_account("bedrock-trial"), bootstrap_admin=True)
+    async with httpx.AsyncClient(
+        base_url=admin_settings.ollama_base_url_str, trust_env=False
+    ) as http:
+        ollama = OllamaChatBackend(http, admin_settings)
+        closed = RuntimeConfiguration(seeded, ollama)
+        trial = RuntimeConfiguration(seeded, ollama, bedrock_enabled=True)
+        original = await trial.current()
+        values = RuntimeValues(
+            provider="bedrock",
+            model=BEDROCK_MODEL,
+            timeout_seconds=30,
+            max_output_tokens=256,
+            temperature=0.2,
+        )
+        with pytest.raises(ConfigurationModelNotPermittedError):
+            await closed.save(values, "Synthetic trial", original.version, actor)
+        active = await trial.save(values, "Synthetic trial", original.version, actor)
+        assert (await trial.resolve_model_settings()).provider == "bedrock"
+        restored = await closed.restore(original.version, "Restore Ollama", active.version, actor)
+        assert restored.settings == original.settings
+        assert (await closed.resolve_model_settings()).provider == "ollama"
+        assert [row.settings.provider for row in await closed.history()] == [
+            "ollama",
+            "bedrock",
+            "ollama",
+        ]
 
 
 async def test_runtime_changes_are_live_validated_restorable_and_audited(

@@ -9,6 +9,7 @@ from opentelemetry.util.types import AttributeValue
 
 ChatRole = Literal["system", "user", "assistant"]
 Channel = Literal["employee_assistant", "admin_playground"]
+Provider = Literal["ollama", "bedrock"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,7 +21,7 @@ class ChatMessage:
 @dataclass(frozen=True, slots=True)
 class ChatCompletion:
     text: str
-    response_model: str
+    response_model: str | None
     finish_reason: str | None
     input_tokens: int | None
     output_tokens: int | None
@@ -50,12 +51,13 @@ class ChatBackend(Protocol):
 @dataclass(frozen=True, slots=True)
 class ModelSettings:
     model: str
-    temperature: float
+    temperature: float | None
     max_output_tokens: int
     timeout_seconds: float
-    keep_alive: str
+    keep_alive: str | None
     version: int
     version_id: UUID | None = None
+    provider: Provider = "ollama"
 
 
 @dataclass(frozen=True, slots=True)

@@ -32,6 +32,8 @@ local, synthetic POC, not a customer pilot, deployment approval or production re
 - **Risks and limitations:** [readiness assessment](READINESS_AND_LIMITATIONS.md),
   [independent review](../reviews/2026-12-09-independent-release-review.md) and
   [finding dispositions and check limits](CLOSEOUT_CHECKS.md).
+- **Bedrock enhancement:** [opt-in synthetic trial](BEDROCK_TRIAL.md) and its
+  [approval and validation gate](BEDROCK_GATE.md). The demonstrated submission remains Ollama-only.
 
 ## Success criteria and evidence
 

@@ -221,6 +221,33 @@ The slice is accepted only when every criterion below passes against the running
 
 Every requirement with priority **M** and every acceptance criterion above is mandatory for the submission. Only items with priority S or C that no acceptance criterion depends on can be cut (see [IMPLEMENTATION_PLAN.md section 5](IMPLEMENTATION_PLAN.md#5-cut-line)).
 
+### 3.4 Bedrock synthetic trial
+
+[ADR-030](DECISIONS.md#adr-030-proposed-regional-amazon-bedrock-provider-exception) and
+the [Bedrock gate](project12/BEDROCK_GATE.md) define an opt-in synthetic extension. The
+normal installation and the submitted presentation stay Ollama-only.
+FR-ENG-06, FR-CFG-02/03 and NFR-LOC-01/02/03 remain in force without a cloud exception.
+
+- **AC-BRK-01 — selection and history:** permitted administrators can select Ollama or an
+  approved Bedrock model/region in Runtime Configuration, with appropriate settings and honest
+  availability. Unknown fields, invalid or revoked targets, unauthorized writes and stale
+  revisions are rejected. Saving and restoring create new audited revisions; older rows still
+  resolve to their original Ollama model and earlier traces remain readable.
+- **AC-BRK-02 — shared execution:** approved bounded live requests from Playground and
+  `/reference` use the selected Bedrock model through the same engine. A draft affects only the
+  Playground until publication. Restoring a known-good Ollama revision restores local inference
+  without fallback or a restart.
+- **AC-BRK-03 — investigation and failure:** genuine traces expose provider, requested model,
+  measured latency, token usage, recognized finish reason and exact revision identities.
+  Reported model identity appears only when the response actually provides it. Offline tests
+  verify authentication, denial, unsupported model, throttling, timeout, malformed response
+  and service failure handling, and prove that credentials, content and SDK error bodies do
+  not enter logs, traces, API errors or history. No Ollama-only timing appears on Bedrock spans.
+- **AC-BRK-04 — validation isolation:** pass the unmodified guarded Ollama regression and run
+  the opt-in AWS smoke only on approved disposable storage. Keep live AWS out of default
+  tests. Record actual responses against policy separately from connection success, with
+  screenshots and references from the real workflow.
+
 ## 4. Out of scope for this release
 
 | Item | Reason | Source |

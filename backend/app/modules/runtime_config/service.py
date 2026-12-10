@@ -7,10 +7,25 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.core.errors import AppError, ModelNotPermittedError
 from app.modules.ai_engine.ollama import ModelNotInstalledError
+from app.modules.ai_engine.policy import (
+    BEDROCK_DEFAULT_TARGET,
+    BEDROCK_MAX_OUTPUT_TOKENS,
+    BEDROCK_MAX_TIMEOUT_SECONDS,
+    BEDROCK_MODEL,
+    BEDROCK_REGION,
+    BedrockTarget,
+    bedrock_uses_temperature,
+    ensure_bedrock_model,
+)
 from app.modules.ai_engine.types import ModelSettings
 from app.modules.audit.service import record_event
 from app.modules.runtime_config.models import RuntimeConfigVersion
-from app.modules.runtime_config.schemas import RuntimeValues, RuntimeVersion
+from app.modules.runtime_config.schemas import (
+    BedrockModelOption,
+    BedrockOption,
+    RuntimeValues,
+    RuntimeVersion,
+)
 
 CONFIG_LOCK = 420003
 
@@ -112,9 +127,35 @@ class RuntimeConfiguration:
         self,
         sessions: async_sessionmaker[AsyncSession],
         registry: LocalModelRegistry,
+        *,
+        bedrock_enabled: bool = False,
+        bedrock_targets: tuple[BedrockTarget, ...] = (BEDROCK_DEFAULT_TARGET,),
     ) -> None:
         self.sessions = sessions
         self.registry = registry
+        self.bedrock_targets = bedrock_targets if bedrock_enabled else ()
+
+    def ensure_bedrock_model(self, model: str) -> None:
+        ensure_bedrock_model(model, self.bedrock_targets)
+
+    def bedrock_option(self) -> BedrockOption | None:
+        if not self.bedrock_targets:
+            return None
+        return BedrockOption(
+            model=BEDROCK_MODEL,
+            models=[
+                BedrockModelOption(
+                    id=target.id,
+                    label=target.label,
+                    routing=target.routing,
+                    temperature_supported=bedrock_uses_temperature(target.id),
+                )
+                for target in self.bedrock_targets
+            ],
+            region=BEDROCK_REGION,
+            max_output_tokens=BEDROCK_MAX_OUTPUT_TOKENS,
+            max_timeout_seconds=BEDROCK_MAX_TIMEOUT_SECONDS,
+        )
 
     async def resolve_model_settings(self) -> ModelSettings:
         current = await self.current()
@@ -127,6 +168,7 @@ class RuntimeConfiguration:
             keep_alive=values.keep_alive,
             version=current.version,
             version_id=current.id,
+            provider=values.provider,
         )
 
     async def current(self) -> RuntimeVersion:
@@ -177,7 +219,10 @@ class RuntimeConfiguration:
         restored_from: int | None = None,
     ) -> RuntimeVersion:
         try:
-            await self.registry.ensure_local_model(values.model)
+            if values.provider == "bedrock":
+                self.ensure_bedrock_model(values.model)
+            else:
+                await self.registry.ensure_local_model(values.model)
         except ModelNotInstalledError:
             raise ConfigurationModelUnavailableError() from None
         except ModelNotPermittedError:
@@ -190,7 +235,10 @@ class RuntimeConfiguration:
             latest = await session.scalar(select(func.max(RuntimeConfigVersion.version)))
             if latest is None:
                 raise RuntimeNotConfiguredError()
-            before = {"version": current.version, "settings": current.settings}
+            before = {
+                "version": current.version,
+                "settings": RuntimeValues.model_validate(current.settings).model_dump(),
+            }
             current.is_active = False
             await session.flush()  # Release the partial unique index before inserting.
             row = RuntimeConfigVersion(

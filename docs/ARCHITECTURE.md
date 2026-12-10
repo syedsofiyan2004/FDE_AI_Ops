@@ -426,6 +426,55 @@ flowchart LR
   outside this trust boundary. Audit rows are not tamper-evident across privileged backups.
 - Traffic is plain HTTP on the loopback interface; TLS is out of scope for a local-only deployment.
 
+### 8.4 Opt-in Bedrock trial boundary
+
+[ADR-030](DECISIONS.md#adr-030-proposed-regional-amazon-bedrock-provider-exception) defines
+one optional inference boundary, B5, for the separate [synthetic trial](project12/BEDROCK_TRIAL.md).
+Ollama is the default in both the normal installation and a fresh trial.
+
+```mermaid
+flowchart LR
+  Browser["Policy Assistant and Admin Playground"]
+  subgraph Local [Local workstation]
+    Engine["API: shared ExecutionEngine"]
+    Config[("Immutable runtime and prompt revisions")]
+    Ollama["Ollama adapter and local host"]
+    Bedrock["Bedrock Converse adapter"]
+    Operator["Operator: approved runtime credential injection"]
+    Jaeger["Jaeger: sanitized metadata only"]
+  end
+  AWS["Bedrock runtime in ap-south-1"]
+  Browser --> Engine
+  Engine --> Config
+  Engine -->|"default; ADR-008/027 checks"| Ollama
+  Engine -.->|"selected and eligible"| Bedrock
+  Operator -.-> Bedrock
+  Bedrock -.->|"B5: approved HTTPS Converse only for inference"| AWS
+  Engine --> Jaeger
+```
+
+**B5** transfers the approved synthetic prompt, conversation and inference settings to the
+exact approved model or inference profile. The endpoint is in Mumbai; opting into an
+inference profile may route processing outside Mumbai and requires approval for that
+profile's routing scope. An authorized metadata operation may use a separately approved
+regional Bedrock control-plane endpoint without sending prompts.
+The deployment operator controls destinations, credential sources and data scope; a
+`config:write` grant allows selection within that policy, not changing it. The browser,
+configuration and audit stores, and trace query path never receive AWS credentials.
+Because `/reference` accepts anonymous free text on loopback, cloud trials are limited
+to a controlled disposable installation with synthetic operators and inputs; the
+browser's best-effort credential heuristic is not an egress control.
+
+The selector offers the models and inference profiles enabled for the local trial.
+It displays each target's routing scope.
+It marks the provider unavailable in the default installation and does not claim that
+the key can invoke the model. The catalog snapshot is operator evidence.
+Readiness must not issue an inference request; a reachable metadata endpoint cannot
+prove the identity may run the selected model. The same execution span binds both
+provider choices to the exact resolved revisions. Existing Ollama traces keep their
+current fields, and legacy traces without evidence of provider or revision identity
+do not gain invented metadata.
+
 ## 9. Configuration layers
 
 | Layer | Where it lives | Who changes it | Examples | Takes effect |

@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Annotated, Literal, Self
 
-from pydantic import AnyHttpUrl, Field, SecretStr, StringConstraints, model_validator
+from pydantic import AliasChoices, AnyHttpUrl, Field, SecretStr, StringConstraints, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -71,6 +71,13 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.2, ge=0.0, le=2.0)
     llm_max_output_tokens: int = Field(default=512, ge=1, le=4096)
     llm_timeout_seconds: float = Field(default=120.0, gt=0, le=600)
+    bedrock_trial_enabled: bool = False
+    bedrock_approved_profiles: tuple[ModelName, ...] = ()
+    bedrock_model_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("AWS_BEARER_TOKEN_BEDROCK", "bedrock_model_api_key"),
+        repr=False,
+    )
 
     assistant_prompt_key: str = Field(
         default="business-policy-assistant", pattern=r"^[a-z0-9][a-z0-9-]*[a-z0-9]$", max_length=100

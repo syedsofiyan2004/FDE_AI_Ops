@@ -42,28 +42,62 @@ function EditSettings({ current, close, saved, reload }: {
   current: RuntimeVersion; close: () => void; saved: (version: RuntimeVersion) => void; reload: () => void;
 }) {
   const { remote, retry } = useRemote(adminApi.localModels);
+  const [provider, setProvider] = useState(current.settings.provider ?? "ollama");
   const [values, setValues] = useState({
     model: current.settings.model,
-    temperature: String(current.settings.temperature),
+    temperature: String(current.settings.temperature ?? 0.2),
     max_output_tokens: String(current.settings.max_output_tokens),
     timeout_seconds: String(current.settings.timeout_seconds),
-    keep_alive: current.settings.keep_alive,
+    keep_alive: current.settings.keep_alive ?? "10m",
   });
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const models = remote.state === "ready" ? remote.data.models : [];
-  const validModel = models.includes(values.model);
+  const bedrock = remote.state === "ready" ? remote.data.bedrock : undefined;
+  const ollamaModels = remote.state === "ready" ? remote.data.models : [];
+  const bedrockModels = bedrock?.models ?? (bedrock ? [{
+    id: bedrock.model, label: bedrock.model, routing: "", temperature_supported: true,
+  }] : []);
+  const selectedBedrock = bedrockModels.find((model) => model.id === values.model);
+  const models = provider === "ollama" ? ollamaModels.map((id) => ({ id, label: id })) : bedrockModels;
+  const validModel = models.some((model) => model.id === values.model);
+  const bedrockSelected = provider === "bedrock";
+  const usesModelTemperature = bedrockSelected && selectedBedrock?.temperature_supported === false;
+  const limits = bedrockSelected && bedrock ? {
+    temperature: 1,
+    max_output_tokens: bedrock.max_output_tokens,
+    timeout_seconds: bedrock.max_timeout_seconds,
+  } : undefined;
   const proposed: RuntimeSettings = {
     ...values,
-    temperature: Number(values.temperature),
+    ...(bedrockSelected ? { provider: "bedrock" as const } : {}),
+    keep_alive: bedrockSelected ? null : values.keep_alive,
+    temperature: usesModelTemperature ? null : Number(values.temperature),
     max_output_tokens: Number(values.max_output_tokens),
     timeout_seconds: Number(values.timeout_seconds),
   };
   const changes = changedSettings(current.settings, proposed);
 
-  function update(field: keyof RuntimeSettings, value: string) {
+  function update(field: keyof typeof values, value: string) {
     setValues((previous) => ({ ...previous, [field]: value }));
+  }
+
+  function selectProvider(value: string) {
+    if (value === "bedrock" && bedrock) {
+      setProvider("bedrock");
+      setValues((previous) => ({
+        ...previous,
+        model: bedrock.model,
+        temperature: String(Math.min(Number(previous.temperature), 1)),
+        max_output_tokens: String(Math.min(Number(previous.max_output_tokens), bedrock.max_output_tokens)),
+        timeout_seconds: String(Math.min(Number(previous.timeout_seconds), bedrock.max_timeout_seconds)),
+      }));
+    } else if (value === "ollama") {
+      setProvider("ollama");
+      update("model", ollamaModels.includes(current.settings.model)
+        ? current.settings.model : ollamaModels[0] ?? "");
+    }
+    setError(null);
   }
 
   function invalid(field: keyof RuntimeSettings | "change_note") {
@@ -88,36 +122,55 @@ function EditSettings({ current, close, saved, reload }: {
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) close(); }}
       title="Edit runtime settings" description="Saving creates a new revision and applies it to the next execution.">
-      {remote.state === "loading" && <Loading label="Checking eligible local models…" />}
+      {remote.state === "loading" && <Loading label="Checking eligible models…" />}
       {remote.state === "error" && <Problem error={remote.error} retry={retry} />}
       {remote.state === "ready" && (
         <form className="space-y-4" onSubmit={(event) => { void submit(event); }}>
           {error !== null && <Problem error={error} />}
           <div className="space-y-1.5">
-            <Label htmlFor="runtime-model">Local model</Label>
+            <Label htmlFor="runtime-provider">Provider</Label>
+            <select id="runtime-provider" className={selectClass} value={provider}
+              onChange={(event) => selectProvider(event.target.value)}>
+              <option value="ollama">Ollama</option>
+              <option value="bedrock" disabled={!bedrock}>Amazon Bedrock</option>
+            </select>
+            {bedrockSelected && bedrock && <p className="text-xs text-muted-foreground">
+              {bedrock.region} · Synthetic data only. Saving does not test inference access.
+            </p>}
+            {!bedrock && <p className="text-xs text-muted-foreground">Bedrock is unavailable on this installation.</p>}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="runtime-model">{bedrockSelected ? "Bedrock model" : "Local model"}</Label>
             <select id="runtime-model" className={selectClass} value={validModel ? values.model : ""}
               aria-invalid={invalid("model")} required onChange={(event) => update("model", event.target.value)}>
-              {!validModel && <option value="" disabled>{models.length ? "Select an eligible model" : "No eligible local models"}</option>}
-              {models.map((model) => <option key={model} value={model}>{model}</option>)}
+              {!validModel && <option value="" disabled>{models.length ? "Select an eligible model" : "No eligible models"}</option>}
+              {models.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
             </select>
+            {bedrockSelected && selectedBedrock?.routing &&
+              <p className="text-xs text-muted-foreground">Inference routing · {selectedBedrock.routing}</p>}
+            {!bedrockSelected && remote.data.ollama_available === false &&
+              <p className="text-xs text-muted-foreground">The local Ollama catalog could not be reached.</p>}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            {numericFields.map(({ field, label, min, max, step }) => (
+            {numericFields.filter(({ field }) => field !== "temperature" || !usesModelTemperature).map(({ field, label, min, max, step }) => {
+              const maximum = limits?.[field] ?? max;
+              return (
               <div key={field} className="space-y-1.5">
                 <Label htmlFor={`runtime-${field}`}>{label}</Label>
-                <Input id={`runtime-${field}`} type="number" min={min} max={max} step={step} required
+                <Input id={`runtime-${field}`} type="number" min={min} max={maximum} step={step} required
                   aria-invalid={invalid(field)} value={values[field]} aria-describedby={`range-${field}`}
                   onChange={(event) => update(field, event.target.value)} />
-                <p id={`range-${field}`} className="text-xs text-muted-foreground">{min} to {max.toLocaleString()}</p>
+                <p id={`range-${field}`} className="text-xs text-muted-foreground">{min} to {maximum.toLocaleString()}</p>
               </div>
-            ))}
-            <div className="space-y-1.5">
+              );
+            })}
+            {!bedrockSelected && <div className="space-y-1.5">
               <Label htmlFor="runtime-keep-alive">Keep-alive</Label>
               <Input id="runtime-keep-alive" aria-describedby="keep-alive-help" required
                 aria-invalid={invalid("keep_alive")} pattern="-?[0-9]{1,9}[smh]?" value={values.keep_alive}
                 onChange={(event) => update("keep_alive", event.target.value)} />
               <p id="keep-alive-help" className="text-xs text-muted-foreground">For example, 10m, 0 to unload, or -1 to keep loaded.</p>
-            </div>
+            </div>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="runtime-change-note">Change note</Label>
@@ -241,7 +294,7 @@ export function ConfigurationPage({ canWrite, canReadAudit = false }: { canWrite
   return (
     <>
       <PageHeader section="Manage AI" title="Runtime Configuration"
-        description="Manage the operational settings every AI execution uses: model, temperature, output length, timeout and keep-alive. Inspect any earlier revision and restore a working one."
+        description="Choose the provider and model for AI executions. Inspect earlier revisions and restore a working configuration."
         actions={active && canWrite && (selection === null || selected) && <Button onClick={() => edit(true)}><Pencil aria-hidden="true" /> Edit settings</Button>} />
       <Notice tone="info">
         <p>

@@ -96,6 +96,7 @@ ATTRIBUTE_ALLOWLIST = frozenset(
         semconv.OLLAMA_LOAD_DURATION_MS,
         semconv.OLLAMA_PROMPT_EVAL_DURATION_MS,
         semconv.OLLAMA_EVAL_DURATION_MS,
+        semconv.BEDROCK_LATENCY_MS,
         semconv.SERVER_ADDRESS,
         semconv.SERVER_PORT,
         semconv.ERROR_TYPE,
@@ -314,12 +315,12 @@ def _visible_attributes(span: StoredSpan) -> list[SpanAttribute]:
         if key == semconv.GEN_AI_RESPONSE_FINISH_REASONS:
             reason = _first_string(span.attributes, key)
             value = [reason] if reason else None
-        elif key in semconv.OLLAMA_TIMING_ATTRIBUTES:
+        elif key in semconv.OLLAMA_TIMING_ATTRIBUTES or key == semconv.BEDROCK_LATENCY_MS:
             value = _number(span.attributes, key)
         elif key in {semconv.GEN_AI_REQUEST_MODEL, semconv.GEN_AI_RESPONSE_MODEL}:
             value = _text(span.attributes, key, MODEL_NAME)
         elif key == semconv.GEN_AI_PROVIDER_NAME:
-            value = "ollama" if raw == "ollama" else None
+            value = raw if raw in ("ollama", "aws.bedrock") else None
         elif key == semconv.AIOPS_CONFIG_KEEP_ALIVE:
             value = _text(span.attributes, key, KEEP_ALIVE)
         else:
@@ -484,6 +485,7 @@ class _Analysis:
         attributes = self.engine.attributes
         chat = self.chat.attributes if self.chat else {}
         chat_ns = self.chat.duration_ns if self.chat else None
+        provider = chat.get(semconv.GEN_AI_PROVIDER_NAME)
         return ExecutionDetail(
             prompt=self._prompt(),
             configuration=ExecutionConfiguration(
@@ -494,6 +496,13 @@ class _Analysis:
                 max_output_tokens=_integer(attributes, semconv.GEN_AI_REQUEST_MAX_TOKENS),
                 timeout_seconds=_number(attributes, semconv.AIOPS_CONFIG_TIMEOUT_SECONDS),
                 keep_alive=_text(attributes, semconv.AIOPS_CONFIG_KEEP_ALIVE, KEEP_ALIVE),
+                provider=(
+                    "bedrock"
+                    if provider == "aws.bedrock"
+                    else "ollama"
+                    if provider == "ollama"
+                    else None
+                ),
             ),
             response=ExecutionResponse(
                 model=_text(chat, semconv.GEN_AI_RESPONSE_MODEL, MODEL_NAME),

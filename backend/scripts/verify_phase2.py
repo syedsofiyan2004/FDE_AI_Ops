@@ -67,6 +67,8 @@ class Run:
             "MODEL_DEPLOYMENT_MODE",
             "CUSTOMER_MODEL_DIGESTS",
             "HANDOVER_",
+            "BEDROCK_",
+            "AWS_BEARER_TOKEN_BEDROCK",
         )
         self.env = {key: value for key, value in os.environ.items() if not key.startswith(blocked)}
         owner_password, app_password = secrets.token_urlsafe(36), secrets.token_urlsafe(36)

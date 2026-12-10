@@ -75,7 +75,7 @@ export function AiMessage({ turn }: { turn: AiTurn }) {
       <div className="min-w-0 flex-1 space-y-3 rounded-2xl rounded-tl-sm border bg-card px-4 py-3.5 shadow-xs">
         <p className="text-xs font-medium text-muted-foreground">AI-generated answer</p>
         <p className="text-[0.9375rem] leading-relaxed whitespace-pre-wrap">{turn.content}</p>
-        {meta.finish_reason === "length" && (
+        {(meta.finish_reason === "length" || meta.finish_reason === "max_tokens") && (
           <Notice tone="warning" title="This answer may be cut short">
             <p>It reached the configured output limit.</p>
           </Notice>
