@@ -1,0 +1,7 @@
+$ uv run --frozen --no-sync python -m scripts.test_target --storage-only
+# cwd: backend
+# started (UTC): 2026-12-10T02:29:29+00:00
+
+Verified regression target: aiops-regression-254ae5bcc1954835bd26782b / aiops_run_254ae5bcc1954835bd26782b
+
+# exit code: 0

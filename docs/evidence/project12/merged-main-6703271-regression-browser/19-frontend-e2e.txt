@@ -1,0 +1,100 @@
+$ npm run e2e
+# cwd: frontend
+# started (UTC): 2026-12-10T02:22:47+00:00
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aiops-hub-web@0.1.0 e2e
+> playwright test
+
+Verified regression target: aiops-regression-5fb9d0b7e4844dab85be4ee0 / aiops_run_5fb9d0b7e4844dab85be4ee0
+
+Running 16 tests using 1 worker
+
+(node:24296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 e2e\admin.spec.ts:41:1 › AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, and roll back (12.0s)
+  ok  2 e2e\assistant.spec.ts:30:1 › AC-S1: the reference application returns an answer with prompt, model, latency and reference ID (3.9s)
+  ok  3 e2e\assistant.spec.ts:78:1 › AC-S8 (UI): a blank question cannot be sent (695ms)
+  x   4 e2e\journeys.spec.ts:108:1 › J1: an employee's reference ID takes an analyst to the exact versions and back to the same search (5.9s)
+(node:36940) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  5 e2e\journeys.spec.ts:217:1 › J2: a draft is compared, tested and traced without changing what employees get; publishing needs a note (15.5s)
+  x   6 e2e\journeys.spec.ts:335:1 › J3: a model timeout is diagnosed from its reference ID, recovered by restoring settings, and audited (10.9s)
+(node:35240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   7 e2e\journeys.spec.ts:478:1 › J4: each role sees and can do only what its permissions allow, sessions end cleanly, and the last administrator is protected (3.3s)
+(node:28776) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  8 e2e\project12.spec.ts:19:1 › P1: the root opens the AI Operations Hub sign-in, branded with one Preview indicator and no IT help desk (2.3s)
+  ok  9 e2e\project12.spec.ts:37:1 › P2: the reference application answers from the policy with a genuine reference that opens in Observability (5.0s)
+  ok 10 e2e\project12.spec.ts:90:1 › P3: a message that looks like a password is withheld before any request (747ms)
+  ok 11 e2e\runtime.spec.ts:69:1 › AC-CFG and AC-PLY: save and restore live settings, and run a draft without publishing (18.4s)
+  ok 12 e2e\traces.spec.ts:47:1 › AC-TRC: an analyst follows a reference ID to the cause of a failure and filters executions (39.0s)
+  ok 13 e2e\ui-quality.spec.ts:65:1 › every screen fits the page at 1440, 1280, 1024, 768 and 390 px, and loads nothing from another origin (40.0s)
+  ok 14 e2e\ui-quality.spec.ts:102:1 › on a narrow screen the navigation is a drawer that traps focus, closes with Escape and returns focus (1.8s)
+  ok 15 e2e\ui-quality.spec.ts:126:1 › the keyboard reaches a skip link first, focus is always visible, and reduced motion is honoured (1.2s)
+  ok 16 e2e\ui-quality.spec.ts:157:1 › the reference application is usable at 390 px with the keyboard alone (741ms)
+
+
+  1) e2e\journeys.spec.ts:108:1 › J1: an employee's reference ID takes an analyst to the exact versions and back to the same search 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    Expected: ["Overview", "Reference Application"]
+    Received: undefined
+
+      146 |     await signIn(denied, analyst);
+      147 |     await expect(denied.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+    > 148 |     expect(await navigationLinks(denied)).toEqual(["Overview", "Reference Application"]);
+          |                                           ^
+      149 |     await denied.goto(`/admin/traces/${referenceId}`);
+      150 |     await expect(denied.getByRole("heading", { name: "Access not available" })).toBeVisible();
+      151 |     await expect(denied.getByText(referenceId)).toHaveCount(0);
+        at D:\Admin_Centre_Project12_Demo\frontend\e2e\journeys.spec.ts:148:43
+
+    Error Context: test-results\5fb9d0b7e4844dab85be4ee0\0abec091-6a5e-4316-b6a1-20e1fd32a4ba\journeys-J1-an-employee-s--1cdad-and-back-to-the-same-search\error-context.md
+
+  2) e2e\journeys.spec.ts:335:1 › J3: a model timeout is diagnosed from its reference ID, recovered by restoring settings, and audited 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    Expected: ["Overview", "Prompt Management", "Runtime Configuration", "Reference Application", "Change History"]
+    Received: undefined
+
+      416 |     const auditor = await context.newPage();
+      417 |     await signIn(auditor, analyst);
+    > 418 |     expect(await navigationLinks(auditor)).toEqual(["Overview", "Prompt Management", "Runtime Configuration", "Reference Application", "Change History"]);
+          |                                            ^
+      419 |     await auditor.goto("/admin/audit?action=config.restored");
+      420 |     await auditor.getByRole("row").filter({ hasText: `Runtime configuration · v${restored.version}` }).getByRole("button", { name: "View details" }).click();
+      421 |     const details = auditor.getByRole("region", { name: "Event details" });
+        at D:\Admin_Centre_Project12_Demo\frontend\e2e\journeys.spec.ts:418:44
+
+    Error Context: test-results\5fb9d0b7e4844dab85be4ee0\b0bb5451-c1ae-4f44-9390-2183e83825a3\journeys-J3-a-model-timeou-90a8f-toring-settings-and-audited\error-context.md
+
+  3) e2e\journeys.spec.ts:478:1 › J4: each role sees and can do only what its permissions allow, sessions end cleanly, and the last administrator is protected 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    Expected: ["Overview", "Reference Application"]
+    Received: undefined
+
+      496 |       await signIn(view, analyst);
+      497 |       const csrf = await csrfHeaders(view, baseURL);
+    > 498 |       expect(await navigationLinks(view)).toEqual(role.links);
+          |                                           ^
+      499 |       await expect(view.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+      500 |       await view.goto(role.hiddenControls.page);
+      501 |       await view.getByRole("button", { name: "Sign out" }).waitFor();
+        at D:\Admin_Centre_Project12_Demo\frontend\e2e\journeys.spec.ts:498:43
+
+    Error Context: test-results\5fb9d0b7e4844dab85be4ee0\69ddee8d-cdc4-4ad8-b517-7bf9bd3b2497\journeys-J4-each-role-sees-31633--administrator-is-protected\error-context.md
+
+  3 failed
+    e2e\journeys.spec.ts:108:1 › J1: an employee's reference ID takes an analyst to the exact versions and back to the same search 
+    e2e\journeys.spec.ts:335:1 › J3: a model timeout is diagnosed from its reference ID, recovered by restoring settings, and audited 
+    e2e\journeys.spec.ts:478:1 › J4: each role sees and can do only what its permissions allow, sessions end cleanly, and the last administrator is protected 
+  13 passed (2.9m)
+
+# exit code: 1

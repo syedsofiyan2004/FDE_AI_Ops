@@ -1,0 +1,26 @@
+{
+  "window_start": "2026-12-10T02:03:39.219000Z",
+  "window_end": "2026-12-10T02:18:39.220000Z",
+  "items": [
+    {
+      "trace_id": "001345de5a71a01c04a921d3f7280b7d",
+      "started_at": "2026-12-10T02:18:24.025105Z",
+      "duration_ms": 1306.397,
+      "source": "employee_assistant",
+      "outcome": "failed",
+      "error_code": "ai_backend_timeout",
+      "http_status": 504,
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1,
+        "version_id": "9191cb18-e892-4c28-8675-11da1505e57a"
+      },
+      "configuration_version": 5,
+      "model": "qwen2.5:1.5b",
+      "span_count": 10,
+      "complete": true
+    }
+  ],
+  "examined": 3,
+  "limited": false
+}

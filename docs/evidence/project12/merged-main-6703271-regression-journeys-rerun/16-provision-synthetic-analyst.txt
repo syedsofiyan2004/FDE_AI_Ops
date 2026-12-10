@@ -1,0 +1,7 @@
+$ docker --context desktop-linux compose --env-file backend/scripts/regression.env -f docker-compose.yml -p aiops-regression-254ae5bcc1954835bd26782b exec -T api python -m app.admin create-user phase2-analyst-f2735092 --display-name Synthetic analyst --password-stdin
+# cwd: .
+# started (UTC): 2026-12-10T02:30:14+00:00
+
+Local account created.
+
+# exit code: 0

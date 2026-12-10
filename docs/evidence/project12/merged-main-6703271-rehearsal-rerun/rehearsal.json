@@ -1,0 +1,126 @@
+{
+  "source": "6703271d5e1ae4e7c812e46eae426d2a42fdfec8",
+  "run": "4604d863c68d47c4934563fe",
+  "start": "2026-12-09T20:13:47.571Z",
+  "end": "2026-12-09T20:14:44.236Z",
+  "checks": [
+    {
+      "step": "Overview ready, TE 1.0 active",
+      "seconds": 10.39,
+      "pass": true,
+      "details": {
+        "ready": {
+          "status": "ready",
+          "checks": {
+            "database": "ok",
+            "ollama": "ok",
+            "model": "ok",
+            "active_prompt": "ok"
+          }
+        },
+        "config": 5
+      }
+    },
+    {
+      "step": "Baseline answers 60",
+      "seconds": 14.402,
+      "pass": true,
+      "details": "0b55177f31ad965f849d91e702a726cd"
+    },
+    {
+      "step": "Isolated draft and active executions resolve to exact revisions",
+      "seconds": 32.921,
+      "pass": true,
+      "details": {
+        "draft": "74e95df7-d4f0-4c73-bfed-d382ce386563",
+        "playground": "c0f62fd7629e22a470760370be896521",
+        "live": "0e8c400cbf1e4fc34d7bc96f869f5936"
+      }
+    },
+    {
+      "step": "Draft answers 70 while reference application still answers 60",
+      "seconds": 32.921,
+      "pass": true
+    },
+    {
+      "step": "Published revision answers 70 on next request",
+      "seconds": 39.491,
+      "pass": true,
+      "details": "1552d2bcc06bc3d638c518e69180007d"
+    },
+    {
+      "step": "Rehearsal interrupted",
+      "seconds": 49.717,
+      "pass": false,
+      "details": "expect(locator).toHaveAttribute(expected) failed\n\nLocator: getByRole('button', { name: 'Version 4', exact: true })\nExpected: \"true\"\nTimeout: 5000ms\nError: element(s) not found\n"
+    },
+    {
+      "step": "Presentation baseline restored",
+      "seconds": 54.603,
+      "pass": true,
+      "details": {
+        "config": "244354d8-3fde-48e6-a4dc-399e9b9fa68d",
+        "version": 5
+      }
+    }
+  ],
+  "replies": {
+    "before": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 60 euros on meals.",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 803,
+        "output_tokens": 19
+      },
+      "latency_ms": 2470,
+      "trace_id": "0b55177f31ad965f849d91e702a726cd"
+    },
+    "draft": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 70 euros on meals.",
+      "trace_id": "c0f62fd7629e22a470760370be896521",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 4
+      }
+    },
+    "while_draft": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 60 euros on meals.",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 803,
+        "output_tokens": 19
+      },
+      "latency_ms": 2908,
+      "trace_id": "0e8c400cbf1e4fc34d7bc96f869f5936"
+    },
+    "published": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 70 euros on meals.",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 4
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 803,
+        "output_tokens": 19
+      },
+      "latency_ms": 2716,
+      "trace_id": "1552d2bcc06bc3d638c518e69180007d"
+    }
+  }
+}

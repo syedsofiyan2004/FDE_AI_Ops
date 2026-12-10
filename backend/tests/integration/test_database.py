@@ -1,12 +1,13 @@
 import pytest
 from alembic import command
-from sqlalchemy import func, select, text
+from sqlalchemy import select, text
 from sqlalchemy.engine import URL
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.core.config import Settings
+from app.modules.prompts import seed_data
 from app.modules.prompts.models import Prompt, PromptVersion, PromptVersionStatus
 from app.modules.prompts.resolver import PromptResolver
 from app.modules.runtime_config.models import RuntimeConfigVersion
@@ -55,15 +56,21 @@ async def test_migration_downgrades_to_base_and_upgrades_to_head_without_drift(
 
 
 async def test_seed_is_idempotent(seeded: async_sessionmaker[AsyncSession]) -> None:
-    assert await seed_prompts(seeded) is False
-
+    versions = (
+        select(Prompt.key, PromptVersion.version, PromptVersion.status)
+        .join(PromptVersion, PromptVersion.prompt_id == Prompt.id, isouter=True)
+        .order_by(Prompt.key, PromptVersion.version)
+    )
     async with seeded() as session:
-        prompts = await session.scalar(select(func.count()).select_from(Prompt))
-        versions = (
-            await session.execute(select(PromptVersion.version, PromptVersion.status))
-        ).all()
-    assert prompts == 1
-    assert [tuple(row) for row in versions] == [(1, PromptVersionStatus.ACTIVE.value)]
+        before = (await session.execute(versions)).all()
+    assert await seed_prompts(seeded) is False
+    async with seeded() as session:
+        after = (await session.execute(versions)).all()
+    assert after == before
+    assert after == [
+        (key, 1, PromptVersionStatus.ACTIVE.value)
+        for key in (seed_data.BUSINESS_POLICY_ASSISTANT_KEY, seed_data.EMPLOYEE_IT_SUPPORT_KEY)
+    ]
 
 
 async def test_runtime_seed_is_idempotent_and_database_enforces_one_active_row(
