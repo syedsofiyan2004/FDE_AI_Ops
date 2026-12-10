@@ -1,18 +1,23 @@
 # Project 12 presentation handoff
 
-The presentation only is supported on this local disposable stack. Production release remains on
-hold; see [limitations](READINESS_AND_LIMITATIONS.md) and [operational results](OPERATIONS_RECONCILIATION.md).
+The local disposable stack was prepared for the 10 December presentation. The
+[engineering handover](ENGINEERING_HANDOVER.md) records the owner-reported presentation
+outcome and the post-demo checks. Production release remains on hold.
+
+Present the AI Operations Hub workspace and Policy Assistant in the browser. The
+`aiops-regression` prefix is an internal Docker project name shared by the demo and test
+launchers; it does not mean the presenter stack shows a test app. The separate
+[guarded regression run](GUARDED_REGRESSION.md#final-closeout-run-on-current-merged-main) is
+submission evidence only and need not be shown or running during the presentation.
 
 1. Keep Docker Desktop and host Ollama running. The demonstration build is merged `main`
    `6703271d5e1ae4e7c812e46eae426d2a42fdfec8`, running as
    `aiops-regression-4604d863c68d47c4934563fe`.
 2. Open the [workspace](http://127.0.0.1:63518/admin) and the [reference application](http://127.0.0.1:63518/reference)
    in separate windows. Do not use the retained stack on port 8080.
-3. Before sharing your screen, sign in with the synthetic administrator. Both synthetic accounts
-   are in this git-ignored file, accessible to the current Windows account, local Administrators
-   and SYSTEM. The analyst already has the Support analyst bundle.
-
-   `D:\Admin_Centre_Project12_Demo\backend\.pytest_cache\aiops-regression-4604d863c68d47c4934563fe\demo-env.json`
+3. Before sharing your screen, sign in with the synthetic administrator. Use the private,
+   Git-ignored `demo-env.json` whose location the launcher prints; never include it in the
+   submission. The presenter stack's analyst was already granted the Support analyst bundle.
 
 4. Confirm the Overview reports four OK readiness checks and active prompt v1. The rehearsed
    baseline configuration is v7, restored from the working settings; leave the model unchanged.

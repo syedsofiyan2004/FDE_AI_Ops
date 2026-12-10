@@ -6,7 +6,7 @@ Synthetic data only. Run on a verified disposable stack, never on the retained i
 
 1. Docker Desktop and Ollama running on the host, `qwen2.5:1.5b` installed.
 2. Reuse the verified presentation stack if it is already running. Otherwise, from `backend/`
-   in a clean checkout of the latest merged `main` containing Project 12, run `uv sync --frozen`,
+   in a clean checkout of the merged baseline in the [engineering handover](ENGINEERING_HANDOVER.md), run `uv sync --frozen`,
    then `uv run --frozen --no-sync python -m scripts.demo_environment` after obtaining approval
    for synthetic account provisioning. This creates a new local project with run-owned storage
    and loopback ports. Do not rebuild or use the retained installation. The launcher prints the
@@ -17,7 +17,8 @@ Synthetic data only. Run on a verified disposable stack, never on the retained i
 4. Warm the model: ask one question in the reference application (the first answer can take up
    to a minute).
 5. Check the Overview: readiness all OK, the reference prompt's active version is v1, and note the
-   active configuration version.
+   active configuration version and values. The recorded presenter stack has v7 active after
+   restoration; a fresh stack starts at v1.
 6. Two windows at 1440 px: the workspace (administrator) and the reference application.
 
 ## Script
@@ -43,4 +44,6 @@ Synthetic data only. Run on a verified disposable stack, never on the retained i
 | The draft answer does not say 70 | Do not publish it. Say that the lifecycle worked but the model did not follow the change; label any prior result as prior evidence. |
 | Sign-in fails | Re-read `demo-env.json`. Do not reset accounts or touch the retained installation. |
 
-After the demonstration the stack stays running. Removing it or its volumes needs separate approval.
+After the demonstration, verify that prompt v1 and the original working settings are active;
+restoring settings creates a new revision. The stack stays running. Removing it or its volumes
+needs separate approval.

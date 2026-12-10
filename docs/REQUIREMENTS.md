@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Reviewed 8 December 2026; amended per project-owner review. Items tagged [A] remain assumptions. |
-| Date | Tuesday 8 December 2026 |
+| Status | Reviewed 8 December 2026 and amended per project-owner review. Project 12 closeout maps evidence to the frozen POC scope; items tagged [A] remain assumptions. |
+| Date | Originally 8 December 2026; closeout 10 December 2026 |
 | Related | [DISCOVERY.md](DISCOVERY.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) |
 
 ## How to read this document
@@ -16,7 +16,9 @@
 
 Where a capability is confirmed but its details are not, the row says so, for example "[C] capability; [A] details".
 
-**Phase** is the implementation phase in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) that delivers the requirement: P1 is the vertical slice, P2 identity, audit and prompts, P3 runtime configuration, P4 trace investigation, P5 audit UI and hardening.
+**Phase** maps to the [implementation plan](IMPLEMENTATION_PLAN.md): P1 is the vertical slice,
+P2 identity, audit and prompts, P3 runtime configuration, P4 trace investigation, P5 audit UI
+and hardening. P12 denotes the [Project 12 scope correction](project12/README.md).
 
 **Priority** uses MoSCoW: **M** must have for the 11 December submission, **S** should have, **C** could have if time allows.
 
@@ -166,6 +168,14 @@ Added by ADR-029 (Project 12 scope correction, 10 December 2026).
 | NFR-ACC-02 | Every screen fits the page without horizontal scrolling at 1440, 1280, 1024, 768 and 390 px (wide tables scroll inside their own region). Narrow screens use a modal navigation drawer that wraps Tab, closes with Escape and returns focus. A skip link is the first tab stop. `prefers-reduced-motion` removes non-essential transitions. The application loads nothing from another origin and triggers no CSP violation outside the pre-existing dialog scroll-lock message (ADR-026). | [C] UI refinement brief | UX |
 
 ## 3. Acceptance criteria
+
+**Project 12 submission interpretation (10 December 2026):** the three mandatory POC
+capabilities are prompt management, investigation of genuine OpenTelemetry traces, and
+versioned runtime configuration without a restart or redeployment. The
+[submission evidence mapping](project12/README.md#success-criteria-and-evidence) records
+what worked. That does not mark AC-P12, NFR-SEC-02, customer acceptance or production
+readiness as fully passed; see the [operational reconciliation](project12/OPERATIONS_RECONCILIATION.md)
+and [closeout checks](project12/CLOSEOUT_CHECKS.md).
 
 ### 3.1 Vertical slice (Phase 1)
 

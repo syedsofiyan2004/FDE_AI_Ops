@@ -4,7 +4,9 @@
 
 ## Current status
 
-**Phase 0 gate passed with amendments (8 December 2026). Phases 1 to 4 were technically accepted for progression, subject to outstanding governance approvals. Phase 5 passed its technical checks and awaits gate review; see the [Phase 5 delivery report](docs/evidence/phase5/REPORT.md).** Implementation is gated: do not start a phase in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) until the previous phase's exit gate has passed.
+**Project 12 feature scope is frozen at the FDE submission gate (11 December 2026).** The owner reported a successful live presentation on 10 December; see the [submission index](docs/project12/README.md) and [engineering handover](docs/project12/ENGINEERING_HANDOVER.md) for observed evidence and open checks. This is a local synthetic POC; the customer handover and production hold, model/prompt restrictions and outstanding approvals remain in force.
+
+Phase 0 passed with amendments (8 December 2026). Phases 1–4 were technically accepted for progression subject to outstanding governance approvals. The [Phase 5 report](docs/evidence/phase5/REPORT.md) records its technical checks, not a new governance sign-off. The gates in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) still apply to future implementation.
 
 ## Engagement profile
 
@@ -119,9 +121,11 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy
 uv run pytest tests/unit
-uv run pytest tests/integration   # needs: docker compose up -d postgres jaeger, plus host Ollama
-uv run pytest tests/e2e           # needs: docker compose up -d --build (full stack), plus host Ollama
 ```
+
+For live integration and E2E, use the [guarded verifier](README.md#run-it-locally-development)
+with host Ollama and separately approved run-owned storage. Ordinary Compose startup is not a
+test target; never point fixtures or Alembic downgrade tests at retained or demo data.
 
 **Frontend (from `frontend/`):**
 
@@ -143,8 +147,9 @@ npm run e2e                       # needs the full stack running
 
 ## Project conventions
 
-- **Run the full stack:** `docker compose up --build -d`. The assistant is at `http://127.0.0.1:8080`, the API at `http://127.0.0.1:8001` and Jaeger UI at `http://127.0.0.1:16686`. Introduced in Phase 1.
-- **Customer handover:** use `docker compose -f docker-compose.yml -f compose.handover.yml up -d --build --wait` (loopback web only); see the [operating runbook](docs/RUNBOOK.md).
+- **Project 12 POC:** use the [disposable launcher](docs/project12/DEMO_SCRIPT.md#before-you-present-10-minutes). The workspace is `/admin` and Policy Assistant is `/reference`; the launcher prints run-specific loopback ports.
+- **Full development stack:** `docker compose up --build -d`. Default ports: workspace and reference app `127.0.0.1:8080`, API `127.0.0.1:8001`, Jaeger `127.0.0.1:16686`. Do not rebuild the retained stack for Project 12 verification.
+- **Customer-mode profile (release still on hold):** use both Compose files for loopback web only; see the [operating runbook](docs/RUNBOOK.md).
 - **Branching:** `feature/<short-name>` into `main` through a pull request reviewed by the delivery lead. When a remote exists, protect `.cursor/**`, `AGENTS.md` and `.cursorignore` with CODEOWNERS (`@minfy/security`).
 - **Architecture notes:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
 

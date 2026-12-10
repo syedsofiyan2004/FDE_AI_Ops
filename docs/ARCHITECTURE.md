@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Reviewed 8 December 2026. The local-first modular monolith is accepted for the training MVP; see [DECISIONS.md](DECISIONS.md) for the status of each ADR. |
-| Date | Tuesday 8 December 2026 |
+| Status | Local-first modular monolith accepted for the training MVP at the 8 December review. Updated for the Project 12 synthetic POC; no production architecture approval. See [DECISIONS.md](DECISIONS.md) for ADR status. |
+| Date | Originally 8 December 2026; closeout 10 December 2026 |
 | Related | [DISCOVERY.md](DISCOVERY.md), [REQUIREMENTS.md](REQUIREMENTS.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) |
 
 ## 1. Overview
@@ -12,7 +12,18 @@ AI Operations Hub is a **modular monolith** (ADR-001): one FastAPI service, one 
 
 Both user experiences, the reference application and the admin workspace, call the same **ExecutionEngine** inside the API (FR-ENG-01). The admin portal never talks to the model or to Jaeger directly from the browser; it goes through the API so that authentication and permission checks apply, and every change is audited (ADR-018, ADR-024).
 
-**Product and reference application (ADR-029, superseding ADR-028).** The product is the administration workspace, **AI Operations Hub** (Self-Serve Customer Admin Portal); `/` redirects to `/admin` and every account lands on an Overview built only from permitted live state. The reference application at `/reference` (*Policy Assistant*) is a minimal client of `POST /api/v1/assistant/messages`: it sends a question and up to 10 earlier turns, renders the reply as plain text and shows the reference ID with a link to its trace. `safety.ts` withholds an apparent credential before sending (best effort, not a security boundary). The engine runs the prompt named by `ASSISTANT_PROMPT_KEY` (default `business-policy-assistant`, a synthetic travel and expense policy seeded from `docs/reference-application/knowledge-set.json`). Internal identities (`employee_assistant` channel, `employee-it-support` prompt and its revisions, database names, API paths) are unchanged. The only API addition is `GET /api/v1/admin/workspace`.
+**Product and reference application (ADR-029, superseding ADR-028).** The product is the
+administration workspace, **AI Operations Hub** (Self-Serve Customer Admin Portal). `/` redirects
+to `/admin`; each signed-in account lands on an Overview built only from permitted live state.
+Policy Assistant at `/reference` calls `POST /api/v1/assistant/messages` with a question and up
+to 10 earlier turns, renders the reply as plain text and links the reference ID to its trace.
+`safety.ts` withholds an apparent credential before sending (best effort, not a security boundary).
+The engine resolves `ASSISTANT_PROMPT_KEY` (default `business-policy-assistant`). The prompt is
+seeded from `backend/app/modules/prompts/seed_data.py`; a drift test checks its rules against the
+synthetic travel and expense [knowledge set](reference-application/knowledge-set.json).
+Internal identities (`employee_assistant`, `employee-it-support`, DB names and API paths) remain
+unchanged. ADR-029 added `GET /api/v1/admin/workspace` for authenticated workspace facts.
+
 ## 2. System context
 
 ```mermaid
@@ -42,7 +53,7 @@ No component calls an internet service at runtime (NFR-LOC-02).
 flowchart TB
   subgraph workstation [Developer or customer workstation]
     browser["Browser"]
-    ollama["Ollama 0.40.19, native, localhost:11434"]
+    ollama["Host Ollama, localhost:11434"]
     subgraph compose [Docker Compose project aiops-hub]
       web["web: nginx 1.30.8 + built React SPA, 127.0.0.1:8080"]
       api["api: FastAPI on Python 3.12, 127.0.0.1:8001"]
@@ -71,8 +82,9 @@ flowchart TB
 
 **Run modes**
 
-- **Customer handover:** `docker compose -f docker-compose.yml -f compose.handover.yml up -d --build --wait`. Only nginx is published on loopback; the API, PostgreSQL and Jaeger remain on the internal network. The override keeps the same project and volumes.
-- **Full development stack:** `docker compose up --build`. The assistant is at `http://127.0.0.1:8080`, the API at `http://127.0.0.1:8001` and Jaeger UI at `http://127.0.0.1:16686`. Jaeger's HTTP receiver is also published for integration tests; its gRPC receiver is internal.
+- **Disposable POC and regression:** the [presenter launcher](project12/DEMO_SCRIPT.md#before-you-present-10-minutes) and guarded verifier create a unique project, database name, PostgreSQL and Jaeger volumes, run marker, image tags and loopback ports. Neither selects retained storage. The [engineering handover](project12/ENGINEERING_HANDOVER.md) records the exact demo build and observed versions.
+- **Customer-mode profile (release hold):** `docker compose -f docker-compose.yml -f compose.handover.yml up -d --build --wait`. Only nginx is published on loopback; API, PostgreSQL and Jaeger stay on the internal network. The profile defaults to a separate project (`aiops-handover`) and its own volumes. Customer inference refuses unapproved model digests.
+- **Full development stack:** `docker compose up --build`. The workspace is `/admin` and Policy Assistant is `/reference` on `http://127.0.0.1:8080`; API and Jaeger UI are at `http://127.0.0.1:8001` and `http://127.0.0.1:16686`. Jaeger's HTTP receiver is also published for integration tests; its gRPC receiver is internal.
 - **Development:** start `postgres` and `jaeger` with Compose; run the API natively with uvicorn on port 8001; run the Vite dev server on port 5173, which proxies `/api` to port 8001.
 
 Third-party runtime images, build images and the Dockerfile frontend are pinned by tag and

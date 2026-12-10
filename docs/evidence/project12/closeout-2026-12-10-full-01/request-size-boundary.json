@@ -1,0 +1,19 @@
+{
+  "accepted_bytes": 480406,
+  "accepted_reference": "eafa1eccc5b8373e6741795c53edea4a",
+  "rejected_bytes": 524289,
+  "proxy": {
+    "error": {
+      "code": "proxy_request_too_large",
+      "message": "The web proxy rejected the request before it reached the API.",
+      "trace_id": null
+    }
+  },
+  "api": {
+    "error": {
+      "code": "request_too_large",
+      "message": "The request exceeds the application size limit.",
+      "trace_id": "92ffd7f81ced19d84186bd7d3cc1bf4d"
+    }
+  }
+}

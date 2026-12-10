@@ -4,9 +4,9 @@
 
 | Gate | Status | Basis |
 |---|---|---|
-| **FDE demonstration** | **Ready for the rehearsed local workflow** | [Current merged-main rehearsal](OPERATIONS_RECONCILIATION.md): the meal policy change, draft isolation, publication, traces, timeout, recovery, audit and rollback worked. Other semantics and unexecuted scenarios are recorded separately. |
-| Full regression gate | Completed across guarded runs | [Actual results and prior failures](GUARDED_REGRESSION.md): static and build checks; 167 backend unit, 46 integration, 7 backend E2E, 116 frontend unit and 18 browser tests passed. |
-| Customer pilot | Not ready | No human operator has run the scenarios; no baseline exists. |
+| **FDE demonstration** | **Delivered (owner-reported, 10 December 2026)** | [Engineering rehearsal](OPERATIONS_RECONCILIATION.md) separately records the bounded workflow; [handover](ENGINEERING_HANDOVER.md) records presenter feedback and restored state. |
+| Full regression gate | Passed in one uninterrupted disposable run | [10 December closeout and prior failures](GUARDED_REGRESSION.md): static and build checks; 167 backend unit, 46 integration, 7 backend E2E, 116 frontend unit and 18 browser tests passed. Used-storage repeatability is not established. |
+| Customer pilot | Not ready | No customer operator acceptance session or human effort baseline is documented. |
 | Production or unrestricted use | **Not ready** | No approved prompt and model; open governance approvals; deferred security and recovery items (below). |
 
 The [presentation handoff](PRESENTATION_HANDOFF.md) identifies the running disposable stack.
@@ -36,10 +36,11 @@ business value. The [original evidence report](../evidence/project12/REPORT.md) 
    replies must still be read.
 4. **Single-machine, local deployment**, local accounts, no SSO, no multi-tenancy; scale is not
    benchmarked.
-5. **Deferred items from the independent review:** container image advisories, disaster-recovery
-   rehearsal, dialog CSP correction, test repeatability; outstanding approvals OA1 to OA3; release
-   hold (ADR-027).
-6. **No secret scanner on this workstation** (gitleaks not installed).
+5. **Deferred items from the independent review:** component advisory disposition, disaster-recovery
+   rehearsal, dialog CSP correction, test repeatability and the [outstanding approvals](../DISCOVERY.md#8-outstanding-approvals).
+   The release hold (ADR-027) remains.
+6. **Secret scan and editor controls are separate.** Current offline Gitleaks results and the
+   unresolved editor and repository protection checks are in [closeout checks](CLOSEOUT_CHECKS.md).
 7. **Cosmetic:** seeded prompts end with a newline that UI-saved versions trim, which shows as one
    removed blank line in comparisons.
 
