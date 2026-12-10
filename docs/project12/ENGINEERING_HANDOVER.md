@@ -79,5 +79,11 @@ After submission, before any pilot or customer release:
    conduct new unseen human-reviewed scenarios with no critical failures. Observe a real
    operator pilot and establish a baseline before claiming time savings or broader readiness.
 
+**Future model provider option — AWS Bedrock.** The owner reported adding Bedrock settings to
+the local, Git-ignored `.env`; those settings were not inspected or tested. Bedrock could
+provide access to a broader model catalog in a future, separately approved cloud integration.
+The submitted build lists and runs local Ollama models only. It does not read Bedrock
+settings or list or invoke Bedrock models, and the demo does not depend on them.
+
 No phase approval, model approval, remote deployment, customer acceptance or production
 readiness is conferred by this handover.
