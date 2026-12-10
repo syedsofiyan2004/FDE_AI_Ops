@@ -1,0 +1,207 @@
+{
+  "source": "6703271d5e1ae4e7c812e46eae426d2a42fdfec8",
+  "run": "4604d863c68d47c4934563fe",
+  "start": "2026-12-09T20:15:12.366Z",
+  "end": "2026-12-09T20:18:10.769Z",
+  "checks": [
+    {
+      "step": "Overview ready, TE 1.0 active",
+      "seconds": 8.392,
+      "pass": true,
+      "details": {
+        "ready": {
+          "status": "ready",
+          "checks": {
+            "database": "ok",
+            "ollama": "ok",
+            "model": "ok",
+            "active_prompt": "ok"
+          }
+        },
+        "config": 5
+      }
+    },
+    {
+      "step": "Baseline answers 60",
+      "seconds": 11.466,
+      "pass": true,
+      "details": "67d662cf8f61d9130b00e06c9b0b8adc"
+    },
+    {
+      "step": "Isolated draft and active executions resolve to exact revisions",
+      "seconds": 28.586,
+      "pass": true,
+      "details": {
+        "draft": "6cac89e3-7e86-40d7-8944-3b95a78c83f5",
+        "playground": "5753cee4527c144df4a91deabf57a5c6",
+        "live": "bc61fd7acef74d2ec9ea675b276000b1"
+      }
+    },
+    {
+      "step": "Draft answers 70 while reference application still answers 60",
+      "seconds": 28.587,
+      "pass": true
+    },
+    {
+      "step": "Published revision answers 70 on next request",
+      "seconds": 34.643,
+      "pass": true,
+      "details": "fdc3297983a9e30b8f15735f5fd8c695"
+    },
+    {
+      "step": "Reference opens real model trace with exact revisions and no question text",
+      "seconds": 41.143,
+      "pass": true,
+      "details": {
+        "trace": "fdc3297983a9e30b8f15735f5fd8c695",
+        "spans": 10,
+        "prompt": "6cac89e3-7e86-40d7-8944-3b95a78c83f5",
+        "config": "244354d8-3fde-48e6-a4dc-399e9b9fa68d"
+      }
+    },
+    {
+      "step": "Genuine 504 trace identifies the exact one-second revision",
+      "seconds": 49.377,
+      "pass": true,
+      "details": {
+        "trace": "2fa34007225b3237e4a6144be33b5c5f",
+        "revision": "a5e77d91-495d-4c57-88bd-14f41fd529f3"
+      }
+    },
+    {
+      "step": "Configuration restored and next request succeeded on the restored revision",
+      "seconds": 63.59,
+      "pass": true,
+      "details": {
+        "trace": "f0a40b0143eb37a9facf456dbcfbb186",
+        "version": 7,
+        "from": 5,
+        "config": "1959e083-4a94-46f2-8166-d220c83183a6"
+      }
+    },
+    {
+      "step": "Read-only restore history shows actor, time, note and field diff",
+      "seconds": 67.417,
+      "pass": true,
+      "details": "a90f48ea-0ced-4d63-af1b-486c1fbb83d5"
+    },
+    {
+      "step": "Audited rollback makes live answer 60 again",
+      "seconds": 77.057,
+      "pass": true,
+      "details": {
+        "trace": "ed225e659797737cf822d48a543c8c1a",
+        "publicationAudit": "ec9c836d-c10b-4bd7-8bf1-c94fd71777e7",
+        "rollbackAudit": "3ab067a0-9952-4c86-8461-6714483519bb"
+      }
+    },
+    {
+      "step": "Presentation baseline restored",
+      "seconds": 78.294,
+      "pass": true,
+      "details": {
+        "config": "1959e083-4a94-46f2-8166-d220c83183a6",
+        "version": 7
+      }
+    }
+  ],
+  "replies": {
+    "before": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 60 euros on meals.",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 803,
+        "output_tokens": 19
+      },
+      "latency_ms": 2277,
+      "trace_id": "67d662cf8f61d9130b00e06c9b0b8adc"
+    },
+    "draft": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 70 euros on meals.",
+      "trace_id": "5753cee4527c144df4a91deabf57a5c6",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 5
+      }
+    },
+    "while_draft": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 60 euros on meals.",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 803,
+        "output_tokens": 19
+      },
+      "latency_ms": 2416,
+      "trace_id": "bc61fd7acef74d2ec9ea675b276000b1"
+    },
+    "published": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 70 EUR on meals.",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 5
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 803,
+        "output_tokens": 19
+      },
+      "latency_ms": 2454,
+      "trace_id": "fdc3297983a9e30b8f15735f5fd8c695"
+    },
+    "timeout": {
+      "status": 504,
+      "error": {
+        "code": "ai_backend_timeout",
+        "message": "The AI service took too long to respond. Try again.",
+        "trace_id": "2fa34007225b3237e4a6144be33b5c5f"
+      }
+    },
+    "recovered": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 70 EUR on meals.",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 5
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 803,
+        "output_tokens": 19
+      },
+      "latency_ms": 2528,
+      "trace_id": "f0a40b0143eb37a9facf456dbcfbb186"
+    },
+    "rolled_back": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 60 euros on meals.",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 803,
+        "output_tokens": 19
+      },
+      "latency_ms": 2749,
+      "trace_id": "ed225e659797737cf822d48a543c8c1a"
+    }
+  }
+}

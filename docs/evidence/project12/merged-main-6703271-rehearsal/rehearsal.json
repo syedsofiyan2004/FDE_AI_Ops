@@ -1,0 +1,104 @@
+{
+  "source": "6703271d5e1ae4e7c812e46eae426d2a42fdfec8",
+  "run": "4604d863c68d47c4934563fe",
+  "start": "2026-12-09T20:11:28.799Z",
+  "end": "2026-12-09T20:12:14.166Z",
+  "checks": [
+    {
+      "step": "Overview ready, TE 1.0 active",
+      "seconds": 7.329,
+      "pass": true,
+      "details": {
+        "ready": {
+          "status": "ready",
+          "checks": {
+            "database": "ok",
+            "ollama": "ok",
+            "model": "ok",
+            "active_prompt": "ok"
+          }
+        },
+        "config": 5
+      }
+    },
+    {
+      "step": "Baseline answers 60",
+      "seconds": 10.374,
+      "pass": true,
+      "details": "e6bfb343eaaba880cb51df0a145bf841"
+    },
+    {
+      "step": "Isolated draft and active executions resolve to exact revisions",
+      "seconds": 36.893,
+      "pass": true,
+      "details": {
+        "draft": "bda605c9-fe0f-47fe-bfa1-78bbf699d8d9",
+        "playground": "eb84a8a60776e52b5db32bf6899952e9",
+        "live": "9d1813197f2504dc2cf8aefb58529e6f"
+      }
+    },
+    {
+      "step": "Draft answers 70 while reference application still answers 60",
+      "seconds": 36.893,
+      "pass": true
+    },
+    {
+      "step": "Rehearsal interrupted",
+      "seconds": 44.57,
+      "pass": false,
+      "details": "expect(locator).toBeVisible() failed"
+    },
+    {
+      "step": "Presentation baseline restored",
+      "seconds": 44.641,
+      "pass": true,
+      "details": {
+        "config": "244354d8-3fde-48e6-a4dc-399e9b9fa68d",
+        "version": 5
+      }
+    }
+  ],
+  "replies": {
+    "before": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 60 euros on meals.",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 803,
+        "output_tokens": 19
+      },
+      "latency_ms": 2353,
+      "trace_id": "e6bfb343eaaba880cb51df0a145bf841"
+    },
+    "draft": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 70 EUR on meals.",
+      "trace_id": "eb84a8a60776e52b5db32bf6899952e9",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 3
+      }
+    },
+    "while_draft": {
+      "status": 200,
+      "reply": "On a full travel day, you can spend up to 60 euros on meals.",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "usage": {
+        "input_tokens": 803,
+        "output_tokens": 19
+      },
+      "latency_ms": 2145,
+      "trace_id": "9d1813197f2504dc2cf8aefb58529e6f"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+$ docker --context desktop-linux compose --env-file backend/scripts/regression.env -f docker-compose.yml -p aiops-regression-332dba123b3e4a7c91e36bf7 up -d --wait --wait-timeout 180 --no-build
+# cwd: .
+# started (UTC): 2026-12-09T20:25:55+00:00
+
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-postgres-1  Running
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-jaeger-1  Running
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-migrate-1  Creating
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-migrate-1  Created
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-api-1  Creating
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-api-1  Created
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-web-1  Creating
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-web-1  Created
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-postgres-1  Waiting
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-postgres-1  Healthy
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-migrate-1  Starting
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-migrate-1  Started
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-migrate-1  Waiting
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-jaeger-1  Waiting
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-jaeger-1  Healthy
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-migrate-1  Exited
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-api-1  Starting
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-api-1  Started
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-api-1  Waiting
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-api-1  Healthy
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-web-1  Starting
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-web-1  Started
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-web-1  Waiting
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-postgres-1  Waiting
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-jaeger-1  Waiting
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-migrate-1  Waiting
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-api-1  Waiting
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-jaeger-1  Healthy
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-api-1  Healthy
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-migrate-1  Exited
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-postgres-1  Healthy
+ Container aiops-regression-332dba123b3e4a7c91e36bf7-web-1  Healthy
+
+# exit code: 0

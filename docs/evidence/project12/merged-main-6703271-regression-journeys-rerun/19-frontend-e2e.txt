@@ -1,0 +1,22 @@
+$ npm run e2e -- --grep J[134]:
+# cwd: frontend
+# started (UTC): 2026-12-10T02:30:16+00:00
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aiops-hub-web@0.1.0 e2e
+> playwright test --grep J[134]:
+
+Verified regression target: aiops-regression-254ae5bcc1954835bd26782b / aiops_run_254ae5bcc1954835bd26782b
+
+Running 3 tests using 1 worker
+
+(node:18444) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\journeys.spec.ts:111:1 › J1: an employee's reference ID takes an analyst to the exact versions and back to the same search (9.6s)
+  ok 2 e2e\journeys.spec.ts:338:1 › J3: a model timeout is diagnosed from its reference ID, recovered by restoring settings, and audited (18.8s)
+  ok 3 e2e\journeys.spec.ts:481:1 › J4: each role sees and can do only what its permissions allow, sessions end cleanly, and the last administrator is protected (9.3s)
+
+  3 passed (43.5s)
+
+# exit code: 0

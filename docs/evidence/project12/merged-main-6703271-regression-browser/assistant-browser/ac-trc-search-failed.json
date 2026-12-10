@@ -1,0 +1,62 @@
+{
+  "window_start": "2026-12-10T02:10:01.529000Z",
+  "window_end": "2026-12-10T02:25:01.529000Z",
+  "items": [
+    {
+      "trace_id": "399556bdf740e0d4522b7f40814b5fdc",
+      "started_at": "2026-12-10T02:24:32.604465Z",
+      "duration_ms": 1135.482,
+      "source": "employee_assistant",
+      "outcome": "failed",
+      "error_code": "ai_backend_timeout",
+      "http_status": 504,
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1,
+        "version_id": "f1bc35a7-f39d-408c-bed1-8e35d3c046f5"
+      },
+      "configuration_version": 6,
+      "model": "qwen2.5:1.5b",
+      "span_count": 10,
+      "complete": true
+    },
+    {
+      "trace_id": "cf8fabb72f9ce9fd48cd6fef4fa14713",
+      "started_at": "2026-12-10T02:23:39.632834Z",
+      "duration_ms": 1105.171,
+      "source": "employee_assistant",
+      "outcome": "failed",
+      "error_code": "ai_backend_timeout",
+      "http_status": 504,
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1,
+        "version_id": "f1bc35a7-f39d-408c-bed1-8e35d3c046f5"
+      },
+      "configuration_version": 2,
+      "model": "qwen2.5:1.5b",
+      "span_count": 10,
+      "complete": true
+    },
+    {
+      "trace_id": "c3ddc3a7ebcd07d3a2c20d4897277351",
+      "started_at": "2026-12-10T02:22:45.052945Z",
+      "duration_ms": 4.039,
+      "source": "admin_playground",
+      "outcome": "failed",
+      "error_code": "prompt_version_not_found",
+      "http_status": 404,
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": null,
+        "version_id": null
+      },
+      "configuration_version": null,
+      "model": null,
+      "span_count": 9,
+      "complete": true
+    }
+  ],
+  "examined": 24,
+  "limited": false
+}

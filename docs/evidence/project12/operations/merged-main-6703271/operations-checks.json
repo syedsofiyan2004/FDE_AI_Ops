@@ -1,0 +1,105 @@
+[
+  {
+    "case_id": "OPS-017",
+    "status": "pass",
+    "checks": {
+      "nav: Prompt Management": true,
+      "nav: Playground": true,
+      "nav: Runtime Configuration": true,
+      "nav: Observability": true,
+      "nav: Reference Application": true,
+      "nav: Change History": true,
+      "nav: Access Management": true,
+      "overview tasks listed": true
+    }
+  },
+  {
+    "case_id": "OPS-001",
+    "status": "pass",
+    "checks": {
+      "draft created": true,
+      "active unchanged": true,
+      "one added line": true,
+      "added line is the instruction": true
+    }
+  },
+  {
+    "case_id": "OPS-002",
+    "status": "pass",
+    "checks": {
+      "playground used draft": true,
+      "reference app used active v1": true,
+      "distinct genuine references": true,
+      "active still v1": true
+    }
+  },
+  {
+    "case_id": "OPS-009",
+    "status": "pass",
+    "checks": {
+      "analyst sees Observability": true,
+      "analyst has no Playground": true,
+      "analyst has no Access Management": true,
+      "no Edit settings for analyst": true,
+      "server denies analyst write (403)": true,
+      "configuration unchanged": true
+    }
+  },
+  {
+    "case_id": "OPS-004",
+    "status": "pass",
+    "checks": {
+      "successful execution found by reference": true,
+      "recorded prompt UUID matches registry v1": true,
+      "prompt link carries exact UUID": true,
+      "configuration link carries exact UUID": true
+    }
+  },
+  {
+    "case_id": "OPS-006",
+    "status": "pass",
+    "checks": {
+      "new revision active": true,
+      "trace records new revision": true,
+      "trace records 384 tokens": true,
+      "previous revision kept": true
+    }
+  },
+  {
+    "case_id": "OPS-007",
+    "status": "fail",
+    "checks": {
+      "genuine 504 with reference": true,
+      "trace explains timeout": true,
+      "trace records faulty revision": true,
+      "restore creates new revision": true,
+      "recovered execution succeeds": true,
+      "recovered on restored revision": false
+    }
+  },
+  {
+    "case_id": "OPS-008",
+    "status": "pass",
+    "checks": {
+      "restore event found": true,
+      "note shown": true,
+      "no edit or delete controls": true
+    }
+  },
+  {
+    "case_id": "OPS-015",
+    "status": "pass",
+    "checks": {
+      "link selects recorded configuration": true,
+      "recorded differs from active": true
+    }
+  },
+  {
+    "case_id": "OPS-006-restore",
+    "status": "pass",
+    "checks": {
+      "original values active": true,
+      "original prompt active": true
+    }
+  }
+]

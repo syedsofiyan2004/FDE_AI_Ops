@@ -1,0 +1,7 @@
+$ docker --context desktop-linux compose --env-file backend/scripts/regression.env -f docker-compose.yml -p aiops-regression-254ae5bcc1954835bd26782b exec -T api python -m app.admin bootstrap-admin phase2-admin-800bbe7e --display-name Synthetic administrator --password-stdin
+# cwd: .
+# started (UTC): 2026-12-10T02:30:12+00:00
+
+Local account created.
+
+# exit code: 0

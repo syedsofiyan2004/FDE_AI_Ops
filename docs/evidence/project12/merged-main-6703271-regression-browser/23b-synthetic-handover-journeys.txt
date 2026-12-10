@@ -1,0 +1,33 @@
+$ docker --context desktop-linux compose --env-file backend/scripts/regression.env -f docker-compose.yml -p aiops-regression-5fb9d0b7e4844dab85be4ee0 -f compose.handover.yml -f compose.regression-handover.yml up -d --wait --wait-timeout 180 --no-build
+# cwd: .
+# started (UTC): 2026-12-10T02:27:28+00:00
+
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-postgres-1  Running
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-jaeger-1  Running
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-api-1  Recreate
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-api-1  Recreated
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-web-1  Running
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-postgres-1  Waiting
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-postgres-1  Healthy
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-migrate-1  Starting
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-migrate-1  Started
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-migrate-1  Waiting
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-jaeger-1  Waiting
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-jaeger-1  Healthy
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-migrate-1  Exited
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-api-1  Starting
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-api-1  Started
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-api-1  Waiting
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-api-1  Healthy
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-jaeger-1  Waiting
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-migrate-1  Waiting
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-api-1  Waiting
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-web-1  Waiting
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-postgres-1  Waiting
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-web-1  Healthy
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-jaeger-1  Healthy
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-postgres-1  Healthy
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-migrate-1  Exited
+ Container aiops-regression-5fb9d0b7e4844dab85be4ee0-api-1  Healthy
+
+# exit code: 0

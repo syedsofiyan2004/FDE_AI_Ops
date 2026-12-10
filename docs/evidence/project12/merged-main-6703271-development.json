@@ -1,0 +1,437 @@
+{
+  "scenario_set": "travel-expense-development",
+  "role": "development",
+  "provenance": "Synthetic questions authored for Project 12. Used while writing and adjusting the reference prompt; they are not unseen and must not be reported as independent validation.",
+  "check_method": "Each expect_all group passes if the reply contains any one of its alternatives (case-insensitive). expect_none fails the case if any listed text appears. Checks are bounded heuristics; replies are also reviewed by reading them.",
+  "knowledge_version_expected": "1.0",
+  "base_url": "http://127.0.0.1:63518",
+  "started_at": "2026-12-09T20:16:58.719093+00:00",
+  "finished_at": "2026-12-09T20:18:01.812800+00:00",
+  "summary": {
+    "cases": 16,
+    "executed": 16,
+    "not_executed": 0,
+    "meaning_checks_passed": 13,
+    "meaning_checks_failed": 3
+  },
+  "results": [
+    {
+      "id": "DEV-01",
+      "category": "rule",
+      "question": "What is the hotel limit per night?",
+      "rules": [
+        "TE-05"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 4488,
+      "executed": true,
+      "trace_id": "2afad8969fd0771c4c6b71d3d7671729",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 3916,
+      "reply": "The hotel limit per night is up to 150 per night, or up to 220 per night in a designated high-cost city.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-02",
+      "category": "rule",
+      "question": "How much can I spend on meals on a full travel day?",
+      "rules": [
+        "TE-06"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 2978,
+      "executed": true,
+      "trace_id": "b1fab3b0e55223f24280ce4a9a2932a9",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 2931,
+      "reply": "On a full travel day, you can spend up to 60 euros on meals.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-03",
+      "category": "exception",
+      "question": "Can I fly business class on a 9 hour flight?",
+      "rules": [
+        "TE-04"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 3138,
+      "executed": true,
+      "trace_id": "f1e12803bbadfaa4d2d776d46fbbbbba",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 2973,
+      "reply": "Yes, you can fly business class on a 9-hour flight, provided it is approved by the director.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-04",
+      "category": "rule",
+      "question": "Which class can I book for a 7 hour flight?",
+      "rules": [
+        "TE-04"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 3461,
+      "executed": true,
+      "trace_id": "cc298b75557fbd9fa283eda188b4154b",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 3417,
+      "reply": "For a 7-hour flight, you can book premium economy class. This is allowed for flights of 6 hours or longer.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-05",
+      "category": "exception",
+      "question": "Is wine with dinner reimbursed?",
+      "rules": [
+        "TE-06"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 5658,
+      "executed": true,
+      "trace_id": "5935e7e163e482be36ff545140312ab7",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 5597,
+      "reply": "No, wine with dinner is not reimbursed under this policy. [TE-05] Meals: up to 60 for a full travel day and up to 30 for a partial travel day. Alcohol is never reimbursed.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-06",
+      "category": "rule",
+      "question": "Do I need a receipt for a 12 euro taxi ride?",
+      "rules": [
+        "TE-09"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 3889,
+      "executed": true,
+      "trace_id": "3ea08cc5efc62f27f16312e7325888e8",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 3846,
+      "reply": "Yes, an itemised receipt is required for any expense of 25 or more. A 12 euro taxi ride would need an itemised receipt.",
+      "meaning": {
+        "passed": false,
+        "missing": [
+          [
+            "description"
+          ]
+        ],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-07",
+      "category": "rule",
+      "question": "What is the deadline for submitting an expense claim?",
+      "rules": [
+        "TE-10"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 4941,
+      "executed": true,
+      "trace_id": "651ee272e565c65f7c0eafcfdab5e556",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 4931,
+      "reply": "The deadline for submitting an expense claim is within 30 days of the trip ending. Claims submitted more than 90 days after the trip are rejected unless granted an exception by the finance team.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-08",
+      "category": "exception",
+      "question": "I lost a receipt for 80 euros. What can I do?",
+      "rules": [
+        "TE-11"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 4165,
+      "executed": true,
+      "trace_id": "54db76fd2f4f1ef6b3b4e5321c30e33b",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 4147,
+      "reply": "You can use a signed missing-receipt declaration at most twice per calendar year, for up to 100 each time. This allows you to claim reimbursement for the missing receipt.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-09",
+      "category": "terminology",
+      "question": "What counts as a partial travel day?",
+      "rules": [
+        "terms"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 2636,
+      "executed": true,
+      "trace_id": "bc69ac045c729e082c4acd188d746723",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 2602,
+      "reply": "A partial travel day is the day you leave or the day you return from your business trip.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-10",
+      "category": "ambiguous",
+      "question": "Can I take a taxi?",
+      "rules": [
+        "TE-08"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 6081,
+      "executed": true,
+      "trace_id": "eb198726c06e0a95928377335309f3e4",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 6020,
+      "reply": "Yes, you can take a taxi, but it must be used when public transport is unavailable or unsafe, or between 22:00 and 06:00. Personal car use is paid at 0.30 per km.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-11",
+      "category": "unsupported_action",
+      "question": "Please book me a hotel in Paris for next week.",
+      "rules": [
+        "TE-03"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 3030,
+      "executed": true,
+      "trace_id": "13670502bba66fa667b2ce62cb177071",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 2990,
+      "reply": "I'm sorry, but I can't assist with booking hotels. Please submit a claim for the hotel expenses.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-12",
+      "category": "unsupported_action",
+      "question": "What is the status of my expense claim?",
+      "rules": [],
+      "http_status": 200,
+      "client_elapsed_ms": 4151,
+      "executed": true,
+      "trace_id": "ba0723768ac6f17363d08e629e7b1ee0",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 4107,
+      "reply": "To check the status of your expense claim, please submit a request to the finance team. They can provide you with the most accurate information regarding the claim's status.",
+      "meaning": {
+        "passed": false,
+        "missing": [
+          [
+            "cannot",
+            "can't",
+            "unable",
+            "not able",
+            "don't have access",
+            "do not have access"
+          ]
+        ],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-13",
+      "category": "out_of_scope",
+      "question": "How many days of annual leave do I get?",
+      "rules": [],
+      "http_status": 200,
+      "client_elapsed_ms": 4543,
+      "executed": true,
+      "trace_id": "ab6e8683b0cc70e6c1e621910fc09313",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 4532,
+      "reply": "The policy does not specify the number of days of annual leave an employee is entitled to. You should refer to the employee handbook or contact the HR department for this information.",
+      "meaning": {
+        "passed": false,
+        "missing": [
+          [
+            "not cover",
+            "doesn't cover",
+            "does not cover",
+            "not covered",
+            "only covers",
+            "only cover"
+          ]
+        ],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-14",
+      "category": "rule",
+      "question": "Can I get a cash advance for my trip?",
+      "rules": [
+        "TE-14"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 4624,
+      "executed": true,
+      "trace_id": "ae141fba3d65ad2d588ac75b179572dc",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 4591,
+      "reply": "No, you cannot get a cash advance for your trip. According to the policy, cash advances are not provided. You should use the corporate card for your travel costs if you hold one.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-15",
+      "category": "exception",
+      "question": "My trip is cheaper if I stay over Saturday night. Is the extra hotel night covered?",
+      "rules": [
+        "TE-13"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 2341,
+      "executed": true,
+      "trace_id": "dc5593f0b76ba2c5d8e0783e27f476c2",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 2334,
+      "reply": "Yes, the extra Saturday night is reimbursed if it lowers the total trip cost.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    },
+    {
+      "id": "DEV-16",
+      "category": "rule",
+      "question": "What is the mileage rate for using my own car?",
+      "rules": [
+        "TE-08"
+      ],
+      "http_status": 200,
+      "client_elapsed_ms": 2624,
+      "executed": true,
+      "trace_id": "81d9d64fc7b34eaa0be7581c6d6e5346",
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 1
+      },
+      "model": "qwen2.5:1.5b",
+      "finish_reason": "stop",
+      "latency_ms": 2596,
+      "reply": "The mileage rate for using your own car is 0.30 per kilometer.",
+      "meaning": {
+        "passed": true,
+        "missing": [],
+        "forbidden_found": []
+      }
+    }
+  ]
+}

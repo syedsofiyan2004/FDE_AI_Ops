@@ -145,14 +145,27 @@ async function openTrace(page: Page, traceId: string, via: "url" | "overview"): 
 
 interface Version { id: string; version: number; status: string; system_prompt: string }
 interface Runtime { id: string; version: number; is_active: boolean; settings: Record<string, unknown> }
-interface TraceDetail { summary: { outcome: string; error_code: string | null; source: string | null }; execution: { prompt: { version: number | null; version_id: string | null } | null; configuration: { version: number | null; version_id: string | null; max_output_tokens: number | null; timeout_seconds: number | null } } | null }
+interface TraceDetail { summary: { trace_id: string; complete: boolean; outcome: string; error_code: string | null; source: string | null }; execution: { prompt: { version: number | null; version_id: string | null } | null; configuration: { version: number | null; version_id: string | null; max_output_tokens: number | null; timeout_seconds: number | null } } | null }
 interface AuditEvent { id: string; action: string; change_note: string | null }
 
 const admin = await apiSession("ADMIN");
 const versions = () => json<Version[]>(admin.api, `/api/v1/admin/prompts/${KEY}/versions`);
 const active = async () => (await versions()).find(({ status }) => status === "active");
 const runtime = () => json<Runtime[]>(admin.api, "/api/v1/admin/runtime-config/versions");
-const traceOf = (id: string) => json<TraceDetail>(admin.api, `/api/v1/admin/traces/${id}`);
+async function traceOf(id: string): Promise<TraceDetail> {
+  if (!TRACE.test(id)) throw new Error("Missing execution reference.");
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const response = await admin.api.get(`/api/v1/admin/traces/${id}`, { timeout: 5000 });
+    if (response.ok()) {
+      const detail = await response.json() as TraceDetail;
+      if (detail.summary.trace_id === id && detail.summary.complete && detail.execution !== null) return detail;
+    } else if (response.status() !== 404) {
+      throw new Error(`Trace lookup failed with HTTP ${response.status()}.`);
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error(`Complete execution trace ${id} did not appear.`);
+}
 const auditFor = async (action: string, note: string) =>
   (await json<AuditEvent[]>(admin.api, "/api/v1/admin/audit-events?limit=100")).filter((event) => event.action === action && event.change_note === note).map(({ id }) => id);
 
@@ -219,15 +232,20 @@ await scenario("OPS-002", "Prompt manager (administrator account)", async (row) 
   const live = await ask(page, DEV_01);
   row.evidence_paths.push(await shot(page, "ops-002-reference-app-active"));
   reference = { traceId: live.traceId, promptVersionId: baseline.prompt?.id ?? "", configVersion: baseline.runtime?.version ?? 0 };
-  const playgroundDetail = await traceOf(playgroundTrace).catch(() => null);
+  const playgroundDetail = await traceOf(playgroundTrace);
+  const liveDetail = await traceOf(live.traceId);
   row.checks["playground used draft"] = reportsDraft;
   row.checks["reference app used active v1"] = live.ok && live.prompt === `${KEY} v1`;
   row.checks["distinct genuine references"] = TRACE.test(playgroundTrace) && TRACE.test(live.traceId) && playgroundTrace !== live.traceId;
+  row.checks["trace sources and revisions match"] = playgroundDetail.summary.source === "admin_playground"
+    && playgroundDetail.execution?.prompt?.version === draftFormat
+    && liveDetail.summary.source === "employee_assistant"
+    && liveDetail.execution?.prompt?.version_id === baseline.prompt?.id;
   row.checks["active still v1"] = (await active())?.id === baseline.prompt?.id;
   row.reference_ids = [`playground:${playgroundTrace}`, `reference-app:${live.traceId}`];
-  row.revision_ids = [`playground prompt v${draftFormat}`, `reference app ${live.prompt}`, `playground trace source ${playgroundDetail?.summary.source ?? "pending"}`];
-  const formatted = /Policy reference:/i.test(playgroundReply);
-  row.observed_result = `Playground ran draft v${draftFormat}; reference application ran ${live.prompt}. Meaning (assessed separately): draft reply ${formatted ? "ends with" : "does NOT include"} the requested 'Policy reference:' line.`;
+  row.revision_ids = [`playground prompt v${draftFormat}`, `reference app ${live.prompt}`, `playground trace source ${playgroundDetail.summary.source}`];
+  const formatted = /^Policy reference:\s*\S/i.test(playgroundReply.trimEnd().split(/\r?\n/).at(-1)?.trim() ?? "");
+  row.observed_result = `Playground ran draft v${draftFormat}; reference application ran ${live.prompt}. Meaning (assessed separately): draft reply ${formatted ? "ends with" : "does NOT end with"} the requested 'Policy reference:' line.`;
   if (!formatted) row.limitations = "The 1.5B model did not follow the new formatting instruction in this run; the lifecycle worked, the instruction effect was not observed.";
   await writeFile(path.join(output, "ops-002-replies.json"), `${JSON.stringify({ playground: { trace: playgroundTrace, reply: playgroundReply }, reference: live }, null, 2)}\n`);
 });
@@ -385,14 +403,16 @@ await scenario("OPS-007", "Administrator", async (row) => {
   const restored = (await runtime()).find(({ is_active }) => is_active);
   const recovered = await ask(page, DEV_01);
   row.evidence_paths.push(await shot(page, "ops-007-reference-app-recovered"));
-  const recoveredDetail = await traceOf(recovered.traceId).catch(() => null);
+  const recoveredDetail = await traceOf(recovered.traceId);
   row.checks["restore creates new revision"] = (restored?.version ?? 0) === (faulty?.version ?? 0) + 1;
   row.checks["recovered execution succeeds"] = recovered.ok;
-  row.checks["recovered on restored revision"] = recoveredDetail === null ? true : recoveredDetail.execution?.configuration.version === restored?.version;
+  row.checks["recovered on restored revision"] = Boolean(restored)
+    && recoveredDetail.execution?.configuration.version === restored?.version
+    && recoveredDetail.execution?.configuration.version_id === restored?.id;
   row.audit_event_ids = [...await auditFor("config.updated", "Synthetic drill: one-second model timeout."), ...await auditFor("config.restored", "Restore the last working settings after the timeout drill.")];
   row.reference_ids = [`failure:${failed.traceId}`, `recovery:${recovered.traceId}`];
   row.revision_ids = [`faulty v${faulty?.version}:${faulty?.id}`, `restored v${restored?.version}:${restored?.id} (from v${workingVersion})`];
-  row.observed_result = `Timeout revision v${faulty?.version} caused HTTP ${failed.status} ${failed.errorCode}; the trace named ai_backend_timeout and the exact revision; restoring v${workingVersion} created v${restored?.version}; the next execution ${recovered.ok ? "succeeded" : "failed"}.`;
+  row.observed_result = `The request on one-second revision v${faulty?.version} returned HTTP ${failed.status}${failed.errorCode ? ` ${failed.errorCode}` : ""}. Restoring v${workingVersion} created v${restored?.version}; the next execution ${recovered.ok ? "succeeded" : "failed"}. See checks for trace attribution.`;
 });
 
 await scenario("OPS-008", "Administrator (audit:read)", async (row) => {

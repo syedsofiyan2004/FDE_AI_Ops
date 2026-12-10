@@ -1,0 +1,14 @@
+{
+  "playground": {
+    "trace": "7ab0d83064c3f6d12080209a3fa6d160",
+    "reply": "The hotel limit per night is up to 150 per night, or up to 220 per night in a designated high-cost city."
+  },
+  "reference": {
+    "ok": true,
+    "status": 200,
+    "traceId": "3980d93e93cc6e0ecedcb8d603b1fb49",
+    "reply": "The hotel limit per night is up to 150 per night, or up to 220 per night in a designated high-cost city.",
+    "prompt": "business-policy-assistant v1",
+    "errorCode": ""
+  }
+}

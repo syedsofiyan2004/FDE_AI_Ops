@@ -1,0 +1,44 @@
+{
+  "OPS-002": {
+    "transport": "pass",
+    "semantic": "fail: requested final line missing",
+    "references": {
+      "playground": "7ab0d83064c3f6d12080209a3fa6d160",
+      "reference": "3980d93e93cc6e0ecedcb8d603b1fb49"
+    }
+  },
+  "OPS-007": {
+    "correctedReadback": "complete recovery trace identifies exactly the restored revision",
+    "recovery": "ce5006137f320b4f36686e3f15f14398",
+    "revision": "ae087fca-be89-41fc-8acd-dc01e25e5d27"
+  },
+  "OPS-015": {
+    "trace": "fdc3297983a9e30b8f15735f5fd8c695",
+    "audit": "ec9c836d-c10b-4bd7-8bf1-c94fd71777e7",
+    "recorded": {
+      "prompt": {
+        "key": "business-policy-assistant",
+        "version": 5,
+        "version_id": "6cac89e3-7e86-40d7-8944-3b95a78c83f5"
+      },
+      "configuration": "244354d8-3fde-48e6-a4dc-399e9b9fa68d"
+    },
+    "active": {
+      "prompt": "83d363f7-fbb1-4369-b599-cf6265ffac17",
+      "configuration": "1959e083-4a94-46f2-8166-d220c83183a6"
+    }
+  },
+  "OPS-017": {
+    "destinationsReached": 7,
+    "clicksFromOverviewEach": 1
+  },
+  "OPS-050": {
+    "checks": [
+      "DatabaseOK",
+      "Local model serviceOK",
+      "Configured modelOK",
+      "Active promptOK"
+    ],
+    "scoreShown": false
+  }
+}

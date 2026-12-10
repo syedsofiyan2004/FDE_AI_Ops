@@ -102,8 +102,11 @@ async function askEmployee(page: Page, question: string, outcome: "reply" | "err
 }
 
 /** Section names only; each link also carries a short task description. */
-const navigationLinks = (page: Page) => page.getByRole("navigation", { name: "Workspace sections" })
-  .getByRole("link").evaluateAll<string[], undefined>("(links) => links.map((link) => link.querySelector('span span')?.textContent?.trim() ?? '')");
+async function navigationLinks(page: Page): Promise<string[]> {
+  const links = page.getByRole("navigation", { name: "Workspace sections" }).getByRole("link");
+  const names = await links.locator("span > span:first-child").allTextContents();
+  return names.map((name) => name.trim());
+}
 
 test("J1: an employee's reference ID takes an analyst to the exact versions and back to the same search", async ({
   page, browser, baseURL,
@@ -240,7 +243,7 @@ test("J2: a draft is compared, tested and traced without changing what employees
 
     // The draft is clearly not what employees receive, and its difference from the active text is shown.
     await expect(page.getByText(`In use: v${original.version}`)).toBeVisible();
-    await expect(page.getByText(/Testing it in the playground does not publish it/)).toBeVisible();
+    await expect(page.getByText(/Testing it in the Playground does not publish it/)).toBeVisible();
     await page.getByRole("button", { name: "Compare with active" }).click();
     await expect(page.getByRole("heading", { name: "Compare versions" })).toBeVisible();
     await expect(page.getByLabel("First version")).toHaveValue(String(original.version));
@@ -288,7 +291,7 @@ test("J2: a draft is compared, tested and traced without changing what employees
     await page.getByRole("button", { name: "Publish version" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText(`Version ${draftVersion.version} will replace version ${original.version} as the active version.`)).toBeVisible();
-    await expect(dialog.getByText("Not approved for unrestricted employee use")).toBeVisible();
+    await expect(dialog.getByText("Not approved for unrestricted use", { exact: true })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Confirm publication" })).toBeDisabled();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toHaveCount(0);
@@ -395,7 +398,7 @@ test("J3: a model timeout is diagnosed from its reference ID, recovered by resto
     await page.getByRole("button", { name: "Restore settings" }).click();
     const restore = page.getByRole("dialog");
     await expect(restore.getByRole("columnheader", { name: `After restore (new v${faulty.version + 1})` })).toBeVisible();
-    await expect(restore.getByText(/The next employee and playground execution will use the restored values/)).toBeVisible();
+    await expect(restore.getByText(/The next reference application and Playground execution will use the restored values/)).toBeVisible();
     await page.screenshot({ path: `${OUT}/j3-restore-dialog.png` });
     await restore.getByLabel("Change note").fill("Synthetic recovery drill: restore the last working settings.");
     await restore.getByRole("button", { name: "Confirm restore" }).click();

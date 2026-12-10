@@ -4,13 +4,14 @@
 
 | Gate | Status | Basis |
 |---|---|---|
-| **FDE demonstration** | **Ready** | Priority scenarios pass live on a disposable stack (evidence report, section 4); local static checks, 167 backend and 116 frontend unit tests, 5 browser tests on the stack pass. |
-| Full regression gate | **Not completed** | A guarded verifier run was stopped at the owner's request after its static steps passed; 46 integration tests, 7 backend E2E tests and the remaining browser journeys were updated but not executed. |
+| **FDE demonstration** | **Ready for the rehearsed local workflow** | [Current merged-main rehearsal](OPERATIONS_RECONCILIATION.md): the meal policy change, draft isolation, publication, traces, timeout, recovery, audit and rollback worked. Other semantics and unexecuted scenarios are recorded separately. |
+| Full regression gate | Completed across guarded runs | [Actual results and prior failures](GUARDED_REGRESSION.md): static and build checks; 167 backend unit, 46 integration, 7 backend E2E, 116 frontend unit and 18 browser tests passed. |
 | Customer pilot | Not ready | No human operator has run the scenarios; no baseline exists. |
 | Production or unrestricted use | **Not ready** | No approved prompt and model; open governance approvals; deferred security and recovery items (below). |
 
-The engineering demonstration shows that the customer-operated workflows work end to end. It is
-not evidence of production readiness, answer quality or business value.
+The [presentation handoff](PRESENTATION_HANDOFF.md) identifies the running disposable stack.
+The engineering rehearsal is not evidence of production readiness, broad answer quality or
+business value. The [original evidence report](../evidence/project12/REPORT.md) is historical.
 
 ## Remediation in this change
 
@@ -31,25 +32,21 @@ not evidence of production readiness, answer quality or business value.
    model or prompt work, followed by a fresh unseen set and human policy-owner review.
 2. **Human effort not measured.** Timings are automated; a pilot with customer operators is
    needed before any productivity claim.
-3. **Full verifier not re-run** on this branch (approval required).
-4. **Heuristic meaning checks** miss acceptable phrasings and cannot detect invented facts;
+3. **Heuristic meaning checks** miss acceptable phrasings and cannot detect invented facts;
    replies must still be read.
-5. **Single-machine, local deployment**, local accounts, no SSO, no multi-tenancy; scale is not
+4. **Single-machine, local deployment**, local accounts, no SSO, no multi-tenancy; scale is not
    benchmarked.
-6. **Deferred items from the independent review:** container image advisories, disaster-recovery
+5. **Deferred items from the independent review:** container image advisories, disaster-recovery
    rehearsal, dialog CSP correction, test repeatability; outstanding approvals OA1 to OA3; release
    hold (ADR-027).
-7. **No secret scanner on this workstation** (gitleaks not installed).
-8. **Cosmetic:** seeded prompts end with a newline that UI-saved versions trim, which shows as one
+6. **No secret scanner on this workstation** (gitleaks not installed).
+7. **Cosmetic:** seeded prompts end with a newline that UI-saved versions trim, which shows as one
    removed blank line in comparisons.
 
 ## Decisions requiring approval
 
-1. Complete a full guarded verifier run on this branch before merge.
-2. Disposable stacks: all removed (approved 10 December 2026).
-3. Branch pushed for review (approved 10 December 2026).
-4. Product owner: confirm that the default reference prompt for the retained installation should
+1. Product owner: confirm that the default reference prompt for the retained installation should
    become `business-policy-assistant` when it is next rebuilt. That change is additive (seeding
    inserts a new prompt; nothing existing changes), but it changes what the retained assistant
    answers.
-5. Delivery lead: whether to keep or discard the preserved `feature/resolveit-conversation` work.
+2. Delivery lead: whether to keep or discard the preserved `feature/resolveit-conversation` work.

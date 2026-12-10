@@ -16,7 +16,8 @@ from app.modules.iam.http import CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE
 from app.modules.iam.models import User, UserSession
 from app.modules.iam.schemas import CreateLocalUser
 from app.modules.iam.service import ACCOUNT_FAILURE_LIMIT, IdentityService
-from app.modules.prompts.models import PromptVersion
+from app.modules.prompts.models import Prompt, PromptVersion
+from app.modules.prompts.seed_data import EMPLOYEE_IT_SUPPORT_KEY
 from app.modules.runtime_config.models import RuntimeConfigVersion
 from app.modules.runtime_config.service import initial_runtime_values
 from tests.integration.harness import MESSAGES_URL, running_api
@@ -336,13 +337,16 @@ async def test_concurrent_publishes_preserve_single_active_version_and_audit(
         rejected = next(response for response in responses if response.status_code == 409)
         assert rejected.json()["error"]["code"] == "prompt_active_changed"
         async with seeded() as session:
-            active = list(
-                await session.scalars(
-                    select(PromptVersion.version).where(PromptVersion.status == "active")
+            active = (
+                await session.execute(
+                    select(Prompt.key, PromptVersion.version)
+                    .join(PromptVersion, PromptVersion.prompt_id == Prompt.id)
+                    .where(PromptVersion.status == "active")
+                    .order_by(Prompt.key)
                 )
-            )
-        assert len(active) == 1
-        assert active[0] in {2, 3}
+            ).all()
+        assert winning["version"] in {2, 3}
+        assert active == [(PROMPT_KEY, winning["version"]), (EMPLOYEE_IT_SUPPORT_KEY, 1)]
         events = (await client.get(AUDIT)).json()
         published = [
             event
@@ -359,7 +363,7 @@ async def test_concurrent_publishes_preserve_single_active_version_and_audit(
             MESSAGES_URL, json={"message": "What is the hotel limit per night?"}
         )
         assert answer.status_code == 200
-        assert answer.json()["prompt"]["version"] == active[0]
+        assert answer.json()["prompt"] == {"key": PROMPT_KEY, "version": winning["version"]}
         stale = await client.post(
             f"{VERSIONS}/1/publish",
             headers=csrf,

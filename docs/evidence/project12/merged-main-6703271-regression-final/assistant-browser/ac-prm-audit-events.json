@@ -1,0 +1,65 @@
+[
+  {
+    "id": "eb00b2f0-8234-4acd-a519-7a1724cea0ad",
+    "occurred_at": "2026-12-09T20:28:11.049049Z",
+    "actor_id": "1c0a8e4a-0140-4f6a-ab3b-d036bcba9a25",
+    "actor_username": "phase2-admin-b5a980eb",
+    "action": "prompt.version_created",
+    "target_type": "prompt_version",
+    "target_id": "a4ebaeff-acc8-4084-a1bc-831ce549196a",
+    "before": null,
+    "after": {
+      "source_version": 1,
+      "version": 2,
+      "status": "draft"
+    },
+    "change_note": "Synthetic browser draft.",
+    "trace_id": "93396bdc86d9b15791a43db2af26f3f0",
+    "prompt": {
+      "key": "business-policy-assistant",
+      "version": 2
+    }
+  },
+  {
+    "id": "17b58049-f7e2-4bb3-b8fc-e999fad720da",
+    "occurred_at": "2026-12-09T20:28:11.613172Z",
+    "actor_id": "1c0a8e4a-0140-4f6a-ab3b-d036bcba9a25",
+    "actor_username": "phase2-admin-b5a980eb",
+    "action": "prompt.published",
+    "target_type": "prompt_version",
+    "target_id": "a4ebaeff-acc8-4084-a1bc-831ce549196a",
+    "before": {
+      "active_version": 1
+    },
+    "after": {
+      "active_version": 2
+    },
+    "change_note": "Synthetic browser publication.",
+    "trace_id": "44faf80d95445c5a7cc037f71a1b93cf",
+    "prompt": {
+      "key": "business-policy-assistant",
+      "version": 2
+    }
+  },
+  {
+    "id": "c21836f4-373e-4d23-86ea-ea33def758a9",
+    "occurred_at": "2026-12-09T20:28:16.421937Z",
+    "actor_id": "1c0a8e4a-0140-4f6a-ab3b-d036bcba9a25",
+    "actor_username": "phase2-admin-b5a980eb",
+    "action": "prompt.rolled_back",
+    "target_type": "prompt_version",
+    "target_id": "9191cb18-e892-4c28-8675-11da1505e57a",
+    "before": {
+      "active_version": 2
+    },
+    "after": {
+      "active_version": 1
+    },
+    "change_note": "Synthetic browser rollback.",
+    "trace_id": "4c3ce03962a7d1f2d91eb252e75c460e",
+    "prompt": {
+      "key": "business-policy-assistant",
+      "version": 1
+    }
+  }
+]
