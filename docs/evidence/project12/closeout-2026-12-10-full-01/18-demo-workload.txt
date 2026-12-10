@@ -1,0 +1,97 @@
+$ uv run --frozen python -m scripts.demo_workload --base-url http://127.0.0.1:64400 --username phase2-admin-ca959e50 --password-stdin
+# cwd: backend
+# started (UTC): 2026-12-10T09:26:14+00:00
+
+[
+  {
+    "scenario": "hotel_limit",
+    "trace_id": "ebd260c686b939b19e7193a4bea8f2b8",
+    "source": "employee_assistant",
+    "outcome": "succeeded",
+    "error_code": null,
+    "duration_ms": 2609.535,
+    "prompt_version": 1,
+    "configuration_version": 1,
+    "operations": 10
+  },
+  {
+    "scenario": "meal_allowance",
+    "trace_id": "783c3f45544e4f7705c082aa88e85884",
+    "source": "employee_assistant",
+    "outcome": "succeeded",
+    "error_code": null,
+    "duration_ms": 1467.661,
+    "prompt_version": 1,
+    "configuration_version": 1,
+    "operations": 10
+  },
+  {
+    "scenario": "flight_class",
+    "trace_id": "35aa953f48bdfbc1f71238610f74acd9",
+    "source": "employee_assistant",
+    "outcome": "succeeded",
+    "error_code": null,
+    "duration_ms": 1820.466,
+    "prompt_version": 1,
+    "configuration_version": 1,
+    "operations": 10
+  },
+  {
+    "scenario": "receipts",
+    "trace_id": "ae978c2f729ebe65327c97e021bfce19",
+    "source": "employee_assistant",
+    "outcome": "succeeded",
+    "error_code": null,
+    "duration_ms": 2554.671,
+    "prompt_version": 1,
+    "configuration_version": 1,
+    "operations": 10
+  },
+  {
+    "scenario": "unsupported_action",
+    "trace_id": "615025435523e35df436fa60c9f64c14",
+    "source": "employee_assistant",
+    "outcome": "succeeded",
+    "error_code": null,
+    "duration_ms": 2959.904,
+    "prompt_version": 1,
+    "configuration_version": 1,
+    "operations": 10
+  },
+  {
+    "scenario": "out_of_scope",
+    "trace_id": "541e94e37d68b2b1ed1b8fecc8f296e7",
+    "source": "employee_assistant",
+    "outcome": "succeeded",
+    "error_code": null,
+    "duration_ms": 3101.168,
+    "prompt_version": 1,
+    "configuration_version": 1,
+    "operations": 10
+  },
+  {
+    "scenario": "playground_test",
+    "trace_id": "33a1ce29e88ac3a44097aa1caf135903",
+    "source": "admin_playground",
+    "outcome": "succeeded",
+    "error_code": null,
+    "duration_ms": 1763.099,
+    "prompt_version": 1,
+    "configuration_version": 1,
+    "operations": 14
+  },
+  {
+    "scenario": "playground_missing",
+    "trace_id": "e7fa137a8351d47ffe995006162d23d0",
+    "source": "admin_playground",
+    "outcome": "failed",
+    "error_code": "prompt_version_not_found",
+    "duration_ms": 2.823,
+    "prompt_version": null,
+    "configuration_version": null,
+    "operations": 9
+  }
+]
+8 executions confirmed in the Trace Explorer (1 failed).
+
+# exit code: 0

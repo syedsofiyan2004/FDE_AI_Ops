@@ -1,0 +1,15 @@
+{
+  "reply": "The hotel limit per night is 150 EUR.",
+  "prompt": {
+    "key": "business-policy-assistant",
+    "version": 1
+  },
+  "model": "qwen2.5:1.5b",
+  "finish_reason": "stop",
+  "usage": {
+    "input_tokens": 811,
+    "output_tokens": 13
+  },
+  "latency_ms": 1349,
+  "trace_id": "59d1235a1e5a6cc2cc7fe8676c134a9c"
+}

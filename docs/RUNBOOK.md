@@ -1,10 +1,15 @@
-# Customer operating runbook
+# AI Operations Hub operating runbook
 
-AI Operations Hub is a single-workstation deployment for the fictional Halcyon Freight Ltd.
-Use synthetic accounts and scenarios only. The handover configuration serves the employee
-assistant and admin workspace on `127.0.0.1:8080`. PostgreSQL, the direct API, Jaeger and
-its OpenTelemetry receivers stay on the Compose network. Do not bind the workspace to a shared
-network or open Jaeger to the network. The assistant does not require sign-in.
+AI Operations Hub is a single-workstation POC for the fictional Halcyon Freight Ltd.
+Use synthetic accounts and scenarios only. The customer-mode profile serves the admin
+workspace and Policy Assistant on `127.0.0.1:8080`; PostgreSQL, the direct API, Jaeger and its
+receivers stay on the Compose network. The reference app does not require sign-in. Customer
+handover and production are on hold.
+
+For FDE reproduction start with the [disposable launcher](project12/DEMO_SCRIPT.md#before-you-present-10-minutes)
+and [engineering handover](project12/ENGINEERING_HANDOVER.md). The commands in the next
+section document the separate customer-mode profile, not how to rebuild the presenter demo or
+authority to operate on retained storage.
 
 ## Install and start
 
@@ -32,8 +37,8 @@ network or open Jaeger to the network. The assistant does not require sign-in.
    `migrate` must finish successfully; `api`, `web`, `postgres` and `jaeger` should be
    healthy. Only `web` should show a host port binding. A displayed container port without
    a host port is not a host binding.
-4. Open [ResolveIT Assistant](http://127.0.0.1:8080/) and
-   [ResolveIT Admin Centre](http://127.0.0.1:8080/admin). Check
+4. Open [Policy Assistant](http://127.0.0.1:8080/reference) and
+   [AI Operations Hub](http://127.0.0.1:8080/admin). Check
    [readiness](http://127.0.0.1:8080/api/v1/health/ready). With no model eligible, it reports
    `not_ready` with the failed `model` check and a request reference. Do not treat successful
    sign-in or a seeded active prompt as employee release approval.
@@ -60,7 +65,7 @@ docker compose -f docker-compose.yml -f compose.handover.yml exec api python -m 
 docker compose -f docker-compose.yml -f compose.handover.yml exec api python -m app.admin create-user local-auditor --display-name "Local auditor"
 ```
 
-In the admin workspace, open **User access**, select the account, and assign only the required
+In the admin workspace, open **Access Management**, select the account, and assign only the required
 bundles. A new account starts with no bundles. **Support analyst** investigates traces and
 reads prompt/configuration history; **Prompt manager** also edits/publishes prompts and runs
 playground tests; **Auditor** reviews history and reads prompts and configuration without
@@ -73,9 +78,9 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
 
 ## Manage prompts and configuration
 
-- **Prompts:** open a prompt and save a new blank draft or copy a saved version. The version
+- **Prompt Management:** open a prompt and save a new blank draft or copy a saved version. The version
   list marks which version employees receive and which one is selected; **Compare with active**
-  highlights the lines that differ. **Test in playground** opens the Playground on exactly that
+  highlights the lines that differ. **Test in Playground** opens the Playground on exactly that
   prompt and version, with a synthetic question; it does not publish or store the conversation.
   To activate a draft, publish it with a change note; the confirmation names the version it
   replaces. If needed, use the same action on a previous archived version. The next employee
@@ -83,7 +88,7 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
   and review the new active version before confirming again. No prompt and model combination has
   been approved for employee use. Keep
   confidential text out of notes and do not paste in ticket exports.
-- **Configuration:** capture the current working version before editing. Choose an eligible
+- **Runtime Configuration:** capture the current working version before editing. Choose an eligible
   local model and adjust temperature, output tokens, timeout or keep-alive; the dialog lists the
   exact before and after values before you save with a note. A stale edit is rejected with a
   **Reload history** button; review the new active settings and retry. To undo, select the last
@@ -99,7 +104,7 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
   listing, save, restore and inference; changing a tag's digest invalidates its eligibility.
   Model eligibility is separate from the human decision to release a fixed model, prompt and
   settings combination after unseen, repeated evaluations with no critical failures.
-- **Audit history:** filter by an actor’s exact username and inclusive **From**/**Through**
+- **Change History:** filter by an actor’s exact username and inclusive **From**/**Through**
   dates in the browser’s local time zone. Action and target filters can narrow the result.
   **View details** shows before/after fields, the note, IDs and permission-aware links.
   **Older events** continues past the latest 25 matches. Unattributed records include account
@@ -110,7 +115,7 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
 ## Investigate a reference ID
 
 1. Ask for the 32-character reference ID only, not the employee’s question or reply. The
-   assistant page shows it beside a **Copy** button for answers and for errors. In **Traces**,
+   assistant page shows it beside a **Copy** button for answers and for errors. In **Observability**,
    paste it under **Reference ID** and open the trace. **Back to results** returns to the
    search you last applied.
 2. Check the outcome, HTTP status, failure explanation, and the highlighted operation.
@@ -206,7 +211,7 @@ image digests. Back up the database, keep the old source and images available, a
 release against a recovered copy first. With the customer’s maintenance window approved,
 start the pinned release via the same two Compose files using `up -d --build --wait`;
 the one-shot migration will run before the API starts. Verify readiness, sign-in, a
-synthetic assistant request, its trace, and Audit history. If a backwards-compatible app
+synthetic assistant request, its trace, and Change History. If a backwards-compatible app
 rollback is documented, use the earlier release. If schema compatibility is uncertain,
 recover the pre-upgrade backup into a fresh environment rather than starting an older app
 against a newer database. PostgreSQL major upgrades require a planned dump/restore or
@@ -232,6 +237,10 @@ against a newer database. PostgreSQL major upgrades require a planned dump/resto
 
 ## Run the connected demonstration
 
-Use the [Phase 5 delivery report](evidence/phase5/REPORT.md) for the recorded evidence and the
-[recovery walkthrough](DEMO.md) for the operator sequence. Run it on a disposable synthetic
-environment only. Do not lower the timeout of a shared running installation for a demo.
+Use the [Project 12 demo script](project12/DEMO_SCRIPT.md) and
+[operational reconciliation](project12/OPERATIONS_RECONCILIATION.md). Run on a verified
+disposable synthetic environment only; do not lower the timeout or publish a draft on a
+retained installation. After the drill, check the original prompt version and compare the
+restored runtime values against the pre-drill working revision. The
+[Phase 5 report](evidence/phase5/REPORT.md) and [walkthrough](DEMO.md) are historical; neither
+establishes backup/restore or customer acceptance.

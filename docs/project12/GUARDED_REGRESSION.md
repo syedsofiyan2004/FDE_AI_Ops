@@ -46,3 +46,16 @@ E2E, 116 frontend unit, and 18 browser tests passed** (13 standard in the contin
 corrected standard journeys on the focused rerun, one trace-store outage and one synthetic
 handover). Static checks and frontend build passed. These are aggregate verified results
 across runs, not a single uninterrupted all-green invocation.
+
+## Final closeout run on current merged main
+
+The approved [10 December closeout run](../evidence/project12/closeout-2026-12-10-full-01/)
+completed in one uninterrupted invocation (exit 0) on
+`18e9d8cb3f394ff2c17571920b386af88465635b`, in fresh and independently verified disposable storage.
+Static checks and build passed; 167 backend unit, 46 integration, 7 backend E2E,
+116 frontend unit and 18 browser tests passed (16 standard, one trace-store outage, one
+synthetic handover). The safe edge 502, customer-mode model denial, loopback-only handover
+and Python licence inventory checks completed in that run. It does not replace earlier
+captures or establish repeatability on a used database. The separate
+[wrong-target refusal](../evidence/project12/closeout-2026-12-10-wrong-target/wrong-target-refused.txt)
+also passed; see the [closeout checks](CLOSEOUT_CHECKS.md#regression-status).

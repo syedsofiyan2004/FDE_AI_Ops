@@ -1,0 +1,8 @@
+$ uv run --frozen --no-sync python -m scripts.test_target --proxy-unavailable
+# cwd: backend
+# started (UTC): 2026-12-10T09:30:05+00:00
+
+HTTP 502 {"error":{"code":"proxy_unavailable","message":"The web proxy could not get a response from the API.","trace_id":null}}
+Verified regression target: aiops-regression-679d6fc9eba0404da1a63676 / aiops_run_679d6fc9eba0404da1a63676
+
+# exit code: 0

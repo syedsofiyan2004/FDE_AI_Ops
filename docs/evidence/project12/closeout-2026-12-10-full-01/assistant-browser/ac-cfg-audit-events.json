@@ -1,0 +1,68 @@
+[
+  {
+    "id": "3a1814d5-cbe4-445e-91b1-91fb16779cf2",
+    "occurred_at": "2026-12-10T09:28:16.960924Z",
+    "actor_id": "482cbf0b-ff04-4205-bdde-d4b2f07a8186",
+    "actor_username": "phase2-admin-ca959e50",
+    "action": "config.updated",
+    "target_type": "runtime_config_version",
+    "target_id": "dd574920-360d-44eb-9b15-3a08efcd7ac4",
+    "before": {
+      "version": 3,
+      "settings": {
+        "model": "qwen2.5:1.5b",
+        "temperature": 0.2,
+        "max_output_tokens": 512,
+        "timeout_seconds": 120,
+        "keep_alive": "10m"
+      }
+    },
+    "after": {
+      "restored_from_version": null,
+      "version": 4,
+      "settings": {
+        "model": "qwen2.5:1.5b",
+        "temperature": 0.45,
+        "max_output_tokens": 32,
+        "timeout_seconds": 120,
+        "keep_alive": "10m"
+      }
+    },
+    "change_note": "Synthetic browser configuration update.",
+    "trace_id": "ce8744cc5b2923ae3380b6c96729bd0c",
+    "prompt": null
+  },
+  {
+    "id": "d8d81f72-b8a4-4757-af00-5ac59f14c843",
+    "occurred_at": "2026-12-10T09:28:24.256316Z",
+    "actor_id": "482cbf0b-ff04-4205-bdde-d4b2f07a8186",
+    "actor_username": "phase2-admin-ca959e50",
+    "action": "config.restored",
+    "target_type": "runtime_config_version",
+    "target_id": "6e564242-ea9f-4f12-bf6a-56f943d254c5",
+    "before": {
+      "version": 4,
+      "settings": {
+        "model": "qwen2.5:1.5b",
+        "temperature": 0.45,
+        "max_output_tokens": 32,
+        "timeout_seconds": 120,
+        "keep_alive": "10m"
+      }
+    },
+    "after": {
+      "restored_from_version": 3,
+      "version": 5,
+      "settings": {
+        "model": "qwen2.5:1.5b",
+        "temperature": 0.2,
+        "max_output_tokens": 512,
+        "timeout_seconds": 120,
+        "keep_alive": "10m"
+      }
+    },
+    "change_note": "Synthetic browser configuration restore.",
+    "trace_id": "b4bf42f1efb9e04fe581d81aa223e0f1",
+    "prompt": null
+  }
+]

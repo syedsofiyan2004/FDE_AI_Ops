@@ -1,0 +1,63 @@
+$ uv run --frozen pytest tests/integration -v
+# cwd: backend
+# started (UTC): 2026-12-10T09:22:08+00:00
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- D:\Admin_Centre\backend\.pytest_cache\project12-closeout-source-18e9d8c\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Admin_Centre\backend\.pytest_cache\project12-closeout-source-18e9d8c\backend
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collecting ... collected 46 items
+
+tests/integration/test_admin.py::test_auditor_filters_history_pages_and_opens_legacy_prompt_references PASSED [  2%]
+tests/integration/test_admin.py::test_every_admin_endpoint_requires_authentication PASSED [  4%]
+tests/integration/test_admin.py::test_admin_session_permissions_audit_and_csrf PASSED [  6%]
+tests/integration/test_admin.py::test_throttling_and_session_expiry PASSED [  8%]
+tests/integration/test_admin.py::test_concurrent_publishes_preserve_single_active_version_and_audit PASSED [ 10%]
+tests/integration/test_admin.py::test_first_publication_requires_explicit_no_active_confirmation PASSED [ 13%]
+tests/integration/test_admin.py::test_runtime_role_cannot_modify_audit_or_version_content[UPDATE audit_events SET action = 'synthetic'] PASSED [ 15%]
+tests/integration/test_admin.py::test_runtime_role_cannot_modify_audit_or_version_content[DELETE FROM audit_events] PASSED [ 17%]
+tests/integration/test_admin.py::test_runtime_role_cannot_modify_audit_or_version_content[TRUNCATE audit_events] PASSED [ 19%]
+tests/integration/test_admin.py::test_runtime_role_cannot_modify_audit_or_version_content[UPDATE prompt_versions SET system_prompt = 'synthetic'] PASSED [ 21%]
+tests/integration/test_admin.py::test_runtime_role_cannot_modify_audit_or_version_content[UPDATE runtime_config_versions SET settings = '{}'::jsonb] PASSED [ 23%]
+tests/integration/test_admin.py::test_runtime_role_cannot_modify_audit_or_version_content[DELETE FROM runtime_config_versions] PASSED [ 26%]
+tests/integration/test_admin.py::test_customer_policy_blocks_save_restore_and_execution_but_preserves_history PASSED [ 28%]
+tests/integration/test_admin.py::test_failed_audit_insert_rolls_back_publication PASSED [ 30%]
+tests/integration/test_admin.py::test_runtime_changes_are_live_validated_restorable_and_audited PASSED [ 32%]
+tests/integration/test_admin.py::test_playground_draft_execution_has_no_persisted_effect PASSED [ 34%]
+tests/integration/test_admin.py::test_config_concurrent_edits_and_audit_failure_leave_one_active_version PASSED [ 36%]
+tests/integration/test_api_live.py::test_a_newly_activated_version_is_used_without_restart PASSED [ 39%]
+tests/integration/test_api_live.py::test_real_request_spans_never_contain_message_content PASSED [ 41%]
+tests/integration/test_api_live.py::test_no_active_prompt_returns_503_prompt_not_configured PASSED [ 43%]
+tests/integration/test_api_live.py::test_unavailable_backend_returns_503_and_marks_the_chat_span[ollama-unreachable] PASSED [ 45%]
+tests/integration/test_api_live.py::test_unavailable_backend_returns_503_and_marks_the_chat_span[model-not-installed] PASSED [ 47%]
+tests/integration/test_api_live.py::test_cloud_model_is_refused_without_any_request_to_ollama PASSED [ 50%]
+tests/integration/test_api_live.py::test_readiness_is_200_when_every_dependency_is_healthy PASSED [ 52%]
+tests/integration/test_api_live.py::test_readiness_is_503_and_names_the_failed_check[database-down] PASSED [ 54%]
+tests/integration/test_api_live.py::test_readiness_is_503_and_names_the_failed_check[ollama-down] PASSED [ 56%]
+tests/integration/test_api_live.py::test_readiness_is_503_and_names_the_failed_check[model-missing] PASSED [ 58%]
+tests/integration/test_api_live.py::test_readiness_is_503_and_names_the_failed_check[model-cloud] PASSED [ 60%]
+tests/integration/test_api_live.py::test_readiness_is_503_and_names_the_failed_check[no-active-prompt] PASSED [ 63%]
+tests/integration/test_database.py::test_migration_downgrades_to_base_and_upgrades_to_head_without_drift PASSED [ 65%]
+tests/integration/test_database.py::test_seed_is_idempotent PASSED       [ 67%]
+tests/integration/test_database.py::test_runtime_seed_is_idempotent_and_database_enforces_one_active_row PASSED [ 69%]
+tests/integration/test_database.py::test_partial_unique_index_rejects_a_second_active_version PASSED [ 71%]
+tests/integration/test_database.py::test_a_second_draft_version_is_allowed PASSED [ 73%]
+tests/integration/test_database.py::test_blank_system_prompt_is_rejected_by_the_database PASSED [ 76%]
+tests/integration/test_database.py::test_resolver_returns_the_active_version_and_follows_a_switch_without_restart PASSED [ 78%]
+tests/integration/test_ollama_live.py::test_live_tags_contract_lists_the_configured_model_as_local PASSED [ 80%]
+tests/integration/test_ollama_live.py::test_live_chat_contract[10m] PASSED [ 82%]
+tests/integration/test_ollama_live.py::test_live_chat_contract[600] PASSED [ 84%]
+tests/integration/test_ollama_live.py::test_live_chat_contract[-1] PASSED [ 86%]
+tests/integration/test_ollama_live.py::test_live_chat_contract[0] PASSED [ 89%]
+tests/integration/test_ollama_live.py::test_installed_remote_models_are_reported_as_remote_and_refused PASSED [ 91%]
+tests/integration/test_traces_live.py::test_jaeger_query_contract_matches_the_client PASSED [ 93%]
+tests/integration/test_traces_live.py::test_trace_explorer_finds_and_explains_genuine_executions PASSED [ 95%]
+tests/integration/test_traces_live.py::test_unreachable_trace_store_shows_no_trace_data PASSED [ 97%]
+tests/integration/test_traces_live.py::test_live_assistant_rate_limit_is_a_genuine_http_only_failure PASSED [100%]
+
+======================= 46 passed in 121.06s (0:02:01) ========================
+
+# exit code: 0

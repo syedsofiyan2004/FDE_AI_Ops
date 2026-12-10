@@ -1,0 +1,109 @@
+$ uv run --frozen --no-sync pytest tests/integration/test_database.py::test_seed_is_idempotent tests/integration/test_database.py::test_migration_downgrades_to_base_and_upgrades_to_head_without_drift -q
+# cwd: backend
+# started (UTC): 2026-12-10T09:10:45+00:00
+
+EE                                                                       [100%]
+=================================== ERRORS ====================================
+__________________ ERROR at setup of test_seed_is_idempotent __________________
+
+self = <Coroutine test_seed_is_idempotent>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+.venv\Lib\site-packages\pytest_asyncio\plugin.py:565: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\pytest_asyncio\plugin.py:936: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+tests\integration\conftest.py:26: in target
+    target = Target.load()
+             ^^^^^^^^^^^^^
+scripts\test_target.py:79: in load
+    return cls(Settings(_env_file=None))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <scripts.test_target.Target object at 0x0000025EEE93C500>
+settings = Settings(app_env='local', service_version='0.1.0', postgres_host='127.0.0.1', postgres_port=61804, postgres_db='aiops_...ost', '127.0.0.1', '::1', 'jaeger'], jaeger_query_timeout_seconds=10.0, cors_allowed_origins=['http://localhost:5173'])
+
+    def __init__(self, settings: Settings) -> None:
+        run_id = settings.regression_run_id
+        if not run_id or not re.fullmatch(RUN_PATTERN, run_id):
+            raise TargetError("A verifier-owned regression run is required.")
+        self.run_id = run_id
+        self.project = f"aiops-regression-{run_id}"
+        self.database = f"aiops_run_{run_id}"
+        self.settings = settings
+        if (
+            settings.postgres_db != self.database
+            or settings.postgres_user != self.database
+            or settings.postgres_host != "127.0.0.1"
+        ):
+>           raise TargetError("Refusing non-run-owned PostgreSQL target.")
+E           scripts.test_target.TargetError: Refusing non-run-owned PostgreSQL target.
+
+scripts\test_target.py:75: TargetError
+_ ERROR at setup of test_migration_downgrades_to_base_and_upgrades_to_head_without_drift _
+
+self = <Coroutine test_migration_downgrades_to_base_and_upgrades_to_head_without_drift>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+.venv\Lib\site-packages\pytest_asyncio\plugin.py:565: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\integration\conftest.py:26: in target
+    target = Target.load()
+             ^^^^^^^^^^^^^
+scripts\test_target.py:79: in load
+    return cls(Settings(_env_file=None))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <scripts.test_target.Target object at 0x0000025EEE93C500>
+settings = Settings(app_env='local', service_version='0.1.0', postgres_host='127.0.0.1', postgres_port=61804, postgres_db='aiops_...ost', '127.0.0.1', '::1', 'jaeger'], jaeger_query_timeout_seconds=10.0, cors_allowed_origins=['http://localhost:5173'])
+
+    def __init__(self, settings: Settings) -> None:
+        run_id = settings.regression_run_id
+        if not run_id or not re.fullmatch(RUN_PATTERN, run_id):
+            raise TargetError("A verifier-owned regression run is required.")
+        self.run_id = run_id
+        self.project = f"aiops-regression-{run_id}"
+        self.database = f"aiops_run_{run_id}"
+        self.settings = settings
+        if (
+            settings.postgres_db != self.database
+            or settings.postgres_user != self.database
+            or settings.postgres_host != "127.0.0.1"
+        ):
+>           raise TargetError("Refusing non-run-owned PostgreSQL target.")
+E           scripts.test_target.TargetError: Refusing non-run-owned PostgreSQL target.
+
+scripts\test_target.py:75: TargetError
+=========================== short test summary info ===========================
+ERROR tests/integration/test_database.py::test_seed_is_idempotent - scripts.t...
+ERROR tests/integration/test_database.py::test_migration_downgrades_to_base_and_upgrades_to_head_without_drift
+2 errors in 1.21s
+
+# exit code: 1

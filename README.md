@@ -6,12 +6,12 @@ It runs entirely on one machine (local-first) with React, FastAPI, PostgreSQL, O
 
 ## Status
 
-**Project 12 scope correction (10 December 2026, ADR-029): at the demonstration readiness gate.**
-The product was refocused from an employee IT help desk to the customer-owned administration
-workspace. Start with the [Project 12 delivery index](docs/project12/README.md), the
-[seven-minute demonstration](docs/project12/DEMO_SCRIPT.md) and the
-[evidence report](docs/evidence/project12/REPORT.md). No prompt or model is approved for
-unrestricted use; the release hold and outstanding approvals are unchanged.
+**Project 12: local synthetic POC demonstrated on 10 December 2026 (owner-reported).**
+The FDE submission is due 11 December 2026. Feature scope is frozen. Start with the
+[final submission index](docs/project12/README.md) and
+[engineering handover](docs/project12/ENGINEERING_HANDOVER.md) for the build identity, measured
+results and open checks. This is not customer acceptance or production approval. No prompt or
+model is approved for unrestricted use; the release hold and outstanding approvals are unchanged.
 
 Earlier phases (prompt lifecycle, versioned runtime configuration, playground, role-based access,
 Trace Explorer, audit history, local handover) are retained; see the
@@ -22,7 +22,11 @@ superseded; its [report](docs/evidence/resolveit-demo/REPORT.md) is kept as hist
 
 ## Run it locally (development)
 
-For **customer handover** use both Compose files; only `127.0.0.1:8080` is exposed:
+For the **synthetic POC**, follow the [disposable demonstration startup](docs/project12/DEMO_SCRIPT.md#before-you-present-10-minutes).
+Do not rebuild the retained stack to reproduce the submission. The separate **customer-mode
+profile** is for verification and future authorized handover, not release approval. With both
+Compose files only `127.0.0.1:8080` is exposed, and inference is denied with the default empty
+model allowlist:
 
 ```sh
 docker compose -f docker-compose.yml -f compose.handover.yml up -d --build --wait
@@ -52,22 +56,22 @@ Steps:
    or [Jaeger](http://127.0.0.1:16686). The API is at <http://127.0.0.1:8001>.
 
 Provision other local accounts with `docker compose exec api python -m app.admin create-user <username>`.
-They start with no bundles; an administrator grants access from **User access**. If the browser
+They start with no bundles; an administrator grants access from **Access Management**. If the browser
 uses a custom port or TLS origin, set `AUTH_ALLOWED_ORIGINS` to the exact origin(s) and set
 `AUTH_SECURE_COOKIES=true` when terminating TLS in a reverse proxy.
 
 On upgrade, Compose seeds configuration v1 from `OLLAMA_MODEL`, `OLLAMA_KEEP_ALIVE` and
 the `LLM_*` model defaults. Once seeded, these variables no longer change the active settings.
-Use **Configuration** to save or restore a revision; the next execution uses it without a restart.
+Use **Runtime Configuration** to save or restore a revision; the next execution uses it without a restart.
 Use **Playground** to try a saved version, including a draft, without publishing it.
 
-Use **Traces** (bundles with `traces:read`: Support analyst, Prompt manager, Administrator) to
+Use **Observability** (bundles with `traces:read`: Support analyst, Prompt manager, Administrator) to
 paste the reference ID an employee reports, or to filter executions by time range, outcome,
 latency, source, prompt version and configuration version. A trace page explains what failed or
 was slow, shows the operation waterfall and safe metadata, and links to the prompt and
 configuration history that served it. Message content is never recorded or shown.
 
-Use **Audit history** with `audit:read` to filter administrative activity by actor and local
+Use **Change History** with `audit:read` to filter administrative activity by actor and local
 dates, expand a change to compare recorded before/after values, and open the relevant version
 or request trace if you have read access to that destination.
 

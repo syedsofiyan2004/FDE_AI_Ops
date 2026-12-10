@@ -1,0 +1,35 @@
+$ npm run e2e
+# cwd: frontend
+# started (UTC): 2026-12-10T09:26:33+00:00
+
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> aiops-hub-web@0.1.0 e2e
+> playwright test
+
+Verified regression target: aiops-regression-679d6fc9eba0404da1a63676 / aiops_run_679d6fc9eba0404da1a63676
+
+Running 16 tests using 1 worker
+
+(node:19684) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 e2e\admin.spec.ts:41:1 › AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, and roll back (17.1s)
+  ok  2 e2e\assistant.spec.ts:30:1 › AC-S1: the reference application returns an answer with prompt, model, latency and reference ID (8.9s)
+  ok  3 e2e\assistant.spec.ts:78:1 › AC-S8 (UI): a blank question cannot be sent (783ms)
+  ok  4 e2e\journeys.spec.ts:111:1 › J1: an employee's reference ID takes an analyst to the exact versions and back to the same search (10.9s)
+  ok  5 e2e\journeys.spec.ts:220:1 › J2: a draft is compared, tested and traced without changing what employees get; publishing needs a note (12.9s)
+  ok  6 e2e\journeys.spec.ts:338:1 › J3: a model timeout is diagnosed from its reference ID, recovered by restoring settings, and audited (20.7s)
+  ok  7 e2e\journeys.spec.ts:481:1 › J4: each role sees and can do only what its permissions allow, sessions end cleanly, and the last administrator is protected (11.3s)
+  ok  8 e2e\project12.spec.ts:19:1 › P1: the root opens the AI Operations Hub sign-in, branded with one Preview indicator and no IT help desk (1.4s)
+  ok  9 e2e\project12.spec.ts:37:1 › P2: the reference application answers from the policy with a genuine reference that opens in Observability (6.8s)
+  ok 10 e2e\project12.spec.ts:90:1 › P3: a message that looks like a password is withheld before any request (850ms)
+  ok 11 e2e\runtime.spec.ts:69:1 › AC-CFG and AC-PLY: save and restore live settings, and run a draft without publishing (14.4s)
+  ok 12 e2e\traces.spec.ts:47:1 › AC-TRC: an analyst follows a reference ID to the cause of a failure and filters executions (39.0s)
+  ok 13 e2e\ui-quality.spec.ts:65:1 › every screen fits the page at 1440, 1280, 1024, 768 and 390 px, and loads nothing from another origin (42.4s)
+  ok 14 e2e\ui-quality.spec.ts:102:1 › on a narrow screen the navigation is a drawer that traps focus, closes with Escape and returns focus (3.3s)
+  ok 15 e2e\ui-quality.spec.ts:126:1 › the keyboard reaches a skip link first, focus is always visible, and reduced motion is honoured (1.9s)
+  ok 16 e2e\ui-quality.spec.ts:157:1 › the reference application is usable at 390 px with the keyboard alone (1.2s)
+
+  16 passed (3.4m)
+
+# exit code: 0
