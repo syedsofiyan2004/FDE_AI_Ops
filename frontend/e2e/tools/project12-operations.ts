@@ -115,7 +115,7 @@ async function ask(page: Page, question: string): Promise<Answer> {
   const response = await responded;
   const body = (await response.json()) as { reply?: string; trace_id?: string; prompt?: { key: string; version: number }; error?: { code: string; trace_id: string | null } };
   if (response.ok()) {
-    await page.getByTestId("reply-trace-id").last().waitFor();
+    await page.getByTestId("ai-message").last().waitFor();
     return { ok: true, status: response.status(), traceId: body.trace_id ?? "", reply: body.reply ?? "", prompt: `${body.prompt?.key} v${body.prompt?.version}`, errorCode: "" };
   }
   await page.getByRole("alert").waitFor();

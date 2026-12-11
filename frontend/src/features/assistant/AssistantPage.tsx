@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
-import { AiMessage, ReferenceLine, ThinkingBubble, UserBubble } from "@/features/assistant/ConversationParts";
+import { AiMessage, TechnicalDetails, ThinkingBubble, UserBubble } from "@/features/assistant/ConversationParts";
 import { looksLikeCredentialOffer } from "@/features/assistant/safety";
 import { SUGGESTED_QUESTIONS } from "@/features/assistant/suggestions";
 import type { Turn, UserTurn } from "@/features/assistant/turns";
@@ -149,8 +149,7 @@ export function AssistantPage() {
             <div>
               <h2 id="welcome-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">Ask about the travel and expense policy</h2>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Answers are generated from the reference policy (TE) by the same execution engine the admin workspace
-                manages. Each answer has a reference ID that administrators can investigate in Observability.
+                Ask about booking travel, spending limits or claiming expenses under the reference policy.
               </p>
             </div>
             <div role="group" aria-label="Suggested questions" className="flex flex-wrap gap-2">
@@ -175,8 +174,10 @@ export function AssistantPage() {
                   <p>{error.message}</p>
                   {error.traceId ? (
                     <>
-                      <ReferenceLine traceId={error.traceId} testId="error-trace-id" />
-                      <p>An administrator can open this reference ID to see what failed. Your question is still in the box below.</p>
+                      <p>Your question is still in the box below.</p>
+                      <TechnicalDetails traceId={error.traceId} testId="error-trace-id">
+                        <p>An administrator can use this reference ID to investigate the failure.</p>
+                      </TechnicalDetails>
                     </>
                   ) : (
                     <p>No reference ID is available for this error. Your question is still in the box below; try again shortly.</p>
@@ -209,7 +210,7 @@ export function AssistantPage() {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          Answers come from a local model and can be wrong. The assistant cannot book travel or handle claims, and
+          AI-generated answers can be wrong. The assistant cannot book travel or handle claims, and
           conversations are not saved.
         </p>
       </main>

@@ -94,8 +94,14 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
   **Reload history** button; review the new active settings and retry. To undo, select the last
   working revision (the page compares it with the active settings) and click **Restore
   settings**; the dialog shows what will change, then confirm with a note. This creates a new
-  active revision with the old values; earlier versions remain in history. **View configuration
-  audit events** opens the audit history filtered to configuration changes.
+  active revision with the old settings; earlier versions remain in history. It does not roll back
+  policy text. **View configuration audit events** opens the audit history filtered to configuration changes.
+- **Check an unexpected policy answer:** compare the published prompt with the draft in
+  **Prompt Management**, then use **New conversation** in the Policy Assistant to retest without
+  previous questions and answers. Open the execution's **Technical details** and use its reference
+  in **Observability** to verify the prompt revision, runtime revision and model. Check the answer
+  against the policy, even if execution succeeded. To isolate the effect of a policy edit, compare
+  the two prompt versions in **Playground** with the same model and question.
 - **Model eligibility:** handover enables `customer` mode. `CUSTOMER_MODEL_DIGESTS` is a local,
   operator-owned JSON object mapping exact Ollama tags to the approved 64-character lowercase
   manifest digests from `/api/tags`. Do not populate it from the installed inventory. It defaults
@@ -132,10 +138,10 @@ pre-change backup.
 
 ## Investigate a reference ID
 
-1. Ask for the 32-character reference ID only, not the employee’s question or reply. The
-   assistant page shows it beside a **Copy** button for answers and for errors. In **Observability**,
-   paste it under **Reference ID** and open the trace. **Back to results** returns to the
-   search you last applied.
+1. Ask for the 32-character reference ID only, not the employee’s question or reply. Open
+   **Technical details** on the answer or error to find the ID and **Copy** button. In
+   **Observability**, paste it under **Reference ID** and open the trace. **Back to results**
+   returns to the search you last applied.
 2. Check the outcome, HTTP status, failure explanation, and the highlighted operation.
    Inspect the waterfall and the versions used. Follow a prompt or configuration history link
    when you have its read permission. A missing or mismatched revision never selects another

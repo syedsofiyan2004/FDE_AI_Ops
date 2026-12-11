@@ -31,7 +31,7 @@ test("AC-S1: the reference application returns an answer with prompt, model, lat
   page,
 }) => {
   await page.goto("/reference");
-  await expect(page.getByText(/Answers come from a local model and can be wrong/)).toBeVisible();
+  await expect(page.getByText(/AI-generated answers can be wrong/)).toBeVisible();
 
   await page.getByLabel("Your question").fill("How much can I spend on meals on a full travel day?");
   await page.getByRole("button", { name: "Send" }).click();
@@ -39,6 +39,9 @@ test("AC-S1: the reference application returns an answer with prompt, model, lat
 
   const traceId = page.getByTestId("reply-trace-id");
   await expect(traceId).toHaveText(/^[0-9a-f]{32}$/, { timeout: 180_000 });
+  await expect(traceId).toBeHidden();
+  await page.getByText("Technical details", { exact: true }).click();
+  await expect(traceId).toBeVisible();
   const prompt = page.getByTestId("reply-prompt");
   await expect(prompt).toHaveText(/^business-policy-assistant v[1-9]\d*$/);
   const displayedVersion = (await prompt.textContent())?.match(/v(\d+)$/)?.[1];

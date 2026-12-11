@@ -47,7 +47,9 @@ test("P2: the reference application answers from the policy with a genuine refer
   const message = page.getByTestId("ai-message");
   const reference = message.getByTestId("reply-trace-id");
   await expect(reference).toHaveText(/^[0-9a-f]{32}$/, { timeout: 180_000 });
+  await expect(reference).toBeHidden();
   await message.getByText("Technical details").click();
+  await expect(reference).toBeVisible();
   await expect(message.getByTestId("reply-prompt")).toHaveText(/^business-policy-assistant v[1-9]\d*$/);
   const referenceId = (await reference.textContent()) ?? "";
   await page.screenshot({ path: `${OUT}/p2-reference-answer.png`, fullPage: true });

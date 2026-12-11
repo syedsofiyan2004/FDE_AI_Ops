@@ -93,30 +93,35 @@ describe("asking a question", () => {
     const fetchMock = stubFetch(json(reply("Up to 150 per night [TE-05].")));
     render(<AssistantPage />);
 
-    await ask("  What is the hotel limit?  ");
+    const user = await ask("  What is the hotel limit?  ");
 
-    expect(await screen.findByText("Up to 150 per night [TE-05].")).toBeVisible();
+    expect(await screen.findByText("Up to 150 per night.")).toBeVisible();
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/v1/assistant/messages");
     expect(sentBody(fetchMock, 0)).toEqual({ message: "What is the hotel limit?", history: [] });
+    expect(screen.getByTestId("reply-trace-id")).not.toBeVisible();
+    await user.click(screen.getByText("Technical details"));
     expect(screen.getByTestId("reply-prompt")).toHaveTextContent("business-policy-assistant v1");
     expect(screen.getByTestId("reply-model")).toHaveTextContent("qwen2.5:1.5b");
     expect(screen.getByTestId("reply-latency")).toHaveTextContent("1.2 s");
     expect(screen.getByTestId("reply-tokens")).toHaveTextContent("10 in / 5 out");
+    expect(screen.getByTestId("reply-trace-id")).toBeVisible();
     expect(screen.getByTestId("reply-trace-id")).toHaveTextContent(TRACE_ID);
     expect(screen.getByRole("link", { name: /Investigate in Observability/ })).toHaveAttribute("href", `/admin/traces/${TRACE_ID}`);
     expect(screen.queryByRole("group", { name: "Suggested questions" })).not.toBeInTheDocument();
   });
 
-  it("sends earlier turns as history with the next question", async () => {
-    const fetchMock = stubFetch(json(reply("First answer")), json(reply("Second")));
+  it("hides policy codes and bold markers in the displayed answer but sends earlier turns unchanged", async () => {
+    const firstAnswer = "Up to **70 EUR** on a full travel day **[TE-06]**.";
+    const fetchMock = stubFetch(json(reply(firstAnswer)), json(reply("Second")));
     render(<AssistantPage />);
-    await ask("First question");
-    await screen.findByText("First answer");
+    await ask("**Meal allowance?**");
+    expect(await screen.findByText("Up to 70 EUR on a full travel day.")).toBeVisible();
+    expect(screen.getByText("**Meal allowance?**")).toBeVisible();
     await ask("Second question");
     await screen.findByText("Second");
     expect(sentBody(fetchMock, 1)).toEqual({
       message: "Second question",
-      history: [{ role: "user", content: "First question" }, { role: "assistant", content: "First answer" }],
+      history: [{ role: "user", content: "**Meal allowance?**" }, { role: "assistant", content: firstAnswer }],
     });
   });
 
@@ -136,6 +141,7 @@ describe("asking a question", () => {
     await screen.findByText("An answer.");
     const details = screen.getByTestId("reply-model").closest("details");
     expect(details).not.toHaveAttribute("open");
+    await user.click(screen.getByText("Technical details"));
     await user.click(screen.getByRole("button", { name: "Copy reference ID" }));
     expect(await navigator.clipboard.readText()).toBe(TRACE_ID);
   });
@@ -175,23 +181,29 @@ describe("asking a question", () => {
   });
 
   it("clears the conversation when New conversation is pressed", async () => {
-    stubFetch(json(reply("An answer")));
+    const fetchMock = stubFetch(json(reply("An answer")), json(reply("A fresh answer")));
     render(<AssistantPage />);
     const user = await ask("A question");
     await screen.findByText("An answer");
     await user.click(screen.getByRole("button", { name: "New conversation" }));
     expect(screen.queryByText("An answer")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "New conversation" })).toBeDisabled();
+    await ask("A question");
+    expect(await screen.findByText("A fresh answer")).toBeVisible();
+    expect(sentBody(fetchMock, 1)).toEqual({ message: "A question", history: [] });
   });
 });
 
 describe("failures", () => {
-  it("shows a failed execution's reference ID with an investigation link and keeps the question", async () => {
+  it("keeps the question and lets users reveal a failed execution's support reference", async () => {
     stubFetch(json({ error: { code: "ai_backend_timeout", message: "The AI service took too long. Try again.", trace_id: TRACE_ID } }, 504));
     render(<AssistantPage />);
-    await ask("Question");
+    const user = await ask("Question");
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("The AI service took too long. Try again.")).toBeVisible();
+    expect(within(alert).getByTestId("error-trace-id")).not.toBeVisible();
+    await user.click(within(alert).getByText("Technical details"));
+    expect(within(alert).getByTestId("error-trace-id")).toBeVisible();
     expect(within(alert).getByTestId("error-trace-id")).toHaveTextContent(TRACE_ID);
     expect(within(alert).getByRole("link", { name: /Investigate in Observability/ })).toHaveAttribute("href", `/admin/traces/${TRACE_ID}`);
     expect(screen.getByLabelText("Your question")).toHaveValue("Question");

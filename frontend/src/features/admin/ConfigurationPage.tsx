@@ -233,7 +233,7 @@ function RestoreSettings({ version, active, close, saved, reload }: {
   return (
     <Dialog open wide onOpenChange={(open) => { if (!open && !busy) close(); }}
       title={`Restore version ${version.version}`}
-      description="The previous settings will be copied into a new active revision. Existing history is preserved.">
+      description="Copies the previous model settings into a new active revision. The published prompt and policy text do not change.">
       <form className="space-y-4" onSubmit={(event) => { void submit(event); }}>
         {error !== null && <Problem error={error} />}
         <SettingsComparison caption={`Settings now compared with settings after restoring version ${version.version}`}
@@ -299,7 +299,7 @@ export function ConfigurationPage({ canWrite, canReadAudit = false }: { canWrite
       <Notice tone="info">
         <p>
           Changes apply to the next execution, with no restart or redeployment. Saving or restoring creates a new
-          revision; earlier revisions are never overwritten.
+          revision; earlier revisions are never overwritten. Change or roll back policy text in Prompt Management.
         </p>
       </Notice>
       {notice && <p role="status" className="rounded-md border border-success-border bg-success-soft p-3 text-sm font-medium text-success">{notice}</p>}

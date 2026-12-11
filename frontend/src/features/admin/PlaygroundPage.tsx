@@ -15,6 +15,7 @@ import { RuntimeSettingsSummary } from "@/features/admin/RuntimeSettingsSummary"
 import { tracePath } from "@/features/admin/trace-format";
 import { Facts, Loading, PageHeader, Problem, selectClass } from "@/features/admin/ui";
 import { useRemote } from "@/features/admin/use-remote";
+import { formatModelReply } from "@/lib/model-reply";
 
 const MAX_MESSAGE = 2000;
 const versionTone: Record<Version["status"], Tone> = { active: "success", draft: "warning", archived: "neutral" };
@@ -76,7 +77,7 @@ function RunResult({ result, canInspectTraces, selectedVersion }: {
             <p>This is the result of an earlier run of prompt v{prompt.version}. Run again to test the version now selected.</p>
           </Notice>
         )}
-        <p className="rounded-md border bg-muted p-4 text-sm leading-6 whitespace-pre-wrap break-words">{result.reply || "The model returned no text."}</p>
+        <p className="rounded-md border bg-muted p-4 text-sm leading-6 whitespace-pre-wrap break-words">{formatModelReply(result.reply) || "The model returned no text."}</p>
         {result.finish_reason === "length" && (
           <Notice tone="warning" title="The reply was cut off">
             <p>The model stopped at the maximum output length, so the reply may be incomplete. This is not an execution failure. An administrator can raise the output limit in the configuration settings.</p>

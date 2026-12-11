@@ -1,8 +1,10 @@
 import { Activity, LockKeyhole, Sparkles } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { CopyButton } from "@/components/ui/copy-button";
 import { Notice } from "@/components/ui/notice";
 import type { AiTurn, UserTurn } from "@/features/assistant/turns";
+import { formatPolicyReply } from "@/lib/model-reply";
 
 function formatLatency(latencyMs: number): string {
   return `${(latencyMs / 1000).toFixed(1)} s`;
@@ -17,7 +19,7 @@ function Avatar() {
 }
 
 /** The reference ID of a genuine execution, with copy and a direct link to its trace in Observability. */
-export function ReferenceLine({ traceId, testId }: { traceId: string; testId: string }) {
+function ReferenceLine({ traceId, testId }: { traceId: string; testId: string }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <span className="text-xs font-medium text-muted-foreground">Reference ID</span>
@@ -27,6 +29,18 @@ export function ReferenceLine({ traceId, testId }: { traceId: string; testId: st
         <Activity className="size-3.5" aria-hidden="true" /> Investigate in Observability
       </a>
     </div>
+  );
+}
+
+export function TechnicalDetails({ traceId, testId, children }: { traceId: string; testId: string; children?: ReactNode }) {
+  return (
+    <details className="text-xs text-muted-foreground">
+      <summary className="w-fit cursor-pointer rounded py-1 font-medium select-none hover:text-foreground">Technical details</summary>
+      <div className="mt-2 space-y-3">
+        <ReferenceLine traceId={traceId} testId={testId} />
+        {children}
+      </div>
+    </details>
   );
 }
 
@@ -61,7 +75,7 @@ export function ThinkingBubble() {
             <span key={dot} className="size-1.5 rounded-full bg-primary motion-safe:animate-bounce" style={{ animationDelay: `${dot * 150}ms` }} />
           ))}
         </span>
-        <p role="status" className="text-sm text-muted-foreground">Generating an answer. The local model can take up to a minute.</p>
+        <p role="status" className="text-sm text-muted-foreground">Generating an answer…</p>
       </div>
     </div>
   );
@@ -69,22 +83,21 @@ export function ThinkingBubble() {
 
 export function AiMessage({ turn }: { turn: AiTurn }) {
   const { meta } = turn;
+  const reply = formatPolicyReply(turn.content);
   return (
     <article aria-label="AI-generated answer" className="flex gap-3" data-testid="ai-message">
       <Avatar />
       <div className="min-w-0 flex-1 space-y-3 rounded-2xl rounded-tl-sm border bg-card px-4 py-3.5 shadow-xs">
         <p className="text-xs font-medium text-muted-foreground">AI-generated answer</p>
-        <p className="text-[0.9375rem] leading-relaxed whitespace-pre-wrap">{turn.content}</p>
+        <p className="text-[0.9375rem] leading-relaxed whitespace-pre-wrap">{reply.trim() ? reply : "The model returned no answer text."}</p>
         {(meta.finish_reason === "length" || meta.finish_reason === "max_tokens") && (
           <Notice tone="warning" title="This answer may be cut short">
             <p>It reached the configured output limit.</p>
           </Notice>
         )}
-        <div className="space-y-2 border-t pt-3">
-          <ReferenceLine traceId={meta.trace_id} testId="reply-trace-id" />
-          <details className="text-xs text-muted-foreground">
-            <summary className="w-fit cursor-pointer rounded py-1 select-none hover:text-foreground">Technical details</summary>
-            <dl className="mt-2 grid w-full grid-cols-[auto_1fr] gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr_auto_1fr]">
+        <div className="border-t pt-3">
+          <TechnicalDetails traceId={meta.trace_id} testId="reply-trace-id">
+            <dl className="grid w-full grid-cols-[auto_1fr] gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr_auto_1fr]">
               <dt>Prompt</dt>
               <dd data-testid="reply-prompt" className="text-foreground">{meta.prompt.key} v{meta.prompt.version}</dd>
               <dt>Model</dt>
@@ -96,7 +109,7 @@ export function AiMessage({ turn }: { turn: AiTurn }) {
                 {meta.usage.input_tokens ?? "?"} in / {meta.usage.output_tokens ?? "?"} out
               </dd>
             </dl>
-          </details>
+          </TechnicalDetails>
         </div>
       </div>
     </article>

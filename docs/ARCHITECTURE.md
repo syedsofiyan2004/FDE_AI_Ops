@@ -16,9 +16,13 @@ Both user experiences, the reference application and the admin workspace, call t
 administration workspace, **AI Operations Hub** (Self-Serve Customer Admin Portal). `/` redirects
 to `/admin`; each signed-in account lands on an Overview built only from permitted live state.
 Policy Assistant at `/reference` calls `POST /api/v1/assistant/messages` with a question and up
-to 10 earlier turns, renders the reply as plain text and links the reference ID to its trace.
+to 10 earlier turns. It renders replies as plain text without internal policy citations, while
+Playground keeps the citations for review. Formatting is display-only; replies in conversation
+history are unchanged. The reference ID and link to its trace are available under **Technical details**.
 `safety.ts` withholds an apparent credential before sending (best effort, not a security boundary).
-The engine resolves `ASSISTANT_PROMPT_KEY` (default `business-policy-assistant`). The prompt is
+The engine resolves the published version of `ASSISTANT_PROMPT_KEY` (default
+`business-policy-assistant`) separately from the active model configuration. Restoring runtime
+settings does not restore policy text. The prompt is
 seeded from `backend/app/modules/prompts/seed_data.py`; a drift test checks its rules against the
 synthetic travel and expense [knowledge set](reference-application/knowledge-set.json).
 Internal identities (`employee_assistant`, `employee-it-support`, DB names and API paths) remain

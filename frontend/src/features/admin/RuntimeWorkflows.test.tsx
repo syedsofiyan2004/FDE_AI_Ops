@@ -62,6 +62,7 @@ it("saves an installed model and restores a historical revision with a required 
   await user.click(screen.getByRole("button", { name: "Version 1" }));
   await user.click(screen.getByRole("button", { name: "Restore settings" }));
   const confirmation = within(screen.getByRole("dialog"));
+  expect(confirmation.getByText(/The published prompt and policy text do not change/)).toBeVisible();
   expect(confirmation.getByRole("button", { name: "Confirm restore" })).toBeDisabled();
   await user.type(confirmation.getByLabelText("Change note"), "Synthetic restore");
   await user.click(confirmation.getByRole("button", { name: "Confirm restore" }));
@@ -146,7 +147,7 @@ it("runs a selected draft with one trimmed message and renders a plain-text repl
   }]);
   vi.spyOn(adminApi, "versions").mockResolvedValue([draft, { ...draft, id: "live", version: 1, status: "active" }]);
   const run = vi.spyOn(adminApi, "runPlayground").mockResolvedValue({
-    reply: "<strong>Synthetic reply</strong>", prompt: { key: "employee-it-support", version: 2 },
+    reply: "<strong>**Synthetic reply** [TE-06]</strong>", prompt: { key: "employee-it-support", version: 2 },
     configuration: { version: 4, settings: initial.settings }, channel: "admin_playground",
     model: initial.settings.model, finish_reason: null, usage: { input_tokens: 10, output_tokens: 4 },
     latency_ms: 246, trace_id: traceId,
@@ -162,7 +163,7 @@ it("runs a selected draft with one trimmed message and renders a plain-text repl
   await user.type(screen.getByLabelText("Test message"), "  Synthetic question  ");
   await user.click(button);
   expect(run).toHaveBeenCalledWith("employee-it-support", 2, "Synthetic question");
-  expect(await screen.findByText("<strong>Synthetic reply</strong>")).toBeVisible();
+  expect(await screen.findByText("<strong>Synthetic reply [TE-06]</strong>")).toBeVisible();
   expect(screen.getByText(/Prompt v2 · Configuration v4/)).toBeVisible();
   expect(screen.getByText(traceId)).toBeVisible();
 });

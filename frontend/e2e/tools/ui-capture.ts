@@ -107,7 +107,7 @@ async function main(): Promise<void> {
     await shot("02-assistant-reply", "ANON", "/", async (page) => {
       await page.getByLabel("Your question").fill("What is the hotel limit per night?");
       await page.getByRole("button", { name: "Send" }).click();
-      await page.getByTestId("reply-trace-id").waitFor({ timeout: 240_000 });
+      await page.getByTestId("ai-message").waitFor({ timeout: 240_000 });
     });
     await shot("03-admin-sign-in", "ANON", "/admin", async (page) => { await heading(page, "Sign in"); });
     await shot("04-prompts-list", "ADMIN", "/admin/prompts", async (page) => { await heading(page, "Prompt Management"); await page.getByRole("table").waitFor(); });
@@ -182,7 +182,7 @@ async function main(): Promise<void> {
         await shot("25-assistant-error", "ANON", "/", async (page) => {
           await page.getByLabel("Your question").fill("Explain every hotel, meal and taxi rule in detail, step by step.");
           await page.getByRole("button", { name: "Send" }).click();
-          await page.getByTestId("error-trace-id").waitFor({ timeout: 120_000 });
+          await page.getByTestId("error-trace-id").waitFor({ state: "attached", timeout: 120_000 });
         });
       } finally {
         const restore = await admin.api.post(`/api/v1/admin/runtime-config/versions/${current.version}/restore`, {

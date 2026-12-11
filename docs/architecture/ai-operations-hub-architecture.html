@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Operations Hub: architecture</title>
+<style>
+  :root {
+    --text: #141414; --text-2: #4b5360; --text-3: #737b87; --text-4: #a3a9b2;
+    --line: #dde1e7; --line-strong: #c3c9d2; --surface: #ffffff; --zone: #f6f7f9;
+    --fill: #eef0f3; --accent: #2563eb; --accent-soft: #e8f0fe; --accent-fill: #d6e4fd;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--surface); color: var(--text); }
+  body { font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.5;
+         -webkit-font-smoothing: antialiased; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  main { width: 1600px; max-width: 100%; margin: 0 auto; padding: 40px; display: grid; gap: 36px; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0; font-weight: 650; }
+  h2 { font-size: 21px; line-height: 1.3; margin: 0; font-weight: 650; }
+  h3 { font-size: 17px; margin: 0; font-weight: 650; }
+  p { margin: 0; }
+  .muted { color: var(--text-2); }
+  .faint { color: var(--text-3); }
+  .stack { display: grid; gap: 12px; align-content: start; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { border: 1px solid var(--line-strong); border-radius: 999px; padding: 5px 14px; font-size: 14px; color: var(--text-2); background: var(--surface); }
+  button.pill { font: inherit; font-size: 14px; cursor: pointer; }
+  button.pill[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #fff; }
+  .diagram { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--surface); overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 1100px; height: auto; }
+  .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr); gap: 40px; align-items: start; }
+  .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  .steps li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; font-size: 16px; }
+  .num { width: 30px; height: 30px; border-radius: 15px; background: var(--fill); display: inline-flex; align-items: center; justify-content: center; font-weight: 650; font-size: 14px; }
+  .note { border: 1px solid #c9dafb; background: var(--accent-soft); border-radius: 8px; padding: 12px 14px; color: #1d3f86; }
+  .key-row { display: flex; align-items: center; gap: 12px; color: var(--text-2); }
+  .icon-key { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .icon-key div { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 14px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 14.5px; }
+  th { text-align: left; font-weight: 600; color: var(--text-2); background: var(--zone); padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.92em; background: var(--fill); padding: 1px 5px; border-radius: 4px; }
+  pre { margin: 0; padding: 16px; border-radius: 8px; background: var(--zone); border: 1px solid var(--line); font-family: Consolas, "Cascadia Mono", monospace; font-size: 14px; line-height: 23px; color: var(--text-2); overflow-x: auto; }
+  .two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
+  .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  .card { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .card > header { padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--text-2); background: var(--zone); }
+  .card > div { padding: 16px; display: grid; gap: 12px; }
+  .entry strong { display: block; font-weight: 600; }
+  .entry span { display: block; color: var(--text-2); }
+  .entry em { display: block; font-style: normal; color: var(--text-3); }
+  .rule { border-top: 1px solid var(--line); padding-top: 12px; color: var(--text-2); }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px; }
+  .kv b { font-weight: 600; }
+  .kv span { color: var(--text-2); }
+  details summary { cursor: pointer; font-weight: 600; }
+  details p { margin-top: 8px; color: var(--text-2); }
+  footer { color: var(--text-3); font-size: 13px; }
+  /* ?view=diagram renders only the diagram for slides and image export. */
+  body.diagram-only main { padding: 24px; width: 1600px; }
+  body.diagram-only main > :not(#diagram-section) { display: none; }
+  body.diagram-only #diagram-section > :not(.diagram) { display: none; }
+  body.diagram-only .diagram { border: 0; padding: 0; }
+  @media print { main { width: auto; } button.pill { display: none; } button.pill[aria-pressed="true"] { display: inline-block; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="stack">
+    <h1>AI Operations Hub: architecture</h1>
+    <p class="muted" style="max-width: 1100px; font-size: 16px">
+      A self-serve admin portal where a customer's IT team manages prompts, changes runtime settings and investigates
+      genuine OpenTelemetry traces. One FastAPI service, one React app, PostgreSQL, Jaeger and a local Ollama model,
+      all on one machine.
+    </p>
+    <div class="pills">
+      <span class="pill">Local synthetic POC</span>
+      <span class="pill">Customer release on hold</span>
+      <span class="pill">Ollama default · Bedrock opt-in trial</span>
+    </div>
+  </section>
+
+  <section class="stack" id="diagram-section">
+    <div class="pills" id="flow-buttons" role="group" aria-label="Choose a flow"></div>
+    <div class="diagram" id="diagram"></div>
+    <div class="split">
+      <div class="stack" id="flow-steps"></div>
+      <div class="stack" id="legend"></div>
+    </div>
+  </section>
+
+  <section class="two">
+    <div class="stack">
+      <h2>Inside the API</h2>
+      <p class="muted">Routers hold HTTP concerns only. Modules use each other's public services, never another module's ORM models; an AST import test enforces this.</p>
+      <table id="modules"></table>
+    </div>
+    <div class="stack">
+      <h2>One execution, one trace</h2>
+      <p class="muted">The span tree for a Policy Assistant request. Every number is measured.</p>
+<pre>POST /api/v1/assistant/messages   SERVER
+└─ ai_engine.execute              INTERNAL
+   ├─ prompt.resolve_active       INTERNAL
+   │  └─ SELECT prompt version    CLIENT
+   ├─ SELECT runtime revision     CLIENT
+   └─ chat &lt;model&gt;                CLIENT
+      ├─ GET  /api/tags           Ollama only
+      └─ POST /api/chat           or Converse</pre>
+      <p class="faint">Spans carry the channel, provider, prompt and configuration versions with their UUIDs, token usage and finish reason. Prompt text, questions and replies are never recorded.</p>
+    </div>
+  </section>
+
+  <section class="stack">
+    <h2>Security in one view</h2>
+    <table id="boundaries"></table>
+  </section>
+
+  <section class="cards">
+    <article class="card"><header>Where data lives</header><div id="stores"></div></article>
+    <article class="card"><header>Who can do what</header><div id="roles"></div></article>
+    <article class="card"><header>Ports, all on 127.0.0.1</header><div id="ports"></div></article>
+  </section>
+
+  <section class="halves">
+    <div class="stack">
+      <h2>Key decisions</h2>
+      <div class="kv" id="decisions"></div>
+      <p class="faint">Full records are in docs/DECISIONS.md.</p>
+    </div>
+    <div class="stack">
+      <h2>Not in this release</h2>
+      <div class="stack" id="out-of-scope" style="gap: 6px"></div>
+      <details>
+        <summary>Approvals still outstanding</summary>
+        <p>Delivery lead, IT Security and data classification sign-offs remain open. Bedrock is limited to a separate synthetic trial installation. No prompt and model combination is approved for unrestricted use.</p>
+      </details>
+    </div>
+  </section>
+
+  <footer>Source: docs/ARCHITECTURE.md, docs/DECISIONS.md and docs/REQUIREMENTS.md in this repository, as of 11 December 2026.</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var SVG = "http://www.w3.org/2000/svg";
+  var C = { text: "#141414", text2: "#4b5360", text3: "#737b87", text4: "#a3a9b2", line: "#c3c9d2", zoneLine: "#d5d9e0",
+            zone: "#f6f7f9", node: "#ffffff", accent: "#2563eb", accentSoft: "#eef4ff", accentFill: "#d6e4fd", fill: "#eef0f3" };
+
+  var NODES = [
+    { id: "assistant", x: 25, y: 130, w: 210, h: 80, title: "Policy Assistant", detail: "/reference · anonymous" },
+    { id: "admin", x: 25, y: 380, w: 210, h: 80, title: "Admin workspace", detail: "/admin · signed in" },
+    { id: "nginx", x: 300, y: 255, w: 160, h: 80, title: "web · nginx", detail: "proxies /api" },
+    { id: "api", x: 500, y: 215, w: 220, h: 160, title: "api · FastAPI", detail: "ExecutionEngine" },
+    { id: "migrate", x: 300, y: 470, w: 160, h: 76, title: "migrate", detail: "schema + seed" },
+    { id: "postgres", x: 500, y: 470, w: 220, h: 76, title: "PostgreSQL 18.7", detail: "volume pgdata" },
+    { id: "jaeger", x: 745, y: 470, w: 170, h: 76, title: "Jaeger v2", detail: "7-day retention" },
+    { id: "ollama", x: 975, y: 170, w: 205, h: 80, title: "Ollama", detail: "local · default" },
+    { id: "bedrock", x: 975, y: 420, w: 205, h: 80, title: "Bedrock Converse", detail: "opt-in trial only", dashed: true }
+  ];
+  var EDGES = [
+    { id: "e1", from: "assistant", to: "nginx", points: [[235, 170], [262, 170], [262, 283], [300, 283]], label: "HTTP", at: [268, 232] },
+    { id: "e2", from: "admin", to: "nginx", points: [[235, 420], [262, 420], [262, 307], [300, 307]], label: "session + CSRF", at: [240, 444] },
+    { id: "e3", from: "nginx", to: "api", points: [[460, 295], [500, 295]], label: "/api", at: [464, 286] },
+    { id: "e4", from: "api", to: "postgres", points: [[610, 375], [610, 470]], label: "revisions · audit · sessions", at: [620, 428] },
+    { id: "e5", from: "api", to: "ollama", points: [[720, 235], [975, 235]], label: "/api/tags check, then /api/chat", at: [740, 226] },
+    { id: "e6", from: "api", to: "jaeger", points: [[720, 340], [800, 340], [800, 470]], label: "OTLP spans", at: [728, 362] },
+    { id: "e7", from: "jaeger", to: "api", points: [[870, 470], [870, 300], [720, 300]], label: "API v3 query", at: [745, 292] },
+    { id: "e8", from: "api", to: "bedrock", points: [[720, 262], [945, 262], [945, 460], [975, 460]], label: "HTTPS · bearer key", at: [760, 256], dashed: true },
+    { id: "e9", from: "migrate", to: "postgres", points: [[460, 508], [500, 508]], label: "" }
+  ];
+  var ICON_LABELS = { assistant: "Reference application", admin: "Signed-in admin workspace", nginx: "Web server and proxy",
+    api: "API service", migrate: "One-shot migration", postgres: "Database", jaeger: "Trace store",
+    ollama: "Local model runtime", bedrock: "Cloud model (trial)" };
+  var ICONS = {
+    assistant: ['<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>', '<path d="M7.5 9.5h9M7.5 13h6"/>'],
+    admin: ['<path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/>', '<path d="M8.5 12l2.5 2.5 4.5-5"/>'],
+    nginx: ['<circle cx="12" cy="12" r="9"/>', '<path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>'],
+    api: ['<rect x="2.5" y="4" width="19" height="16" rx="2"/>', '<path d="M9.5 9.5L7 12l2.5 2.5M14.5 9.5L17 12l-2.5 2.5M12.8 8.8l-1.6 6.4"/>'],
+    migrate: ['<path d="M12 15V4M8 8l4-4 4 4"/>', '<path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'],
+    postgres: ['<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/>', '<path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/>', '<path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>'],
+    jaeger: ['<path d="M3 4v16h18"/>', '<path d="M7 7.5h7M9.5 11.5h8M12 15.5h5" stroke-width="2.4"/>'],
+    ollama: ['<rect x="6" y="6" width="12" height="12" rx="1.5"/>', '<rect x="9.5" y="9.5" width="5" height="5" rx="0.5"/>', '<path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/>'],
+    bedrock: ['<path d="M7 19h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.3 4.9 4.9 0 0 0 7 19z"/>']
+  };
+  var FLOWS = [
+    { id: "employee", name: "Employee asks a policy question", who: "Anyone on the local machine", edges: ["e1", "e3", "e4", "e5", "e6"], steps: [
+      "Policy Assistant posts the question with up to 10 earlier turns. A message that looks like a password is withheld in the browser.",
+      "nginx proxies /api to the API, so the browser sees one origin.",
+      "Admission control applies the start-rate and in-flight limits before any inference.",
+      "The engine reads the published prompt and the active runtime configuration from PostgreSQL, independently.",
+      "The local-model guard checks /api/tags on every request, then calls /api/chat.",
+      "The reply returns with a reference ID. Spans export asynchronously, with no message content."] },
+    { id: "playground", name: "Admin tests a draft in Playground", who: "Prompt manager or Administrator", edges: ["e2", "e3", "e4", "e5", "e6"], steps: [
+      "The admin picks a prompt version, including a draft, and enters one message.",
+      "The API checks playground:run and the CSRF token.",
+      "The same engine resolves the selected version with the active runtime configuration.",
+      "The model call follows the same provider path as employee requests.",
+      "The trace records channel admin_playground and the exact revisions. Nothing is published or stored."] },
+    { id: "change", name: "Admin publishes or restores", who: "Prompt manager, Administrator", edges: ["e2", "e3", "e4"], steps: [
+      "The admin publishes, rolls back, saves or restores, always with a change note.",
+      "The API checks the granular permission and rejects a stale confirmation.",
+      "A new immutable revision and its audit event commit in one transaction.",
+      "The next execution uses it. No restart or redeployment."],
+      note: "Prompt text and runtime settings are versioned separately. Restoring runtime settings never restores policy text." },
+    { id: "investigate", name: "Analyst investigates a reference ID", who: "Support analyst or Administrator", edges: ["e2", "e3", "e7"], steps: [
+      "The analyst pastes the 32-character reference ID from Technical details.",
+      "The API checks traces:read and validates the query.",
+      "trace_query reads Jaeger API v3 with bounded windows, counts and response size.",
+      "Only allow-listed metadata returns: span tree, timings, failure, provider, prompt and configuration revisions."],
+      note: "The unauthenticated Jaeger UI is never linked from the workspace." },
+    { id: "bedrock", name: "Bedrock trial execution", who: "Separate synthetic installation only", edges: ["e1", "e3", "e4", "e8", "e6"], steps: [
+      "The trial installation opts in and lists exact approved model or profile IDs.",
+      "The request enters the same nginx, admission control and engine path.",
+      "The active runtime revision selects provider bedrock and an eligible target.",
+      "The Converse adapter makes one request: no retries, no redirects, no fallback to Ollama.",
+      "The span records aws.bedrock, the requested ID, tokens and stop reason. Ollama timings are never added."],
+      note: "The key is injected into the API container only. Browsers, revisions, audit and traces never receive it." }
+  ];
+  var OVERVIEW = { id: "all", name: "All components", who: "Every connection in the system", edges: [], overview: true, steps: [] };
+
+  function el(name, attrs, parent) {
+    var node = document.createElementNS(SVG, name);
+    Object.keys(attrs || {}).forEach(function (key) { if (attrs[key] !== undefined) node.setAttribute(key, attrs[key]); });
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+  function text(parent, x, y, value, attrs) {
+    var node = el("text", Object.assign({ x: x, y: y }, attrs || {}), parent);
+    node.textContent = value;
+    return node;
+  }
+  function icon(parent, id, x, y, size, color) {
+    var g = el("g", { transform: "translate(" + x + " " + y + ") scale(" + size / 24 + ")", fill: "none", stroke: color,
+      "stroke-width": 1.7, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, parent);
+    g.innerHTML = ICONS[id].join("");
+    return g;
+  }
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
+  }
+
+  function drawDiagram(flow) {
+    var host = document.getElementById("diagram");
+    host.textContent = "";
+    var svg = el("svg", { viewBox: "0 0 1200 610", role: "img", "aria-label": "Architecture diagram: " + flow.name }, host);
+    var defs = el("defs", {}, svg);
+    [["arrow-active", C.accent], ["arrow-idle", C.line], ["arrow-all", C.text3]].forEach(function (pair) {
+      var marker = el("marker", { id: pair[0], viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+      el("path", { d: "M0,0 L10,5 L0,10 z", fill: pair[1] }, marker);
+    });
+    var font = "Segoe UI, Inter, system-ui, sans-serif";
+    [[15, 50, 230, 540, "Browser · untrusted"], [280, 50, 650, 540, "Docker Compose · loopback-only ports"],
+     [965, 50, 225, 250, "Host process"], [965, 330, 225, 260, "AWS ap-south-1 · opt-in trial", true]].forEach(function (z) {
+      el("rect", { x: z[0], y: z[1], width: z[2], height: z[3], rx: 10, fill: C.zone, stroke: C.zoneLine, "stroke-dasharray": z[5] ? "6 5" : undefined }, svg);
+      text(svg, z[0] + 16, z[1] + 28, z[4], { "font-size": 14, "font-weight": 600, fill: C.text3, "font-family": font });
+    });
+    var activeEdges = {}, activeNodes = {};
+    EDGES.forEach(function (edge) {
+      var on = flow.overview || flow.edges.indexOf(edge.id) >= 0;
+      activeEdges[edge.id] = on;
+      if (on) { activeNodes[edge.from] = true; activeNodes[edge.to] = true; }
+    });
+    EDGES.forEach(function (edge) {
+      var on = activeEdges[edge.id];
+      var color = flow.overview ? C.text3 : on ? C.accent : C.line;
+      el("polyline", { points: edge.points.map(function (p) { return p.join(","); }).join(" "), fill: "none", stroke: color,
+        "stroke-width": on && !flow.overview ? 2.75 : flow.overview ? 1.9 : 1.5, "stroke-dasharray": edge.dashed ? "7 5" : undefined,
+        "marker-end": "url(#" + (flow.overview ? "arrow-all" : on ? "arrow-active" : "arrow-idle") + ")" }, svg);
+      if (edge.label) {
+        text(svg, edge.at[0], edge.at[1], edge.label, { "font-size": 12.5, "font-weight": on ? 600 : 400,
+          fill: on ? C.text2 : C.text4, "font-family": font });
+      }
+    });
+    NODES.forEach(function (node) {
+      var on = !!activeNodes[node.id];
+      var highlight = on && !flow.overview;
+      var g = el("g", {}, svg);
+      el("title", {}, g).textContent = ICON_LABELS[node.id];
+      el("rect", { x: node.x, y: node.y, width: node.w, height: node.h, rx: 9, fill: highlight ? C.accentSoft : C.node,
+        stroke: highlight ? C.accent : flow.overview ? C.line : C.zoneLine, "stroke-width": highlight ? 2 : 1.25,
+        "stroke-dasharray": node.dashed ? "6 4" : undefined }, g);
+      var isApi = node.id === "api", size = 30;
+      var iconY = isApi ? node.y + 18 : node.y + (node.h - size) / 2;
+      var titleY = isApi ? node.y + 32 : node.y + node.h / 2 - 3;
+      el("rect", { x: node.x + 12, y: iconY - 6, width: size + 12, height: size + 12, rx: 8, fill: highlight ? C.accentFill : C.fill }, g);
+      icon(g, node.id, node.x + 18, iconY, size, highlight ? C.accent : on ? C.text2 : C.text3);
+      text(g, node.x + 64, titleY, node.title, { "font-size": 16, "font-weight": 600, fill: on ? C.text : C.text3, "font-family": font });
+      text(g, node.x + 64, titleY + 19, node.detail, { "font-size": 12.5, fill: on ? C.text2 : C.text4, "font-family": font });
+      if (isApi) {
+        ["prompts · runtime_config", "iam · audit · trace_query", "admission control"].forEach(function (line, i) {
+          text(g, node.x + 18, node.y + 92 + i * 19, line, { "font-size": 12.5, fill: on ? C.text3 : C.text4, "font-family": font });
+        });
+      }
+    });
+  }
+
+  function drawSteps(flow) {
+    var host = document.getElementById("flow-steps");
+    if (flow.overview) {
+      host.innerHTML = "<h2>All components</h2><p class='faint' style='font-size:16px'>Every connection in the system. " +
+        "Choose a flow above to highlight one path with its steps.</p>";
+      return;
+    }
+    host.innerHTML = "<div><h2>" + escapeHtml(flow.name) + "</h2><p class='faint' style='font-size:16px'>" + escapeHtml(flow.who) + "</p></div>" +
+      "<ol class='steps'>" + flow.steps.map(function (step, i) {
+        return "<li><span class='num'>" + (i + 1) + "</span><span style='padding-top:3px'>" + escapeHtml(step) + "</span></li>";
+      }).join("") + "</ol>" + (flow.note ? "<p class='note'>" + escapeHtml(flow.note) + "</p>" : "");
+  }
+
+  function swatch(dashed, active) {
+    return "<svg width='36' height='12' aria-hidden='true'><line x1='0' y1='6' x2='36' y2='6' stroke='" + (active ? C.accent : C.line) +
+      "' stroke-width='" + (active ? 2.75 : 1.5) + "'" + (dashed ? " stroke-dasharray='7 5'" : "") + "/></svg>";
+  }
+  function drawLegend() {
+    document.getElementById("legend").innerHTML = "<h3>How to read it</h3>" +
+      "<div class='key-row'>" + swatch(false, true) + "Path used by the selected flow</div>" +
+      "<div class='key-row'>" + swatch(false, false) + "Available path, not used by this flow</div>" +
+      "<div class='key-row'>" + swatch(true, false) + "Opt-in Bedrock trial only, off by default</div>" +
+      "<div class='icon-key'>" + NODES.map(function (node) {
+        return "<div><svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='" + C.text2 +
+          "' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>" + ICONS[node.id].join("") +
+          "</svg>" + escapeHtml(ICON_LABELS[node.id]) + "</div>";
+      }).join("") + "</div>";
+  }
+
+  function table(id, headers, rows, codeFirst) {
+    document.getElementById(id).innerHTML = "<thead><tr>" + headers.map(function (h) { return "<th>" + escapeHtml(h) + "</th>"; }).join("") +
+      "</tr></thead><tbody>" + rows.map(function (row) {
+        return "<tr>" + row.map(function (cell, i) {
+          return "<td>" + (codeFirst && i === 0 ? "<code>" + escapeHtml(cell) + "</code>" : escapeHtml(cell)) + "</td>";
+        }).join("") + "</tr>";
+      }).join("") + "</tbody>";
+  }
+  function entries(id, rows, closing) {
+    document.getElementById(id).innerHTML = rows.map(function (row) {
+      return "<div class='entry'><strong>" + escapeHtml(row[0]) + "</strong><span>" + escapeHtml(row[1]) + "</span>" +
+        (row[2] ? "<em>" + escapeHtml(row[2]) + "</em>" : "") + "</div>";
+    }).join("") + "<p class='rule'>" + escapeHtml(closing) + "</p>";
+  }
+
+  table("modules", ["Module", "Responsibility", "Rule"], [
+    ["ai_engine", "The single model path: prompt resolution, settings snapshot, provider selection, GenAI spans", "No FastAPI imports; the only caller of a model"],
+    ["prompts", "Immutable versions; draft, active, archived; publish and rollback", "One active version enforced by a partial unique index"],
+    ["runtime_config", "Versioned provider, model and inference settings; save and restore", "Restore copies values into a new revision"],
+    ["iam", "Local accounts, Argon2id, server-side sessions, role bundles", "Endpoints check permissions, never role names"],
+    ["audit", "Append-only change history with before, after, note and trace ID", "Written in the same transaction as the change"],
+    ["trace_query", "Bounded Jaeger API v3 search and trace detail", "The only caller of Jaeger; allow-listed attributes only"]
+  ], true);
+  table("boundaries", ["Trust boundary", "What crosses it", "Controls"], [
+    ["B1 · Browser to API", "Questions and admin actions", "Loopback ports, validation and size caps, safe error envelope, security headers, sessions, permissions, CSRF"],
+    ["B2 · API to PostgreSQL", "Prompts, config, audit, sessions", "Runtime-only credential, bound parameters, explicit grants"],
+    ["B3 · API to Ollama", "System prompt, conversation, reply", "Allow-listed local host, no cloud-style names, /api/tags on every request, reply model must match, bounded timeout"],
+    ["B4 · API to Jaeger", "Span metadata and trace queries", "No content or exception messages on spans; queries only through the API with traces:read"],
+    ["B5 · API to Bedrock (trial)", "Synthetic prompt, conversation, inference settings", "Exact approved targets, server-side key injection, one regional endpoint, no retries or fallback"]
+  ]);
+  entries("stores", [
+    ["prompts, prompt_versions", "Prompt text and lifecycle", "Versions immutable once saved"],
+    ["runtime_config_versions", "Provider, model, temperature, output limit, timeout, keep-alive", "No delete or history edits for the runtime role"],
+    ["users, user_role_bundles, sessions", "Identity and server-side sessions", "Hashed session tokens; 30-minute idle timeout"],
+    ["audit_events", "Every prompt, runtime and access change", "Runtime role has SELECT and INSERT only"],
+    ["Jaeger Badger store", "Span metadata for every execution", "No message content; 7-day retention"]
+  ], "Conversations are not stored on the server. The browser keeps them.");
+  entries("roles", [
+    ["Support analyst", "Observability, read prompts and runtime configuration"],
+    ["Prompt manager", "Edit, publish and test prompts in Playground; read traces and configuration"],
+    ["Auditor", "Change History; read prompts and configuration; no traces"],
+    ["Administrator", "Every permission, including runtime changes and Access Management"]
+  ], "Accounts can hold several bundles; permissions are their union. The reference application has no sign-in.");
+  entries("ports", [
+    ["8080", "Workspace and Policy Assistant (nginx)"],
+    ["8001", "API (development only)"],
+    ["5432", "PostgreSQL (development only)"],
+    ["16686 · 4318", "Jaeger UI and OTLP receiver (development only)"],
+    ["11434", "Host Ollama"]
+  ], "The customer-mode profile publishes only nginx. Disposable POC runs get unique loopback ports.");
+  document.getElementById("decisions").innerHTML = [
+    ["ADR-001", "Modular monolith with enforced module boundaries"],
+    ["ADR-007", "GenAI semantic conventions without message content"],
+    ["ADR-008", "Local-model guard on every request"],
+    ["ADR-009", "Immutable prompt versions, one active version in the database"],
+    ["ADR-010", "Runtime configuration owns model parameters, separate from prompts"],
+    ["ADR-011", "Stateless conversation history held in the browser"],
+    ["ADR-021", "Safe errors: stable codes, no exception text in telemetry"],
+    ["ADR-024", "Bounded, metadata-only Trace Explorer"],
+    ["ADR-029", "AI Operations Hub with a policy reference application"],
+    ["ADR-030", "Opt-in regional Bedrock trial, Ollama stays default"]
+  ].map(function (row) { return "<b>" + row[0] + "</b><span>" + escapeHtml(row[1]) + "</span>"; }).join("");
+  document.getElementById("out-of-scope").innerHTML = [
+    "Server-side conversation storage", "Streaming responses", "RAG, vector stores or model training",
+    "Automatic Ollama-to-Bedrock fallback or cross-region routing without approval",
+    "Message content in spans, logs or audit", "A link to the unauthenticated Jaeger UI"
+  ].map(function (item) { return "<p class='muted'>" + escapeHtml(item) + "</p>"; }).join("");
+
+  var params = new URLSearchParams(location.search);
+  if (params.get("view") === "diagram") document.body.classList.add("diagram-only");
+  var all = [OVERVIEW].concat(FLOWS);
+  var current = all.filter(function (f) { return f.id === params.get("flow"); })[0] || FLOWS[0];
+  var buttons = document.getElementById("flow-buttons");
+  all.forEach(function (flow) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "pill";
+    button.textContent = flow.name;
+    button.addEventListener("click", function () { select(flow); });
+    flow.button = button;
+    buttons.appendChild(button);
+  });
+  function select(flow) {
+    current = flow;
+    all.forEach(function (f) { f.button.setAttribute("aria-pressed", String(f === flow)); });
+    drawDiagram(flow);
+    drawSteps(flow);
+  }
+  drawLegend();
+  select(current);
+})();
+</script>
+</body>
+</html>
