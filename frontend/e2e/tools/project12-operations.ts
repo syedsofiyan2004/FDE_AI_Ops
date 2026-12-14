@@ -250,7 +250,7 @@ await scenario("OPS-002", "Prompt manager (administrator account)", async (row) 
   await writeFile(path.join(output, "ops-002-replies.json"), `${JSON.stringify({ playground: { trace: playgroundTrace, reply: playgroundReply }, reference: live }, null, 2)}\n`);
 });
 
-await scenario("OPS-003", "Prompt manager (administrator account)", async (row) => {
+await scenario("OPS-003", "Administrator drafts; analyst as Prompt manager reviews and publishes", async (row) => {
   const before = await ask(page, DEV_02);
   await act(() => page.goto(`/admin/prompts/${KEY}`));
   await act(() => page.getByRole("button", { name: /^Version 1\b/ }).click());
@@ -267,12 +267,31 @@ await scenario("OPS-003", "Prompt manager (administrator account)", async (row) 
   await page.getByRole("heading", { name: "Model reply" }).waitFor({ timeout: 660_000 });
   const tested = (await page.locator("p.whitespace-pre-wrap").first().textContent()) ?? "";
   await act(() => page.goto(`/admin/prompts/${KEY}?version=${draft?.version}`));
-  await act(() => page.getByRole("button", { name: "Publish version" }).click());
+  row.checks["author cannot publish own draft"] = await page.getByText("Needs a second reviewer").isVisible()
+    && (await page.getByRole("button", { name: "Publish version" }).count()) === 0;
+  const accounts = await json<{ users: { id: string; username: string; bundles: string[] }[] }>(admin.api, "/api/v1/admin/users");
+  const reviewerAccount = accounts.users.find(({ username }) => username === env.E2E_ANALYST_USERNAME);
+  if (!reviewerAccount) throw new Error("The synthetic analyst account is missing.");
+  const setReviewerBundles = async (bundles: string[]) => {
+    const response = await admin.api.put(`/api/v1/admin/users/${reviewerAccount.id}/bundles`, { headers: { "X-CSRF-Token": admin.csrf }, data: { bundles } });
+    if (response.status() !== 200) throw new Error(`Changing reviewer access failed with HTTP ${response.status()}.`);
+  };
+  await setReviewerBundles(["prompt_manager"]);
   const publishNote = "TE 1.1: meal allowance raised to 70 (full day) and 35 (partial day). Demonstration revision.";
-  await act(() => page.getByLabel("Change note").fill(publishNote));
-  row.evidence_paths.push(await shot(page, "ops-003-publish-dialog"));
-  await act(() => page.getByRole("button", { name: "Confirm publication" }).click());
-  await page.getByRole("status").filter({ hasText: /is now active/ }).waitFor();
+  try {
+    const reviewer = await signIn(analystContext, "ANALYST");
+    await act(() => reviewer.goto(`/admin/prompts/${KEY}?version=${draft?.version}`));
+    await act(() => reviewer.getByRole("button", { name: "Publish version" }).click());
+    await act(() => reviewer.getByLabel("Change note").fill(publishNote));
+    row.evidence_paths.push(await shot(reviewer, "ops-003-publish-dialog"));
+    await act(() => reviewer.getByRole("button", { name: "Confirm publication" }).click());
+    await reviewer.getByRole("status").filter({ hasText: /is now active/ }).waitFor();
+    await act(() => reviewer.getByRole("button", { name: "Sign out" }).click());
+    await reviewer.getByRole("heading", { name: "Sign in" }).waitFor();
+    await reviewer.close();
+  } finally {
+    await setReviewerBundles(reviewerAccount.bundles);
+  }
   const after = await ask(page, DEV_02);
   row.evidence_paths.push(await shot(page, "ops-003-reference-app-after-publication"));
   await act(() => page.goto(`/admin/prompts/${KEY}?version=1`));

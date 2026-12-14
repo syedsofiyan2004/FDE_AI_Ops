@@ -58,6 +58,7 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | [ADR-026](#adr-026-customer-ui-refinement) | Customer UI refinement | Implemented; awaiting the UI/UX completion gate |
 | [ADR-027](#adr-027-application-integrity-boundaries) | Application integrity boundaries | Implemented; retained release hold unchanged |
 | [ADR-028](#adr-028-resolveit-employee-experience-and-client-side-guided-support) | ResolveIT employee experience and client-side guided support | Implemented for the FDE demonstration; awaiting the demonstration readiness gate |
+| [ADR-031](#adr-031-two-person-prompt-publication-within-the-existing-roles) | Two-person prompt publication within the existing roles | Implemented (project-owner request, 11 December 2026) |
 
 ---
 
@@ -649,6 +650,31 @@ for the scope of the owner decision and the outstanding sign-offs.
 **Alternatives:** a second engine or a browser-to-AWS client would bypass existing controls.
 Allowing every discovered model or sending Ollama requests through a cloud proxy would bypass
 eligibility and residency checks. A regional server-only adapter preserves those boundaries.
+
+## ADR-031: Two-person prompt publication within the existing roles
+
+- **Status:** Implemented (project-owner request, 11 December 2026). Supersedes the
+  "four-eyes approval not requested" assumption (Q4) in REQUIREMENTS.md section 4.
+- **Context:** the Support analyst and Prompt manager bundles overlapped heavily, and one
+  Prompt manager could write a draft and publish it alone. The owner asked for an approval step
+  without adding roles.
+- **Decision:** keep the four role bundles and their permissions unchanged. Publishing a **draft**
+  requires a `prompts:publish` holder who is not the draft's author: the prompt service compares the
+  version's `created_by` with the acting account inside the publication transaction and refuses
+  with HTTP 403 `prompt_self_publish_forbidden`, writing no audit event. Administrators follow the
+  same rule; there is no bypass. Re-activating an **archived** version (rollback) stays a single
+  action, because that version was already approved when it was first published and recovery must
+  not wait for a second person. Seeded versions (`system:seed`) can be published by any publisher.
+  The workspace hides **Publish version** from a draft's author and explains that another prompt
+  manager or an administrator must review it.
+- **Alternatives:** a new Prompt approver role was rejected by the owner (too many roles). A
+  visible "Submitted for review" state with approve/reject would need a status migration and was not
+  chosen. Runtime configuration changes are unchanged: only Administrators hold `config:write`.
+- **Consequences:** an installation needs at least two accounts with `prompts:publish` to release a
+  new prompt text. No schema migration, dependency or telemetry change. The audit trail already
+  records the draft's author (`prompt.version_created`) and the publisher (`prompt.published`)
+  as separate events.
+- **Requirements:** FR-PRM-10.
 
 ---
 

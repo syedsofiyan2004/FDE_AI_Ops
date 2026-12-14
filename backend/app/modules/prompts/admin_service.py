@@ -36,6 +36,21 @@ class PromptActiveChangedError(AppError):
     )
 
 
+class PromptSelfPublishError(AppError):
+    status_code = 403
+    code = "prompt_self_publish_forbidden"
+    public_message = (
+        "A draft must be published by someone other than its author. Ask another prompt manager "
+        "or an administrator to review and publish it."
+    )
+
+
+def ensure_independent_publisher(status: PromptVersionStatus, author: str, actor: UUID) -> None:
+    """A draft needs a second person; an archived version was approved when first published."""
+    if status is PromptVersionStatus.DRAFT and author == str(actor):
+        raise PromptSelfPublishError()
+
+
 def activation_action(status: PromptVersionStatus) -> str:
     match status:
         case PromptVersionStatus.DRAFT:
@@ -196,6 +211,9 @@ class PromptAdminService:
         async with self.sessions.begin() as session:
             prompt = await _prompt(session, key, lock=True)
             version = await _version(session, prompt.id, number)
+            ensure_independent_publisher(
+                PromptVersionStatus(version.status), version.created_by, actor
+            )
             previous = await session.scalar(
                 select(PromptVersion).where(
                     PromptVersion.prompt_id == prompt.id,

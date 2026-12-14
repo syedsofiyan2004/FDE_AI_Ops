@@ -12,8 +12,10 @@ Synthetic data only. Run on a verified disposable stack, never on the retained i
    and loopback ports. Do not rebuild or use the retained installation. The launcher prints the
    workspace and reference URLs and synthetic usernames. Open the git-ignored `demo-env.json`
    privately for the passwords; never put it on screen or copy it into evidence.
-3. Sign in as the synthetic administrator. In Access Management, give the synthetic analyst
-   **Support analyst** if it has no access yet.
+3. Sign in as the synthetic administrator. A draft must be published by someone other than
+   its author (ADR-031), so prepare a second reviewer: use an existing Prompt manager account, or
+   in Access Management give the synthetic analyst **Prompt manager**. Sign the reviewer in
+   privately in a separate browser profile.
 4. Warm the model: ask one question in the reference application (the first answer can take up
    to a minute).
 5. Check the Overview: readiness all OK, the reference prompt's active version is v1, and note the
@@ -28,7 +30,7 @@ Synthetic data only. Run on a verified disposable stack, never on the retained i
 | 0:00 to 0:40 | Overview | "Project 12: the customer's IT team manages prompts, investigates OpenTelemetry traces and changes runtime settings without filing a ticket. This Overview shows live readiness, the instructions the application runs and its active settings. There are no invented dashboard numbers. Every operation is in the sidebar, described in task language." |
 | 0:40 to 1:20 | Reference application: ask **How much can I spend on meals on a full travel day?** | "This small policy assistant is the reference application. It answers from a versioned travel and expense policy through the same engine the workspace manages. The expected answer is 60. The support reference is under Technical details." |
 | 1:20 to 2:40 | Prompt Management → select v1 → **Copy to draft** → change `up to 60` to `up to 70` and `up to 30` to `up to 35` in rule TE-06 and change the knowledge-set label to TE 1.1 → note → **Save draft** → **Compare with active** → **Test in Playground** with the same question → **New conversation** in the reference application and ask again before publishing | "Finance raised the allowance. The saved draft can be tested without publishing it. Expect 70 in the draft test and 60 in the live test." |
-| 2:40 to 3:20 | Only if the draft answered 70 and the live answer stayed 60: **Publish version** (note, confirm) → **New conversation** and ask the same question in the reference application | "The next request uses the published version without a restart. Check that the answer is 70." |
+| 2:40 to 3:20 | Only if the draft answered 70 and the live answer stayed 60: point to **Needs a second reviewer** on the administrator's draft → in the reviewer's window open the draft → **Publish version** (note, confirm) → **New conversation** and ask the same question in the reference application | "The author cannot publish their own change; a second person reviews and publishes it. The next request uses the published version without a restart. Check that the answer is 70." |
 | 3:20 to 4:10 | Open **Technical details** on the answer → **Investigate in Observability** (or paste the reference ID on the Overview) → **Open prompt history** | "The reference ID opens the genuine OpenTelemetry trace: timings, the model call and the exact prompt and configuration revisions used, by version and ID. No message text is recorded." |
 | 4:10 to 5:40 | Runtime Configuration → **Edit settings** → timeout 1 s → note → save → ask **Explain every hotel, meal and taxi rule in detail, step by step.** → open the error's reference in **Technical details** → **Restore settings** on the previous version → ask again | "If the model exceeds the configured timeout, the trace links the exact faulty revision. Restoring creates a new runtime revision with the working settings. The published policy stays the same." |
 | 5:40 to 6:20 | Change History → filter **Configuration restored** → **View details** | "Who changed what, when and why: actor, time, note and before/after values. It is read-only. An analyst can investigate but cannot change settings; the server enforces that." |

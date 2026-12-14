@@ -38,7 +38,24 @@ async function versions(page: Page): Promise<Version[]> {
   return (await response.json()) as Version[];
 }
 
-test("AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, and roll back", async ({
+async function csrfHeaders(page: Page, baseURL: string): Promise<Record<string, string>> {
+  const csrf = (await page.context().cookies()).find(({ name }) => name === "aiops_csrf")?.value ?? "";
+  return { Origin: new URL(baseURL).origin, "X-CSRF-Token": csrf };
+}
+
+async function setBundles(page: Page, baseURL: string, username: string, bundles: string[]) {
+  const accounts = await page.request.get("/api/v1/admin/users");
+  expect(accounts.status()).toBe(200);
+  const account = ((await accounts.json()) as { users: { id: string; username: string }[] }).users
+    .find((user) => user.username === username);
+  if (!account) throw new Error("The synthetic analyst account is missing.");
+  const response = await page.request.put(`/api/v1/admin/users/${account.id}/bundles`, {
+    headers: await csrfHeaders(page, baseURL), data: { bundles },
+  });
+  expect(response.status()).toBe(200);
+}
+
+test("AC-IAM + AC-PRM: assign access, have a second reviewer publish a prompt, verify the live trace, and roll back", async ({
   page, browser, baseURL,
 }) => {
   const admin = required("E2E_ADMIN_USERNAME");
@@ -104,15 +121,32 @@ test("AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, a
   await page.getByLabel("Second version").selectOption(String(draft.version));
   await page.getByRole("button", { name: "Close comparison" }).click();
 
+  // The author cannot publish their own draft; a second prompt manager reviews and publishes it.
+  await expect(page.getByText("Needs a second reviewer")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publish version" })).toHaveCount(0);
+  const selfPublish = await page.request.post(`${VERSIONS}/${draft.version}/publish`, {
+    headers: await csrfHeaders(page, baseURL),
+    data: { change_note: "Synthetic self-approval.", expected_active_id: original.id },
+  });
+  expect(selfPublish.status()).toBe(403);
+
+  const reviewerContext = await browser.newContext({ baseURL });
   try {
-    await page.getByRole("button", { name: "Publish version" }).click();
-    const publish = page.getByRole("dialog");
+    await setBundles(page, baseURL, analyst, ["prompt_manager"]);
+    const reviewer = await reviewerContext.newPage();
+    await signIn(reviewer, analyst, analystPassword);
+    await reviewer.goto(`/admin/prompts/${KEY}?version=${draft.version}`);
+    await reviewer.getByRole("button", { name: "Publish version" }).click();
+    const publish = reviewer.getByRole("dialog");
     const confirm = publish.getByRole("button", { name: "Confirm publication" });
     await expect(confirm).toBeDisabled();
     await publish.getByLabel("Change note").fill("Synthetic browser publication.");
     await confirm.click();
+    await expect(reviewer.getByText(`Active: v${draft.version}`, { exact: true })).toBeVisible();
+    await reviewer.screenshot({ path: `${OUT}/ac-prm-prompt-history.png`, fullPage: true });
+    await reviewerContext.close();
+    await page.reload();
     await expect(page.getByText(`Active: v${draft.version}`, { exact: true })).toBeVisible();
-    await page.screenshot({ path: `${OUT}/ac-prm-prompt-history.png`, fullPage: true });
 
     const assistant = await page.context().newPage();
     try {
@@ -164,6 +198,8 @@ test("AC-IAM + AC-PRM: assign access, publish a prompt, verify the live trace, a
     expect(lifecycle.every(({ trace_id }) => /^[a-f0-9]{32}$/.test(trace_id ?? ""))).toBe(true);
     await writeFile(`${OUT}/ac-prm-audit-events.json`, `${JSON.stringify(lifecycle, null, 2)}\n`, { flag: "wx" });
   } finally {
+    await reviewerContext.close();
+    await setBundles(page, baseURL, analyst, ["support_analyst"]);
     if ((await versions(page)).find(({ status }) => status === "active")?.id === draft.id) {
       const csrf = (await page.context().cookies()).find(({ name }) => name === "aiops_csrf")?.value ?? "";
       const restore = await page.request.post(`${VERSIONS}/${original.version}/publish`, {

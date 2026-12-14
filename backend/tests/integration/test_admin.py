@@ -1,10 +1,13 @@
 import asyncio
 import secrets
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import httpx
 import pytest
+from fastapi import FastAPI
 from pydantic import SecretStr
 from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError
@@ -68,6 +71,27 @@ async def _login(client: httpx.AsyncClient, account: CreateLocalUser) -> httpx.R
 
 def _csrf(client: httpx.AsyncClient) -> dict[str, str]:
     return {"Origin": ORIGIN, CSRF_HEADER: client.cookies[CSRF_COOKIE]}
+
+
+async def _prompt_manager(
+    admin_client: httpx.AsyncClient, identities: IdentityService
+) -> CreateLocalUser:
+    author = _account("author")
+    author_id = await identities.create_local_user(author)
+    assigned = await admin_client.put(
+        f"{USERS}/{author_id}/bundles",
+        headers=_csrf(admin_client),
+        json={"bundles": ["prompt_manager"]},
+    )
+    assert assigned.status_code == 200
+    return author
+
+
+@asynccontextmanager
+async def _signed_in(app: FastAPI, account: CreateLocalUser) -> AsyncIterator[httpx.AsyncClient]:
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=ORIGIN) as client:
+        assert (await _login(client, account)).status_code == 200
+        yield client
 
 
 async def test_auditor_filters_history_pages_and_opens_legacy_prompt_references(
@@ -315,17 +339,19 @@ async def test_concurrent_publishes_preserve_single_active_version_and_audit(
         assert (await _login(client, admin)).status_code == 200
         csrf = _csrf(client)
         original = (await client.get(VERSIONS)).json()[0]
-        for number in (2, 3):
-            draft = await client.post(
-                VERSIONS,
-                headers=csrf,
-                json={
-                    "system_prompt": f"Synthetic draft {number}.",
-                    "source_version": 1,
-                },
-            )
-            assert draft.status_code == 201
-            assert draft.json()["version"] == number
+        author = await _prompt_manager(client, identities)
+        async with _signed_in(api.app, author) as writer:
+            for number in (2, 3):
+                draft = await writer.post(
+                    VERSIONS,
+                    headers=_csrf(writer),
+                    json={
+                        "system_prompt": f"Synthetic draft {number}.",
+                        "source_version": 1,
+                    },
+                )
+                assert draft.status_code == 201
+                assert draft.json()["version"] == number
         responses = await asyncio.gather(
             *(
                 client.post(
@@ -411,7 +437,11 @@ async def test_first_publication_requires_explicit_no_active_confirmation(
             await client.post(PROMPTS, headers=csrf, json={"name": "Synthetic", "key": key})
         ).status_code == 201
         versions = f"{PROMPTS}/{key}/versions"
-        draft = await client.post(versions, headers=csrf, json={"system_prompt": "Synthetic."})
+        author = await _prompt_manager(client, identities)
+        async with _signed_in(api.app, author) as writer:
+            draft = await writer.post(
+                versions, headers=_csrf(writer), json={"system_prompt": "Synthetic."}
+            )
         assert draft.status_code == 201
         path = f"{versions}/1/publish"
         note = {"change_note": "Synthetic first publication."}
@@ -430,6 +460,98 @@ async def test_first_publication_requires_explicit_no_active_confirmation(
             if row["action"] == "prompt.published" and row["target_id"] == draft.json()["id"]
         )
         assert event["before"] == {"active_version": None}
+
+
+async def test_a_draft_is_published_by_someone_other_than_its_author(
+    admin_settings: Settings,
+    identities: IdentityService,
+    seeded: async_sessionmaker[AsyncSession],
+) -> None:
+    admin = _account("reviewer")
+    admin_id = await identities.create_local_user(admin, bootstrap_admin=True)
+    async with running_api(admin_settings) as api:
+        client = api.client
+        assert (await _login(client, admin)).status_code == 200
+        original = next(
+            row for row in (await client.get(VERSIONS)).json() if row["status"] == "active"
+        )
+        author = await _prompt_manager(client, identities)
+        async with _signed_in(api.app, author) as writer:
+            draft = await writer.post(
+                VERSIONS, headers=_csrf(writer), json={"system_prompt": "Synthetic reviewed draft."}
+            )
+            assert draft.status_code == 201
+            own = await writer.post(
+                f"{VERSIONS}/{draft.json()['version']}/publish",
+                headers=_csrf(writer),
+                json={
+                    "change_note": "Synthetic self-approval.",
+                    "expected_active_id": original["id"],
+                },
+            )
+            assert own.status_code == 403
+            assert own.json()["error"]["code"] == "prompt_self_publish_forbidden"
+            assert own.json()["error"]["trace_id"]
+        admin_draft = await client.post(
+            VERSIONS,
+            headers=_csrf(client),
+            json={"system_prompt": "Synthetic administrator draft."},
+        )
+        assert admin_draft.status_code == 201
+        no_bypass = await client.post(
+            f"{VERSIONS}/{admin_draft.json()['version']}/publish",
+            headers=_csrf(client),
+            json={
+                "change_note": "Synthetic administrator self-approval.",
+                "expected_active_id": original["id"],
+            },
+        )
+        assert no_bypass.status_code == 403
+        assert no_bypass.json()["error"]["code"] == "prompt_self_publish_forbidden"
+        statuses = {row["id"]: row["status"] for row in (await client.get(VERSIONS)).json()}
+        assert statuses[original["id"]] == "active"
+        assert statuses[draft.json()["id"]] == statuses[admin_draft.json()["id"]] == "draft"
+        actions = {
+            (event["action"], event["target_id"]) for event in (await client.get(AUDIT)).json()
+        }
+        assert ("prompt.published", draft.json()["id"]) not in actions
+        assert ("prompt.published", admin_draft.json()["id"]) not in actions
+
+        reviewed = await client.post(
+            f"{VERSIONS}/{draft.json()['version']}/publish",
+            headers=_csrf(client),
+            json={
+                "change_note": "Synthetic independent review.",
+                "expected_active_id": original["id"],
+            },
+        )
+        assert reviewed.status_code == 200
+        event = next(
+            row
+            for row in (await client.get(AUDIT)).json()
+            if row["action"] == "prompt.published" and row["target_id"] == draft.json()["id"]
+        )
+        assert event["actor_id"] == str(admin_id)
+
+        async with _signed_in(api.app, author) as writer:
+            rollback = await writer.post(
+                f"{VERSIONS}/{original['version']}/publish",
+                headers=_csrf(writer),
+                json={
+                    "change_note": "Synthetic author rollback.",
+                    "expected_active_id": draft.json()["id"],
+                },
+            )
+            assert rollback.status_code == 200
+            restored = await writer.post(
+                f"{VERSIONS}/{draft.json()['version']}/publish",
+                headers=_csrf(writer),
+                json={
+                    "change_note": "Synthetic return to the reviewed version.",
+                    "expected_active_id": original["id"],
+                },
+            )
+            assert restored.status_code == 200
 
 
 @pytest.mark.parametrize(
@@ -527,13 +649,15 @@ async def test_failed_audit_insert_rolls_back_publication(
     async with running_api(admin_settings) as api:
         assert (await _login(api.client, admin)).status_code == 200
         csrf = _csrf(api.client)
-        draft = await api.client.post(
-            VERSIONS,
-            headers=csrf,
-            json={
-                "system_prompt": "Synthetic draft for the transaction test.",
-            },
-        )
+        author = await _prompt_manager(api.client, identities)
+        async with _signed_in(api.app, author) as writer:
+            draft = await writer.post(
+                VERSIONS,
+                headers=_csrf(writer),
+                json={
+                    "system_prompt": "Synthetic draft for the transaction test.",
+                },
+            )
         assert draft.status_code == 201
         original = next(
             row for row in (await api.client.get(VERSIONS)).json() if row["status"] == "active"

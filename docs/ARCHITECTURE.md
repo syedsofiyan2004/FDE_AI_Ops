@@ -413,7 +413,7 @@ flowchart LR
 | Threat | Example | Mitigation | Phase |
 |---|---|---|---|
 | Spoofing | Someone uses the admin portal as another person | No admin endpoints exist in P1. From P2: authentication, Argon2id hashes, server-side sessions, sign-in rate limiting | P2 |
-| Tampering | Unauthorised prompt or configuration change | Role checks on every write; immutable versions; database constraints; audit events | P2, P3 |
+| Tampering | Unauthorised prompt or configuration change | Role checks on every write; immutable versions; database constraints; audit events; a draft is published only by someone other than its author (ADR-031) | P2, P3, P12 |
 | Repudiation | An admin denies making a change | Append-only audit events with actor and trace ID | P2 |
 | Information disclosure | Personal data in traces, logs or errors; employee prompts sent to a cloud model; Jaeger readable on the network; the Trace Explorer revealing raw library attributes | Content never captured; errors, logs and spans carry codes only (ADR-021); local-model guard on every request; localhost-only ports; the Trace Explorer returns allow-listed metadata only and offers no link to the unauthenticated Jaeger UI (ADR-024) | P1, P4 |
 | Denial of service (trace queries) | Very wide or deep searches overload Jaeger or the API | 7-day window, 50 results, 200 traces examined, 1,000 spans, 32 MiB response cap and a query timeout | P4 |

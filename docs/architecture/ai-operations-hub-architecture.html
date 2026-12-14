@@ -201,7 +201,7 @@
       "The trace records channel admin_playground and the exact revisions. Nothing is published or stored."] },
     { id: "change", name: "Admin publishes or restores", who: "Prompt manager, Administrator", edges: ["e2", "e3", "e4"], steps: [
       "The admin publishes, rolls back, saves or restores, always with a change note.",
-      "The API checks the granular permission and rejects a stale confirmation.",
+      "The API checks the granular permission and rejects a stale confirmation. A draft's author cannot publish it; a second prompt manager or an administrator must.",
       "A new immutable revision and its audit event commit in one transaction.",
       "The next execution uses it. No restart or redeployment."],
       note: "Prompt text and runtime settings are versioned separately. Restoring runtime settings never restores policy text." },
@@ -365,7 +365,7 @@
   ], "Conversations are not stored on the server. The browser keeps them.");
   entries("roles", [
     ["Support analyst", "Observability, read prompts and runtime configuration"],
-    ["Prompt manager", "Edit, publish and test prompts in Playground; read traces and configuration"],
+    ["Prompt manager", "Write and test drafts; publish other people's drafts; roll back; read traces and configuration"],
     ["Auditor", "Change History; read prompts and configuration; no traces"],
     ["Administrator", "Every permission, including runtime changes and Access Management"]
   ], "Accounts can hold several bundles; permissions are their union. The reference application has no sign-in.");

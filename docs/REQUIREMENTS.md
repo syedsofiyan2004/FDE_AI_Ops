@@ -71,6 +71,7 @@ and hardening. P12 denotes the [Project 12 scope correction](project12/README.md
 | FR-PRM-07 | Admins can compare any two versions of a prompt side by side. | [A] | P2 | S |
 | FR-PRM-08 | A published change takes effect on the next engine execution without a restart. | [D] from FR-ENG-02 | P2 | M |
 | FR-PRM-09 | Every lifecycle action writes an audit event (FR-AUD-01). | [D] | P2 | M |
+| FR-PRM-10 | A draft is published only by a `prompts:publish` holder other than its author, including Administrators. The server refuses self-publication with HTTP 403 `prompt_self_publish_forbidden` and no audit event; the workspace hides **Publish version** from the author and asks for a second reviewer. Rolling back to an archived version, which was approved when first published, needs no second person. | [C] owner request (ADR-031) | P12 | M |
 
 ### 1.4 Runtime configuration (FR-CFG)
 
@@ -261,5 +262,5 @@ FR-ENG-06, FR-CFG-02/03 and NFR-LOC-01/02/03 remain in force without a cloud exc
 | Employee sign-in and per-employee history | Assistant reachable from the local machine only | [A] (Q7) |
 | Tool use or actions (resetting passwords, creating tickets) | Raises prompt-injection impact; not in the brief | [A] |
 | Metrics dashboards and log aggregation | Traces satisfy the brief; avoid unnecessary infrastructure | [C] (avoid unnecessary infrastructure) |
-| Four-eyes approval for publishing | Not requested | [A] (Q4) |
+| A separate approver role or "Submitted for review" state | Two-person publication is enforced within the existing roles instead (FR-PRM-10, ADR-031) | [C] owner request |
 | Languages other than English | Not requested | [A] (Q8) |
