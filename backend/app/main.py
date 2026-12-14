@@ -1,8 +1,9 @@
 """Application factory: `uvicorn app.main:create_app --factory`."""
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import httpx
 from fastapi import FastAPI
@@ -19,8 +20,8 @@ from app.db.session import create_db_engine, create_session_factory
 from app.dependencies import AppServices
 from app.modules.ai_engine.bedrock import BedrockChatBackend
 from app.modules.ai_engine.engine import ExecutionEngine
-from app.modules.ai_engine.ollama import OllamaChatBackend
-from app.modules.ai_engine.policy import bedrock_targets
+from app.modules.ai_engine.ollama import OllamaChatBackend, OllamaEmbeddingBackend
+from app.modules.ai_engine.policy import bedrock_targets, knowledge_egress_policy
 from app.modules.assistant.limits import AssistantLimit
 from app.modules.assistant.playground import router as playground_router
 from app.modules.assistant.router import router as assistant_router
@@ -30,6 +31,10 @@ from app.modules.health.router import router as health_router
 from app.modules.iam.http import PrivateApiResponses
 from app.modules.iam.router import auth_router, users_router
 from app.modules.iam.service import IdentityService
+from app.modules.knowledge.retrieval import KnowledgeRetriever
+from app.modules.knowledge.router import router as knowledge_router
+from app.modules.knowledge.service import KnowledgeAdminService
+from app.modules.knowledge.worker import EmbeddingWorker
 from app.modules.prompts.admin_router import router as prompt_admin_router
 from app.modules.prompts.admin_service import PromptAdminService
 from app.modules.prompts.resolver import PromptResolver
@@ -88,16 +93,39 @@ def create_app(
             if bedrock_http is not None and key is not None
             else None
         )
+        egress = knowledge_egress_policy(
+            settings.bedrock_knowledge_egress,
+            settings.bedrock_knowledge_targets,
+            settings.bedrock_knowledge_approval_reference,
+            targets if bedrock is not None else (),
+        )
         prompts = PromptResolver(session_factory, tracer_provider=tracer_provider)
         configuration = RuntimeConfiguration(
-            session_factory, ollama, bedrock_enabled=bedrock is not None, bedrock_targets=targets
+            session_factory,
+            ollama,
+            bedrock_enabled=bedrock is not None,
+            bedrock_targets=targets,
+            knowledge_egress=egress,
         )
+        embeddings = OllamaEmbeddingBackend(ollama, http, settings)
+        retriever = KnowledgeRetriever(session_factory)
+        worker = EmbeddingWorker(
+            session_factory,
+            embeddings,
+            poll_seconds=settings.knowledge_worker_poll_seconds,
+            tracer_provider=tracer_provider,
+        )
+        identity = IdentityService(session_factory)
+        knowledge_admin = KnowledgeAdminService(session_factory, identity, worker)
         engine = ExecutionEngine(
             prompts=prompts,
             backend=ollama,
             configuration=configuration,
             tracer_provider=tracer_provider,
             bedrock=bedrock,
+            knowledge=retriever,
+            embeddings=embeddings,
+            egress=egress,
         )
         app.state.services = AppServices(
             settings=settings,
@@ -108,14 +136,24 @@ def create_app(
             assistant_limit=AssistantLimit(
                 settings.assistant_starts_per_minute, settings.assistant_concurrent_requests
             ),
-            identity=IdentityService(session_factory),
-            prompt_admin=PromptAdminService(session_factory),
+            identity=identity,
+            prompt_admin=PromptAdminService(session_factory, knowledge_admin),
             runtime_config=configuration,
             traces=TraceExplorer(JaegerQueryClient(jaeger_http), settings.otel_service_name),
+            knowledge_admin=knowledge_admin,
+            knowledge=retriever,
+            embeddings=embeddings,
+        )
+        worker_task = (
+            asyncio.create_task(worker.run()) if settings.knowledge_worker_enabled else None
         )
         try:
             yield
         finally:
+            if worker_task is not None:
+                worker_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await worker_task
             if bedrock_http is not None:
                 await bedrock_http.aclose()
             await jaeger_http.aclose()
@@ -144,10 +182,11 @@ def create_app(
     app.include_router(playground_router, prefix="/api/v1/admin")
     app.include_router(trace_router, prefix="/api/v1/admin")
     app.include_router(workspace_router, prefix="/api/v1/admin")
+    app.include_router(knowledge_router, prefix="/api/v1/admin")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Content-Type"],
     )
     app.add_middleware(BoundedRequestBody)

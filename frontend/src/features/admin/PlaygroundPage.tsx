@@ -10,6 +10,7 @@ import { Notice } from "@/components/ui/notice";
 import { StatusPill, type Tone } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminApiError, adminApi, type PlaygroundResult, type PromptSummary, type Version } from "@/features/admin/api";
+import type { GroundingStatus, PlaygroundKnowledge } from "@/features/admin/contracts";
 import { formatSetting } from "@/features/admin/runtime-format";
 import { RuntimeSettingsSummary } from "@/features/admin/RuntimeSettingsSummary";
 import { tracePath } from "@/features/admin/trace-format";
@@ -21,13 +22,119 @@ const MAX_MESSAGE = 2000;
 const versionTone: Record<Version["status"], Tone> = { active: "success", draft: "warning", archived: "neutral" };
 const versionNoun: Record<Version["status"], string> = { active: "Active version", draft: "Draft", archived: "Archived version" };
 
-interface LinkRequest { promptKey: string; version: number | null }
+interface LinkRequest { promptKey: string; version: number | null; knowledge: string; knowledgeRevision: number | null }
 
-/** A link from the Prompts page can name a prompt and a saved version. Anything else is a manual choice. */
+const groundingTone: Record<GroundingStatus, Tone> = {
+  verified: "success", partially_verified: "warning", unverified: "warning", abstained: "info", suppressed: "danger",
+};
+const groundingLabel: Record<GroundingStatus, string> = {
+  verified: "Supported by sources", partially_verified: "Partly supported", unverified: "Not verified",
+  abstained: "Not covered by the documents", suppressed: "Answer withheld",
+};
+const reasonText: Record<string, string> = {
+  unsupported_figure: "It stated figures that are not in the sources it was given.",
+  insufficient_support: "Most of its statements are not supported by the sources.",
+  action_claim: "It claimed to have performed an action.",
+  credential_request: "It asked for a credential or code.",
+  no_relevant_passage: "No section of the published documents was relevant enough to answer.",
+};
+
+/** A link can name a prompt and saved version, or a knowledge base and revision to test. Anything else is a manual choice. */
 function readLinkRequest(): LinkRequest {
   const params = new URLSearchParams(window.location.search);
-  const version = Number(params.get("version"));
-  return { promptKey: params.get("prompt") ?? "", version: Number.isInteger(version) && version > 0 ? version : null };
+  const number = (name: string) => {
+    const value = Number(params.get(name));
+    return Number.isInteger(value) && value > 0 ? value : null;
+  };
+  const knowledge = params.get("knowledge") ?? "";
+  return {
+    promptKey: params.get("prompt") ?? "", version: number("version"),
+    knowledge: /^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(knowledge) ? knowledge : "", knowledgeRevision: number("knowledgeRevision"),
+  };
+}
+
+function GroundingPanel({ knowledge }: { knowledge: PlaygroundKnowledge }) {
+  const cited = new Map(knowledge.citations.map((citation) => [citation.label, citation]));
+  return (
+    <section className="space-y-3 border-t pt-4" aria-label="Grounding">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Grounding</h3>
+        <StatusPill tone={groundingTone[knowledge.status]}>{groundingLabel[knowledge.status]}</StatusPill>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Knowledge base <code>{knowledge.knowledge.base_key}</code> · revision {knowledge.knowledge.revision} ({knowledge.knowledge.status.replace("_", " ")}) ·{" "}
+        {knowledge.knowledge.strategy === "retrieval" ? `${knowledge.knowledge.retrieval_mode === "dense" ? "semantic" : "hybrid"} retrieval` : "full document context"}
+      </p>
+      {knowledge.reasons.length > 0 && (
+        <ul className="list-disc space-y-0.5 pl-5 text-sm">{knowledge.reasons.map((reason) => <li key={reason}>{reasonText[reason] ?? reason}</li>)}</ul>
+      )}
+      {knowledge.withheld_reply && (
+        <details className="rounded-md border border-danger-border bg-danger-soft p-3 text-sm">
+          <summary className="w-fit cursor-pointer font-medium text-destructive">Withheld model reply (visible to administrators only)</summary>
+          <p className="mt-2 whitespace-pre-wrap break-words">{formatModelReply(knowledge.withheld_reply)}</p>
+          {knowledge.unsupported_figures.length > 0 && <p className="mt-2 text-xs">Figures not found in its sources: {knowledge.unsupported_figures.join(", ")}</p>}
+        </details>
+      )}
+      <Facts columns={3} items={[
+        ["Supported statements", `${knowledge.supported_sentences} of ${knowledge.sentences}`],
+        ["Best similarity", knowledge.best_similarity === null ? "—" : `${knowledge.best_similarity}${knowledge.min_similarity === null ? "" : ` (needs ${knowledge.min_similarity})`}`],
+        ["Context sent", `${knowledge.context_chars.toLocaleString()} characters${knowledge.dropped_for_budget ? `, ${knowledge.dropped_for_budget} dropped for budget` : ""}`],
+      ]} />
+      {knowledge.invalid_labels.length > 0 && (
+        <p className="text-sm text-destructive">Invalid citation labels (no such source was supplied): {knowledge.invalid_labels.join(", ")}</p>
+      )}
+      {knowledge.passages.length > 0 ? (
+        <ol className="space-y-2" aria-label="Sources supplied to the model">
+          {knowledge.passages.map((passage) => {
+            const citation = cited.get(passage.label);
+            return (
+              <li key={passage.chunk_id} className="rounded-md border p-3 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <p className="font-medium"><code>[{passage.label}]</code> {passage.document_title} v{passage.document_version}</p>
+                  <span className="flex flex-wrap gap-1">
+                    {citation && <StatusPill tone={citation.supported ? "success" : "warning"}>
+                      {citation.origin === "model" ? (citation.supported ? "Cited and supported" : "Cited, not supported") : "Matched source"}
+                    </StatusPill>}
+                    {passage.similarity !== null && <StatusPill>similarity {passage.similarity}</StatusPill>}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">{passage.section} · effective {passage.effective_from}
+                  {passage.dense_rank !== null && ` · semantic rank ${passage.dense_rank}`}{passage.lexical_rank !== null && ` · keyword rank ${passage.lexical_rank}`}</p>
+                <details className="mt-1 text-xs">
+                  <summary className="w-fit cursor-pointer text-muted-foreground">Excerpt and identifiers</summary>
+                  <p className="mt-1 text-sm whitespace-pre-wrap break-words">{passage.excerpt}</p>
+                  <p className="mt-1 break-all text-muted-foreground">Chunk <code>{passage.chunk_id}</code> · SHA-256 <code>{passage.content_sha256}</code></p>
+                </details>
+              </li>
+            );
+          })}
+        </ol>
+      ) : <p className="text-sm text-muted-foreground">No sources were supplied to the model.</p>}
+    </section>
+  );
+}
+
+function KnowledgeRevisionSelect({ baseKey, value, onChange, disabled }: {
+  baseKey: string; value: string; onChange: (value: string) => void; disabled: boolean;
+}) {
+  const load = useCallback(() => adminApi.revisions(baseKey), [baseKey]);
+  const { remote } = useRemote(load);
+  const revisions = remote.state === "ready" ? remote.data.filter((entry) => entry.document_count > 0) : [];
+  const published = revisions.find((entry) => entry.status === "published");
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor="playground-knowledge">Knowledge revision</Label>
+      <select id="playground-knowledge" className={selectClass} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{published ? `Published (revision ${published.version})` : "Published revision (none yet)"}</option>
+        {revisions.map((entry) => (
+          <option key={entry.id} value={entry.version}>Revision {entry.version} · {entry.status.replace("_", " ")}</option>
+        ))}
+      </select>
+      <p className="text-xs text-muted-foreground">
+        {remote.state === "error" ? "Revisions could not be listed; the published revision is used." : <>Test an unpublished revision without affecting the live assistant. <code>{baseKey}</code></>}
+      </p>
+    </div>
+  );
 }
 
 function ActiveConfiguration() {
@@ -88,9 +195,11 @@ function RunResult({ result, canInspectTraces, selectedVersion }: {
           ["Configuration", `v${configuration.version}`],
           ["Latency", `${result.latency_ms} ms`],
           ["Tokens (input / output)", `${usage.input_tokens ?? "—"} / ${usage.output_tokens ?? "—"}`],
-          ["Finish reason", result.finish_reason ?? "Not reported"],
+          ["Finish reason", result.finish_reason ?? (result.model === null ? "No model call" : "Not reported")],
           ["Execution source", "Playground"],
+          ...(result.knowledge ? [["Knowledge revision", `Revision ${result.knowledge.knowledge.revision}`] as const] : []),
         ]} />
+        {result.knowledge && <GroundingPanel knowledge={result.knowledge} />}
         <details className="text-sm">
           <summary className="w-fit cursor-pointer rounded py-1 font-medium select-none">Settings used for this run</summary>
           <div className="mt-2"><RuntimeSettingsSummary settings={configuration.settings} columns={3} /></div>
@@ -113,9 +222,9 @@ function RunResult({ result, canInspectTraces, selectedVersion }: {
   );
 }
 
-function Runner({ prompts, prompt, link, onPrompt, versions, canInspectTraces, canReadConfig, refocus }: {
-  prompts: PromptSummary[]; prompt: string; link: LinkRequest | null; onPrompt: (key: string) => void;
-  versions: Version[]; canInspectTraces: boolean; canReadConfig: boolean; refocus: boolean;
+function Runner({ prompts, prompt, link, knowledgeLink, onPrompt, versions, canInspectTraces, canReadConfig, canUseKnowledge, refocus }: {
+  prompts: PromptSummary[]; prompt: string; link: LinkRequest | null; knowledgeLink: LinkRequest; onPrompt: (key: string) => void;
+  versions: Version[]; canInspectTraces: boolean; canReadConfig: boolean; canUseKnowledge: boolean; refocus: boolean;
 }) {
   const requested = link?.version ?? null;
   const requestedMissing = requested !== null && !versions.some((entry) => entry.version === requested);
@@ -128,6 +237,13 @@ function Runner({ prompts, prompt, link, onPrompt, versions, canInspectTraces, c
   const [result, setResult] = useState<PlaygroundResult | null>(null);
   const [error, setError] = useState<unknown>(null);
   const chosen = versions.find((entry) => entry.version === version);
+  const boundBase = chosen?.knowledge?.base_key ?? "";
+  const [knowledgeRevision, setKnowledgeRevision] = useState(
+    () => knowledgeLink.knowledge && knowledgeLink.knowledgeRevision ? String(knowledgeLink.knowledgeRevision) : "",
+  );
+  const selectedRevision = boundBase && (boundBase === knowledgeLink.knowledge || !knowledgeLink.knowledge) && knowledgeRevision
+    ? Number(knowledgeRevision) : null;
+  const canReadKnowledge = canUseKnowledge && Boolean(boundBase);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -136,7 +252,7 @@ function Runner({ prompts, prompt, link, onPrompt, versions, canInspectTraces, c
     setError(null);
     setResult(null);
     try {
-      setResult(await adminApi.runPlayground(prompt, version, message.trim()));
+      setResult(await adminApi.runPlayground(prompt, version, message.trim(), canReadKnowledge ? selectedRevision : null));
     } catch (failure) {
       setError(failure);
     } finally {
@@ -176,9 +292,15 @@ function Runner({ prompts, prompt, link, onPrompt, versions, canInspectTraces, c
                   onChange={(event) => select(Number(event.target.value))}>
                   {!versions.length && <option value="">No saved versions</option>}
                   {versions.length > 0 && version === undefined && <option value="" disabled>Select a version</option>}
-                  {versions.map((item) => <option key={item.id} value={item.version}>Version {item.version} · {item.status}</option>)}
+                  {versions.map((item) => <option key={item.id} value={item.version}>Version {item.version} · {item.status}{item.knowledge ? " · knowledge" : ""}</option>)}
                 </select>
               </div>
+            )}
+            {knowledgeLink.knowledge && !boundBase && (
+              <Notice tone="info"><p>To test knowledge base <code>{knowledgeLink.knowledge}</code>, choose a prompt version that answers from it.</p></Notice>
+            )}
+            {canReadKnowledge && (
+              <KnowledgeRevisionSelect baseKey={boundBase} value={knowledgeRevision} disabled={busy} onChange={setKnowledgeRevision} />
             )}
             <div className="space-y-1.5">
               <Label htmlFor="playground-message">Test message</Label>
@@ -223,20 +345,20 @@ function Runner({ prompts, prompt, link, onPrompt, versions, canInspectTraces, c
   );
 }
 
-function Workbench({ prompts, prompt, link, onPrompt, canInspectTraces, canReadConfig, refocus }: {
-  prompts: PromptSummary[]; prompt: string; link: LinkRequest | null; onPrompt: (key: string) => void;
-  canInspectTraces: boolean; canReadConfig: boolean; refocus: boolean;
+function Workbench({ prompts, prompt, link, knowledgeLink, onPrompt, canInspectTraces, canReadConfig, canUseKnowledge, refocus }: {
+  prompts: PromptSummary[]; prompt: string; link: LinkRequest | null; knowledgeLink: LinkRequest; onPrompt: (key: string) => void;
+  canInspectTraces: boolean; canReadConfig: boolean; canUseKnowledge: boolean; refocus: boolean;
 }) {
   const load = useCallback(() => prompt ? adminApi.versions(prompt) : Promise.resolve<Version[]>([]), [prompt]);
   const { remote, retry } = useRemote(load);
   if (remote.state === "loading") return <Loading label="Loading prompt versions…" />;
   if (remote.state === "error") return <Problem error={remote.error} retry={retry} />;
-  return <Runner prompts={prompts} prompt={prompt} link={link} onPrompt={onPrompt} versions={remote.data}
-    canInspectTraces={canInspectTraces} canReadConfig={canReadConfig} refocus={refocus} />;
+  return <Runner prompts={prompts} prompt={prompt} link={link} knowledgeLink={knowledgeLink} onPrompt={onPrompt} versions={remote.data}
+    canInspectTraces={canInspectTraces} canReadConfig={canReadConfig} canUseKnowledge={canUseKnowledge} refocus={refocus} />;
 }
 
-export function PlaygroundPage({ canInspectTraces = false, canReadConfig = false }: {
-  canInspectTraces?: boolean; canReadConfig?: boolean;
+export function PlaygroundPage({ canInspectTraces = false, canReadConfig = false, canUseKnowledge = false }: {
+  canInspectTraces?: boolean; canReadConfig?: boolean; canUseKnowledge?: boolean;
 }) {
   const { remote, retry } = useRemote(adminApi.prompts);
   const [link] = useState(readLinkRequest);
@@ -263,9 +385,9 @@ export function PlaygroundPage({ canInspectTraces = false, canReadConfig = false
       )}
       {remote.state === "ready" && (
         <Workbench key={selectedPrompt} prompts={remote.data} prompt={selectedPrompt}
-          link={selectedPrompt !== "" && selectedPrompt === link.promptKey ? link : null}
+          link={selectedPrompt !== "" && selectedPrompt === link.promptKey ? link : null} knowledgeLink={link}
           onPrompt={(key) => { setRefocus(true); setPrompt(key); }}
-          canInspectTraces={canInspectTraces} canReadConfig={canReadConfig} refocus={refocus} />
+          canInspectTraces={canInspectTraces} canReadConfig={canReadConfig} canUseKnowledge={canUseKnowledge} refocus={refocus} />
       )}
     </>
   );

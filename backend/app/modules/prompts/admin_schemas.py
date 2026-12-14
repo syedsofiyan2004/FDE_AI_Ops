@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -27,6 +27,13 @@ class CreatePrompt(BaseModel):
     ] = ""
 
 
+class KnowledgeBindingInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    base_key: Annotated[str, StringConstraints(pattern=PROMPT_KEY_PATTERN, max_length=100)]
+    strategy: Literal["full_context", "retrieval"]
+
+
 class CreateVersion(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -38,6 +45,7 @@ class CreateVersion(BaseModel):
     ]
     change_note: Note = ""
     source_version: Annotated[int, Field(strict=True, ge=1, le=2_147_483_647)] | None = None
+    knowledge: KnowledgeBindingInput | None = None
 
 
 class PublishVersion(BaseModel):
@@ -59,6 +67,12 @@ class PromptSummary(BaseModel):
     updated_at: datetime
 
 
+class KnowledgeBindingView(BaseModel):
+    base_id: UUID
+    base_key: str | None
+    strategy: Literal["full_context", "retrieval"]
+
+
 class VersionDetail(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -70,3 +84,4 @@ class VersionDetail(BaseModel):
     created_by: str
     created_at: datetime
     activated_at: datetime | None
+    knowledge: KnowledgeBindingView | None = None

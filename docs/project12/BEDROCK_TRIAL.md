@@ -22,6 +22,41 @@ AWS model agreement and entitlement checks are separate from routing approval.
 Claude Sonnet 5 uses the model's default sampling and disables adaptive thinking
 for this bounded text-only workflow.
 
+**Added on 14 December 2026 (ADR-041).** After a read-only discovery run
+(`scripts.bedrock_discovery`: `ListFoundationModels`, `ListInferenceProfiles` and
+`GetFoundationModelAvailability`, no inference) the owner approved these targets. Each was
+reported `AUTHORIZED` with entitlement, region and agreement `AVAILABLE` and lifecycle `ACTIVE`.
+
+| Model | Target ID | AWS routing |
+| --- | --- | --- |
+| Mistral Large 3 | `mistral.mistral-large-3-675b-instruct` | Mumbai only (in-region, on demand) |
+| Ministral 3 14B | `mistral.ministral-3-14b-instruct` | Mumbai only |
+| Qwen3 235B A22B 2507 | `qwen.qwen3-235b-a22b-2507-v1:0` | Mumbai only |
+| DeepSeek V3.2 | `deepseek.v3.2` | Mumbai only |
+| Amazon Nova Pro | `apac.amazon.nova-pro-v1:0` | Same Asia-Pacific scope as Nova Lite |
+| Amazon Nova Micro | `apac.amazon.nova-micro-v1:0` | Same Asia-Pacific scope as Nova Lite |
+
+The same discovery reported the agreement as **not available** for every Anthropic model and
+the proprietary OpenAI models in this account, including the two Claude profiles above. They
+need an AWS use-case or agreement form and were skipped, as the owner instructed.
+
+### Knowledge-bound prompts on the trial
+
+The trial can answer from a knowledge base through the same engine. Embeddings, retrieval and
+verification stay local; Bedrock receives only the selected excerpts, and only for bases and
+exact targets named at launch with an approval reference:
+
+```sh
+uv run --frozen --no-sync python -m scripts.demo_environment --bedrock-trial \
+  --approve-target mistral.mistral-large-3-675b-instruct \
+  --knowledge-base business-policies \
+  --knowledge-target mistral.ministral-3-8b-instruct \
+  --approval-reference "<reference of the recorded approvals>"
+```
+
+The launcher prints the enabled targets and the egress scope, and confirms the credential is
+configured without printing it. Without these options knowledge egress is denied.
+
 ## Start and use the trial
 
 Use the verified disposable launcher after the [remaining sign-offs](BEDROCK_GATE.md#decisions-needed-before-aws-access)

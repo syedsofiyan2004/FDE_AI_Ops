@@ -166,6 +166,24 @@ async def test_approved_profile_uses_the_exact_encoded_target() -> None:
             await approved.chat(settings=requested, messages=MESSAGES)
 
 
+def test_only_owner_approved_targets_can_be_enabled() -> None:
+    added = (
+        "mistral.mistral-large-3-675b-instruct",
+        "mistral.ministral-3-14b-instruct",
+        "qwen.qwen3-235b-a22b-2507-v1:0",
+        "deepseek.v3.2",
+        "apac.amazon.nova-pro-v1:0",
+        "apac.amazon.nova-micro-v1:0",
+    )
+    enabled = [target.id for target in bedrock_targets(added)]
+    assert enabled[0] == BEDROCK_MODEL
+    assert set(enabled[1:]) == set(added)
+    assert [target.id for target in bedrock_targets(())] == [BEDROCK_MODEL]
+    for discovered_but_not_approved in ("openai.gpt-oss-120b-1:0", "global.xai.grok-4.7"):
+        with pytest.raises(ValueError, match="Unknown Bedrock"):
+            bedrock_targets((discovered_but_not_approved,))
+
+
 async def test_sonnet_5_uses_default_sampling_and_disables_thinking() -> None:
     def unavailable(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)

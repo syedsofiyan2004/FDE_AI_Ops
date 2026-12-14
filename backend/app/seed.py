@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import get_settings
 from app.db.session import create_db_engine, create_session_factory
+from app.modules.knowledge.service import seed_embedding_profile
 from app.modules.prompts import seed_data
 from app.modules.prompts.models import Prompt, PromptVersion, PromptVersionStatus
 from app.modules.runtime_config.service import seed_runtime_config
@@ -67,10 +68,14 @@ async def _main() -> None:
         sessions = create_session_factory(engine)
         prompts_inserted = await seed_prompts(sessions)
         config_inserted = await seed_runtime_config(sessions, settings)
+        profile_inserted = await seed_embedding_profile(sessions, settings)
     finally:
         await engine.dispose()
     logger.info(
-        "seed complete: prompts_inserted=%s config_inserted=%s", prompts_inserted, config_inserted
+        "seed complete: prompts_inserted=%s config_inserted=%s embedding_profile_inserted=%s",
+        prompts_inserted,
+        config_inserted,
+        profile_inserted,
     )
 
 

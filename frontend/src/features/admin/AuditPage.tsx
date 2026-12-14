@@ -27,16 +27,34 @@ const actions: Record<string, string> = {
   "prompt.version_created": "Prompt draft saved",
   "prompt.published": "Prompt published",
   "prompt.rolled_back": "Prompt rolled back",
+  "knowledge.base_created": "Knowledge base created",
+  "knowledge.document_uploaded": "Document uploaded",
+  "knowledge.document_reprocessed": "Document reprocessed",
+  "knowledge.document_revoked": "Document revoked",
+  "knowledge.revision_created": "Knowledge revision created",
+  "knowledge.member_set": "Revision document set",
+  "knowledge.member_removed": "Revision document removed",
+  "knowledge.revision_submitted": "Knowledge submitted for review",
+  "knowledge.revision_approved": "Knowledge approved",
+  "knowledge.revision_rejected": "Knowledge rejected",
+  "knowledge.revision_withdrawn": "Knowledge revision withdrawn",
+  "knowledge.published": "Knowledge published",
+  "knowledge.restored": "Knowledge restored",
 };
 const targets: Record<string, string> = {
   prompt: "Prompt", prompt_version: "Prompt version", runtime_config_version: "Runtime configuration",
-  user: "User account", session: "Session",
+  user: "User account", session: "Session", knowledge_base: "Knowledge base",
+  knowledge_document_version: "Document version", knowledge_revision: "Knowledge revision",
 };
 const labels: Record<string, string> = {
   version: "Version", active_version: "Active version", status: "Status",
   source_version: "Copied from version", restored_from_version: "Restored from version", bundles: "Role bundles",
   provider: "Provider", model: "Model", temperature: "Temperature", max_output_tokens: "Maximum output tokens",
-  timeout_seconds: "Request timeout (s)", keep_alive: "Keep-alive",
+  timeout_seconds: "Request timeout (s)", keep_alive: "Keep-alive", context_window: "Context window", seed: "Seed",
+  retrieval: "Grounded answers", published_version: "Published revision", document_version: "Document version",
+  document_count: "Documents", chunk_count: "Sections", state: "State", manifest_sha256: "Content fingerprint",
+  normalized_sha256: "Text fingerprint", revoked: "Revoked", replaced: "Replaced a version", evidence_count: "Test references",
+  knowledge_strategy: "Knowledge use",
 };
 type Filters = { actor: string; from: string; through: string; action: string; target: string };
 const empty: Filters = { actor: "", from: "", through: "", action: "", target: "" };
@@ -91,6 +109,9 @@ function valueText(value: unknown): string {
   if (value === null) return "None";
   if (Array.isArray(value)) return value.length ? value.map(valueText).join(", ") : "None";
   if (typeof value === "number" || typeof value === "string" || typeof value === "boolean") return String(value);
+  if (typeof value === "object") {
+    return Object.entries(value).map(([key, item]) => `${key.replaceAll("_", " ")} ${valueText(item)}`).join(" · ") || "—";
+  }
   return "—";
 }
 

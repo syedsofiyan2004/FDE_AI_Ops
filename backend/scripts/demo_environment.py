@@ -13,9 +13,11 @@ import asyncio
 import json
 import os
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 from app.core.config import get_settings
+from app.modules.ai_engine.policy import bedrock_targets
 from scripts.test_target import TargetError
 from scripts.verify_phase2 import BACKEND, ROOT, GateError, Run
 
@@ -35,10 +37,37 @@ ENV_KEYS = (
 )
 
 
+@dataclass(frozen=True)
+class BedrockScope:
+    """Per-run Bedrock scope. Knowledge egress needs a base, an exact target and a reference."""
+
+    extra_targets: tuple[str, ...] = ()
+    knowledge_bases: tuple[str, ...] = ()
+    knowledge_targets: tuple[str, ...] = ()
+    approval_reference: str = ""
+
+    def validate(self, approved: tuple[str, ...]) -> tuple[str, ...]:
+        enabled = tuple(dict.fromkeys((*approved, *self.extra_targets)))
+        try:
+            targets = {target.id for target in bedrock_targets(enabled)}
+        except ValueError:
+            raise GateError("Only owner-approved Bedrock targets can be enabled.") from None
+        egress = (self.knowledge_bases, self.knowledge_targets, self.approval_reference.strip())
+        if any(egress) and not all(egress):
+            raise GateError(
+                "Knowledge egress needs --knowledge-base, --knowledge-target and "
+                "--approval-reference together."
+            )
+        if not set(self.knowledge_targets) <= targets:
+            raise GateError("Knowledge targets must be enabled Bedrock targets.")
+        return enabled
+
+
 class DemoRun(Run):
-    def __init__(self, *, bedrock_trial: bool = False) -> None:
+    def __init__(self, *, bedrock_trial: bool = False, scope: BedrockScope | None = None) -> None:
         super().__init__()
         self.bedrock_trial = bedrock_trial
+        self.scope = scope or BedrockScope()
 
     @property
     def compose(self) -> list[str]:
@@ -73,13 +102,23 @@ class DemoRun(Run):
             credential = key.get_secret_value()
             self.redact.append(credential)
             self.env["AWS_BEARER_TOKEN_BEDROCK"] = credential
-        if settings and settings.bedrock_approved_profiles:
-            self.env["BEDROCK_APPROVED_PROFILES"] = json.dumps(settings.bedrock_approved_profiles)
+        if settings:
+            enabled = self.scope.validate(settings.bedrock_approved_profiles)
+            self.env["BEDROCK_APPROVED_PROFILES"] = json.dumps(enabled)
+            self.env["BEDROCK_KNOWLEDGE_EGRESS"] = json.dumps(self.scope.knowledge_bases)
+            self.env["BEDROCK_KNOWLEDGE_TARGETS"] = json.dumps(self.scope.knowledge_targets)
+            self.env["BEDROCK_KNOWLEDGE_APPROVAL_REFERENCE"] = self.scope.approval_reference
         try:
             self.run("d4-compose-up-application", [*self.compose, *up, "--no-build"])
         finally:
-            self.env.pop("AWS_BEARER_TOKEN_BEDROCK", None)
-            self.env.pop("BEDROCK_APPROVED_PROFILES", None)
+            for name in (
+                "AWS_BEARER_TOKEN_BEDROCK",
+                "BEDROCK_APPROVED_PROFILES",
+                "BEDROCK_KNOWLEDGE_EGRESS",
+                "BEDROCK_KNOWLEDGE_TARGETS",
+                "BEDROCK_KNOWLEDGE_APPROVAL_REFERENCE",
+            ):
+                self.env.pop(name, None)
         self.target.verify_stack(jaeger=True)
         self.provision("ADMIN", "bootstrap-admin", "Synthetic administrator")
         self.provision("ANALYST", "create-user", "Synthetic analyst")
@@ -94,8 +133,37 @@ class DemoRun(Run):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bedrock-trial", action="store_true", help="Enable the synthetic trial.")
+    parser.add_argument(
+        "--approve-target",
+        action="append",
+        default=[],
+        help="Enable one more owner-approved Bedrock target for this run (repeatable).",
+    )
+    parser.add_argument(
+        "--knowledge-base",
+        action="append",
+        default=[],
+        help="Synthetic knowledge base whose excerpts Bedrock may receive (repeatable).",
+    )
+    parser.add_argument(
+        "--knowledge-target",
+        action="append",
+        default=[],
+        help="Exact Bedrock target allowed to receive those excerpts (repeatable).",
+    )
+    parser.add_argument(
+        "--approval-reference", default="", help="Reference of the recorded egress approvals."
+    )
     args = parser.parse_args()
-    run = DemoRun(bedrock_trial=args.bedrock_trial)
+    scope = BedrockScope(
+        extra_targets=tuple(args.approve_target),
+        knowledge_bases=tuple(args.knowledge_base),
+        knowledge_targets=tuple(args.knowledge_target),
+        approval_reference=args.approval_reference,
+    )
+    if scope != BedrockScope() and not args.bedrock_trial:
+        raise SystemExit("Bedrock targets and knowledge egress need --bedrock-trial.")
+    run = DemoRun(bedrock_trial=args.bedrock_trial, scope=scope)
     try:
         destination = run.start()
     except (GateError, TargetError, subprocess.TimeoutExpired) as exc:
@@ -105,7 +173,18 @@ def main() -> None:
     print(f"Open the AI Operations Hub workspace at {run.env['REGRESSION_WEB_URL']}/admin")
     print(f"Open the reference application at {run.env['REGRESSION_WEB_URL']}/reference")
     print(f"Synthetic administrator: {run.env['E2E_ADMIN_USERNAME']}")
-    print(f"Synthetic analyst: {run.env['E2E_ANALYST_USERNAME']}")
+    print(f"Synthetic account without a role: {run.env['E2E_ANALYST_USERNAME']}")
+    if args.bedrock_trial:
+        print("Bedrock credential: configured (value not printed)")
+        enabled = scope.validate(get_settings().bedrock_approved_profiles)
+        print(f"Bedrock targets enabled: {', '.join(enabled)}")
+        if scope.knowledge_bases:
+            print(
+                f"Knowledge excerpts may reach {', '.join(scope.knowledge_targets)} "
+                f"for {', '.join(scope.knowledge_bases)} (reference: {scope.approval_reference})"
+            )
+        else:
+            print("Knowledge egress to Bedrock: denied")
     print(f"Credentials and endpoints (not printed): {destination}")
     print("The stack is still running. Removing it needs a separate, scoped approval.")
 

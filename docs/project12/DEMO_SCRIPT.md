@@ -49,3 +49,56 @@ Synthetic data only. Run on a verified disposable stack, never on the retained i
 After the demonstration, verify that prompt v1 and the original working settings are active;
 restoring settings creates a new revision. The stack stays running. Removing it or its volumes
 needs separate approval.
+
+## Knowledge Base demonstration
+
+Synthetic documents only, on a fresh verified disposable stack. The recorded run is in
+[`docs/evidence/knowledge-rag/2026-12-14-demo-workflow/`](../evidence/knowledge-rag/2026-12-14-demo-workflow/);
+the same steps are automated by `frontend/e2e/tools/knowledge-demo.ts`.
+
+**Before you present.** From `backend/`:
+
+1. `uv run --frozen --no-sync python -m scripts.demo_environment` (add the Bedrock options below
+   only for a trial stack). Note the URLs.
+2. `uv run --frozen --no-sync python -m scripts.demo_accounts --credentials <demo-env.json> prompt_manager support_analyst auditor`.
+   Passwords are in the git-ignored `demo-accounts.json` beside `demo-env.json`; never show either file.
+3. Prepare the baseline: as the administrator create the `business-policies` knowledge base,
+   upload the eight current documents from `docs/reference-application/knowledge-corpus/`
+   (not the 2024 edition), create revision 1, submit it; as the Prompt manager approve and publish it.
+   As the administrator save a new `business-policy-assistant` version bound to `business-policies`
+   (strategy `retrieval`, button **Use grounded instructions**); the Prompt manager publishes it.
+   `knowledge-demo.ts` performs exactly this baseline through the API.
+4. Warm the model with one question in the Policy Assistant.
+
+| Step | Who | Show | Expect |
+|---|---|---|---|
+| 1 | Anyone | Policy Assistant: **What is the meal allowance for a full travel day?** | 60, with the TE-06 source; Technical details show knowledge revision 1 |
+| 2 | Administrator | Knowledge Base → Business policies → **Upload document**: `travel-expense-policy-2027.md` saved as `travel-expense-policy`, effective 2027-01-01 | "Adds version 2"; Ready, sections and extracted text visible |
+| 3 | Administrator | **New revision** → **Create draft** → Document `travel-expense-policy`, Version 2 → **Use this version** → **Submit for review** | "Needs an independent reviewer"; no Approve or Publish control for the uploader |
+| 4 | Administrator | **Test in Playground** → same question | 70, with grounding, sources and similarity; reference ID |
+| 5 | Anyone | Policy Assistant, **New conversation**, same question | Still 60 |
+| 6 | Prompt manager | Revision 2 → **Approve** (paste the Playground reference) → **Publish revision** | "Revision 2 is now published." |
+| 7 | Anyone | Policy Assistant, same question | 70 with the TE-06 source, version 2, effective 2027-01-01 |
+| 8 | Support analyst | **Investigate in Observability** | Knowledge revision 2, retrieved sections with similarity, citation and grounding results, timings, tokens |
+| 9 | Administrator | Revision 1 → **Restore** | Warns that newer versions exist; "Revision 1 has been restored." |
+| 10 | Anyone | Policy Assistant, same question | 60 again |
+| 11 | Administrator | Prompt Management | The active prompt version and text did not change |
+| 12 | Auditor; Support analyst; no-role account | Change History; the knowledge base; `/admin` | Every knowledge action recorded; read-only view; "No access assigned" |
+
+**Prompt behaviour without document changes.** Save a new bound prompt version that adds one
+formatting rule; its author is refused publication; the Prompt manager publishes; the answer
+changes format while the knowledge revision stays the same; roll back in one step.
+
+**Bedrock trial.** Launch with `--bedrock-trial`, `--approve-target` for each approved target,
+`--knowledge-base business-policies`, `--knowledge-target` for each target allowed to receive
+excerpts and `--approval-reference "<reference of the recorded approvals>"`. In Runtime
+Configuration choose Amazon Bedrock and a model; the dialog states which knowledge bases it may
+receive. Ask the same question, open the trace (provider Amazon Bedrock, local embeddings), then
+restore the Ollama revision. Never use a reference you have not been given.
+
+| Symptom | Action |
+|---|---|
+| `knowledge_index_incomplete` | A document is still being embedded; wait until every version is Ready. |
+| `knowledge_egress_not_permitted` | The Bedrock target is not allowed to receive this knowledge base; select Ollama or another allowed target. |
+| `knowledge_context_too_large` | Full context does not fit; use retrieval or raise the context limits deliberately. |
+| An answer is withheld | Grounding found unsupported or unsafe content; show the related sections and the Playground detail. |

@@ -51,11 +51,16 @@ Principal = Annotated[Authenticated, Depends(authenticated)]
 
 def require_permission(permission: Permission) -> Callable[..., Awaitable[CurrentUser]]:
     async def check(principal: Principal) -> CurrentUser:
-        if permission not in principal.user.permissions:
-            raise PermissionDeniedError()
+        ensure_permission(principal.user, permission)
         return principal.user
 
     return check
+
+
+def ensure_permission(user: CurrentUser, permission: Permission) -> None:
+    """For permissions that apply only to some request bodies (for example draft knowledge)."""
+    if permission not in user.permissions:
+        raise PermissionDeniedError()
 
 
 def secure_cookies(request: Request, settings: Settings) -> bool:
@@ -73,8 +78,9 @@ class PrivateApiResponses:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        # Assistant replies can quote published policy excerpts, so they are not cached either.
         if scope["type"] != "http" or not scope["path"].startswith(
-            ("/api/v1/admin/", "/api/v1/auth/")
+            ("/api/v1/admin/", "/api/v1/auth/", "/api/v1/assistant/")
         ):
             await self.app(scope, receive, send)
             return

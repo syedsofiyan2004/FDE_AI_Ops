@@ -1,0 +1,146 @@
+{
+  "base": "http://127.0.0.1:57795",
+  "capturedAt": "2026-12-14T08:52:26.674Z",
+  "results": [
+    {
+      "step": "baseline",
+      "ok": true,
+      "detail": "reused the unchanged baseline from an interrupted run"
+    },
+    {
+      "step": "01-knowledge-base-list",
+      "ok": true,
+      "detail": "lists the published base"
+    },
+    {
+      "step": "02-assistant-revision1-eur60",
+      "ok": true,
+      "detail": "matched /\\b60\\b/; reference 0cc28ae2d6c0c63369e8772434b528df"
+    },
+    {
+      "step": "04-document-inspection",
+      "ok": true,
+      "detail": "version 2 processed and indexed by the local embedding model"
+    },
+    {
+      "step": "07-revision2-submitted",
+      "ok": true,
+      "detail": "the contributor sees no Approve or Publish control"
+    },
+    {
+      "step": "08-playground-revision2",
+      "ok": true,
+      "detail": "draft answer states 70; reference e55207d5cd146e8f77ec491643cfeb47"
+    },
+    {
+      "step": "09-assistant-still-eur60",
+      "ok": true,
+      "detail": "matched /\\b60\\b/; reference cb25c2fe4dfe0cbcb74e8610861fd642"
+    },
+    {
+      "step": "10-self-approval-refused",
+      "ok": true,
+      "detail": "HTTP 403 knowledge_self_approval_forbidden"
+    },
+    {
+      "step": "13-published",
+      "ok": true,
+      "detail": "approved and published by a second person"
+    },
+    {
+      "step": "14-assistant-revision2-eur70-citation",
+      "ok": true,
+      "detail": "matched /\\b70\\b/; reference ad58b11e227e10ffa268034c3249a2be"
+    },
+    {
+      "step": "15-observability-retrieval-trace",
+      "ok": true,
+      "detail": "trace ad58b11e227e10ffa268034c3249a2be"
+    },
+    {
+      "step": "17-restored",
+      "ok": true,
+      "detail": "revision 1 is live again without a second approval"
+    },
+    {
+      "step": "18-assistant-restored-eur60",
+      "ok": true,
+      "detail": "matched /\\b60\\b/; reference f0a6f4402e3377b4e072e6d74700d232"
+    },
+    {
+      "step": "19-prompt-unchanged",
+      "ok": true,
+      "detail": "active prompt version 2"
+    },
+    {
+      "step": "20-audit-history",
+      "ok": true,
+      "detail": "auditor reads the knowledge and prompt events"
+    },
+    {
+      "step": "21-support-analyst-read-only",
+      "ok": true,
+      "detail": "no upload or revision controls"
+    },
+    {
+      "step": "22-no-role-account",
+      "ok": true,
+      "detail": "signed in with no sections"
+    },
+    {
+      "step": "23-refused: support analyst uploads",
+      "ok": true,
+      "detail": "HTTP 403 permission_denied"
+    },
+    {
+      "step": "23-refused: auditor creates a revision",
+      "ok": true,
+      "detail": "HTTP 403 permission_denied"
+    },
+    {
+      "step": "23-refused: no-role account lists knowledge",
+      "ok": true,
+      "detail": "HTTP 403 permission_denied"
+    },
+    {
+      "step": "23-refused: support analyst publishes",
+      "ok": true,
+      "detail": "HTTP 403 permission_denied"
+    },
+    {
+      "step": "24-prompt-self-publish-refused",
+      "ok": true,
+      "detail": "HTTP 403 prompt_self_publish_forbidden"
+    },
+    {
+      "step": "26-assistant-prompt-behaviour-change",
+      "ok": true,
+      "detail": "matched /Policy summary/i; reference 0667e53cfb5e653a2375b9d59108a22f"
+    },
+    {
+      "step": "27-prompt-rolled-back",
+      "ok": true,
+      "detail": "prompt v2 re-activated in one step"
+    },
+    {
+      "step": "29-assistant-bedrock-citation",
+      "ok": true,
+      "detail": "matched /\\b60\\b/; reference 87dcb9dfc91e25e90be9ac1e40dcbc54"
+    },
+    {
+      "step": "30-observability-bedrock-trace",
+      "ok": true,
+      "detail": "trace 87dcb9dfc91e25e90be9ac1e40dcbc54"
+    },
+    {
+      "step": "31-configuration-restored",
+      "ok": true,
+      "detail": "Ollama configuration restored as a new revision"
+    },
+    {
+      "step": "32-assistant-ollama-after-restore",
+      "ok": true,
+      "detail": "matched /\\b60\\b/; reference 6a3a8db6968c9cca0acc7f3f70d8c355"
+    }
+  ]
+}

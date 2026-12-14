@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { formatModelReply, formatPolicyReply } from "@/lib/model-reply";
+import { formatModelReply, formatPolicyReply, formatSourceLabels } from "@/lib/model-reply";
+
+describe("formatSourceLabels", () => {
+  it("shows verified labels as source numbers and drops unverified ones", () => {
+    const verified = new Set(["S1", "S3"]);
+    expect(formatSourceLabels("Up to 70 EUR per full day [S1]. Hotels differ [S2, S3]. Unknown [S9].", verified))
+      .toBe("Up to 70 EUR per full day [1]. Hotels differ [3]. Unknown.");
+  });
+
+  it("leaves text without source labels unchanged", () => {
+    expect(formatSourceLabels("No labels here [note].", new Set())).toBe("No labels here [note].");
+  });
+});
 
 describe("formatModelReply", () => {
   it("removes bold markers without changing policy text or paragraph breaks", () => {

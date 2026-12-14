@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 
 from app.dependencies import AppServices, get_services
 from app.modules.ai_engine.types import ChatMessage, ExecutionRequest
+from app.modules.assistant.grounding_views import public_grounding
 from app.modules.assistant.schemas import (
     AssistantMessageRequest,
     AssistantMessageResponse,
@@ -37,4 +38,5 @@ async def post_message(
         usage=TokenUsage(input_tokens=result.input_tokens, output_tokens=result.output_tokens),
         latency_ms=result.latency_ms,
         trace_id=result.trace_id,
+        grounding=public_grounding(result.grounding),
     )

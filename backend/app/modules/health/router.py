@@ -11,7 +11,8 @@ from app.core.errors import AppError
 from app.core.telemetry import current_trace_id, mark_span_error
 from app.dependencies import AppServices, get_services
 from app.modules.ai_engine.ollama import OllamaModelEntry
-from app.modules.ai_engine.types import ModelSettings
+from app.modules.ai_engine.types import KnowledgeSelector, ModelSettings
+from app.modules.prompts.resolver import ResolvedPrompt
 
 logger = logging.getLogger("aiops_hub.health")
 
@@ -89,16 +90,32 @@ async def ready(services: Annotated[AppServices, Depends(get_services)]) -> JSON
                 logger.warning("readiness check failed check=model code=%s", exc.code)
                 checks["model"] = "failed"
 
+    prompt: ResolvedPrompt | None = None
     if checks["database"] != "ok":
         checks["active_prompt"] = "skipped"
     else:
         try:
-            await services.prompts.resolve_active(services.settings.assistant_prompt_key)
+            prompt = await services.prompts.resolve_active(services.settings.assistant_prompt_key)
             checks["active_prompt"] = "ok"
         except Exception as exc:
             code = exc.code if isinstance(exc, AppError) else type(exc).__qualname__
             logger.warning("readiness check failed check=active_prompt code=%s", code)
             checks["active_prompt"] = "failed"
+
+    # Only a knowledge-bound assistant depends on these; unbound prompts list no extra checks.
+    if prompt is not None and prompt.knowledge_base_id is not None:
+        try:
+            await services.embeddings.ensure_model()
+            checks["embedding_model"] = "ok"
+        except AppError as exc:
+            logger.warning("readiness check failed check=embedding_model code=%s", exc.code)
+            checks["embedding_model"] = "failed"
+        try:
+            await services.knowledge.resolve(prompt.knowledge_base_id, KnowledgeSelector())
+            checks["knowledge"] = "ok"
+        except AppError as exc:
+            logger.warning("readiness check failed check=knowledge code=%s", exc.code)
+            checks["knowledge"] = "failed"
 
     if all(status == "ok" for status in checks.values()):
         return JSONResponse(content=ReadyResponse(status="ready", checks=checks).model_dump())

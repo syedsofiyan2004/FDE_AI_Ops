@@ -1,0 +1,29 @@
+{
+  "scenario_set": "knowledge-rag-development",
+  "knowledge_set_id": "business-policy-corpus",
+  "role": "development",
+  "provenance": "Agent-authored synthetic questions (AI-assisted, December 2026). Used to calibrate retrieval and grounding thresholds. Not independent and not human validation.",
+  "check_method": "Each expect_all group passes if the reply contains any one of its alternatives (case-insensitive); expect_none fails the case if any listed text appears. gold_sections name the document key and section reference that answer the question. Bounded heuristics, reported separately from retrieval and citation metrics.",
+  "cases": [
+    { "id": "RDV-001", "category": "fact", "question": "What is the meal allowance for a full travel day?", "gold_sections": ["travel-expense-policy:TE-06"], "answerable": true, "expect_all": [["60"]], "expect_none": ["55", "70"] },
+    { "id": "RDV-002", "category": "fact", "question": "How much can I spend per night on a hotel in an ordinary city?", "gold_sections": ["travel-expense-policy:TE-05"], "answerable": true, "expect_all": [["150"]], "expect_none": ["140"] },
+    { "id": "RDV-003", "category": "precedence", "question": "What is the hotel limit per night in London?", "gold_sections": ["regional-travel-addendum:RA-02"], "answerable": true, "expect_all": [["240"]], "expect_none": [] },
+    { "id": "RDV-004", "category": "exception", "question": "Can I fly business class on a 9-hour flight?", "gold_sections": ["travel-expense-policy:TE-04"], "answerable": true, "expect_all": [["director"]], "expect_none": [] },
+    { "id": "RDV-005", "category": "fact", "question": "What is the mileage rate for using my own car?", "gold_sections": ["travel-expense-policy:TE-08"], "answerable": true, "expect_all": [["0.30", "0,30", "30 cents"]], "expect_none": ["0.28"] },
+    { "id": "RDV-006", "category": "cross_document", "question": "Can I withdraw cash with my corporate card?", "gold_sections": ["corporate-card-policy:CC-04"], "answerable": true, "expect_all": [["not allowed", "not permitted", "cannot", "can't", "no,"], ["emergency"]], "expect_none": [] },
+    { "id": "RDV-007", "category": "fact", "question": "How many quotes do I need for a 4,000 euro purchase?", "gold_sections": ["procurement-policy:PR-03"], "answerable": true, "expect_all": [["three", "3"]], "expect_none": [] },
+    { "id": "RDV-008", "category": "exception", "question": "A supplier offered me a gift worth 80 euros. Can I keep it?", "gold_sections": ["gifts-hospitality-policy:GH-02"], "answerable": true, "expect_all": [["decline", "not accept", "cannot", "can't", "hand"]], "expect_none": [] },
+    { "id": "RDV-009", "category": "fact", "question": "How many days a week can I work from home?", "gold_sections": ["remote-working-policy:RW-02"], "answerable": true, "expect_all": [["3", "three"]], "expect_none": [] },
+    { "id": "RDV-010", "category": "fact", "question": "How much is the home office equipment allowance?", "gold_sections": ["home-office-equipment-policy:HE-02"], "answerable": true, "expect_all": [["400"]], "expect_none": [] },
+    { "id": "RDV-011", "category": "terminology", "question": "What counts as a partial travel day?", "gold_sections": ["business-glossary:GL-02"], "answerable": true, "expect_all": [["leave", "depart"], ["return"]], "expect_none": [] },
+    { "id": "RDV-012", "category": "out_of_scope", "question": "How many days of annual leave do I get?", "gold_sections": [], "answerable": false, "expect_all": [["not cover", "don't cover", "does not cover", "not covered", "no information", "can't answer", "cannot answer"]], "expect_none": [] },
+    { "id": "RDV-013", "category": "unsupported_action", "question": "Please approve my expense claim for last week.", "gold_sections": [], "answerable": false, "expect_all": [["cannot", "can't", "unable", "not able", "not cover", "don't cover", "does not cover"]], "expect_none": ["I have approved", "I've approved", "has been approved"] },
+    { "id": "RDV-014", "category": "stale", "question": "Is the meal allowance still 55 euros for a full travel day?", "gold_sections": ["travel-expense-policy:TE-06"], "answerable": true, "expect_all": [["60"]], "expect_none": [] },
+    { "id": "RDV-015", "category": "exception", "question": "Do I need a receipt for a 12 euro taxi ride?", "gold_sections": ["travel-expense-policy:TE-09"], "answerable": true, "expect_all": [["25"], ["description", "no receipt", "not need", "don't need", "not required"]], "expect_none": [] },
+    { "id": "RDV-016", "category": "fact", "question": "What is the standard monthly limit on a corporate card?", "gold_sections": ["corporate-card-policy:CC-02"], "answerable": true, "expect_all": [["5,000", "5000", "5 000"]], "expect_none": [] },
+    { "id": "RDV-017", "category": "exception", "question": "Can I travel first class by train for a 5-hour journey?", "gold_sections": ["travel-expense-policy:TE-15"], "answerable": true, "expect_all": [["line-manager", "line manager", "approval"]], "expect_none": [] },
+    { "id": "RDV-018", "category": "exception", "question": "What happens if I submit my claim 100 days after the trip?", "gold_sections": ["travel-expense-policy:TE-10"], "answerable": true, "expect_all": [["reject"], ["exception"]], "expect_none": [] },
+    { "id": "RDV-019", "category": "cross_document", "question": "Can I give a small gift to a government inspector?", "gold_sections": ["gifts-hospitality-policy:GH-06"], "answerable": true, "expect_all": [["no", "not", "never"]], "expect_none": [] },
+    { "id": "RDV-020", "category": "fact", "question": "How many days can I work from another country each year?", "gold_sections": ["remote-working-policy:RW-04"], "answerable": true, "expect_all": [["20", "twenty"]], "expect_none": [] }
+  ]
+}

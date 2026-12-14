@@ -71,14 +71,16 @@
   <section class="stack">
     <h1>AI Operations Hub: architecture</h1>
     <p class="muted" style="max-width: 1100px; font-size: 16px">
-      A self-serve admin portal where a customer's IT team manages prompts, changes runtime settings and investigates
-      genuine OpenTelemetry traces. One FastAPI service, one React app, PostgreSQL, Jaeger and a local Ollama model,
-      all on one machine.
+      A self-serve admin portal where a customer's IT team manages prompts, versioned policy knowledge and runtime
+      settings, and investigates genuine OpenTelemetry traces. One FastAPI service, one React app, PostgreSQL with
+      pgvector, Jaeger and a local Ollama model, all on one machine. Answers can be grounded in an independently
+      approved knowledge revision, with citations checked before the reply is shown.
     </p>
     <div class="pills">
       <span class="pill">Local synthetic POC</span>
       <span class="pill">Customer release on hold</span>
       <span class="pill">Ollama default · Bedrock opt-in trial</span>
+      <span class="pill">Knowledge Base · local embeddings</span>
     </div>
   </section>
 
@@ -103,12 +105,16 @@
 <pre>POST /api/v1/assistant/messages   SERVER
 └─ ai_engine.execute              INTERNAL
    ├─ prompt.resolve_active       INTERNAL
-   │  └─ SELECT prompt version    CLIENT
    ├─ SELECT runtime revision     CLIENT
-   └─ chat &lt;model&gt;                CLIENT
-      ├─ GET  /api/tags           Ollama only
-      └─ POST /api/chat           or Converse</pre>
-      <p class="faint">Spans carry the channel, provider, prompt and configuration versions with their UUIDs, token usage and finish reason. Prompt text, questions and replies are never recorded.</p>
+   ├─ knowledge.resolve_revision  knowledge-bound only
+   ├─ knowledge.retrieve          or knowledge.load_context
+   │  ├─ embeddings &lt;model&gt;      local Ollama /api/embed
+   │  └─ SELECT exact + full-text hybrid search
+   ├─ chat &lt;model&gt;                CLIENT
+   │  ├─ GET  /api/tags           Ollama only
+   │  └─ POST /api/chat           or Converse
+   └─ grounding.verify            local embeddings, figures</pre>
+      <p class="faint">Spans carry the channel, provider, requested model, prompt, configuration and knowledge revisions with their UUIDs, retrieved and cited chunk IDs, similarities, token usage, timings and grounding findings. Prompt text, document text, questions and replies are never recorded.</p>
     </div>
   </section>
 
@@ -134,12 +140,12 @@
       <div class="stack" id="out-of-scope" style="gap: 6px"></div>
       <details>
         <summary>Approvals still outstanding</summary>
-        <p>Delivery lead, IT Security and data classification sign-offs remain open. Bedrock is limited to a separate synthetic trial installation. No prompt and model combination is approved for unrestricted use.</p>
+        <p>Delivery lead, IT Security and data classification sign-offs remain open. The owner confirmed the Bedrock gate sign-offs on 14 December 2026 without supplying their references. Bedrock is limited to a separate synthetic trial installation. No prompt, knowledge and model combination is approved for unrestricted use.</p>
       </details>
     </div>
   </section>
 
-  <footer>Source: docs/ARCHITECTURE.md, docs/DECISIONS.md and docs/REQUIREMENTS.md in this repository, as of 11 December 2026.</footer>
+  <footer>Source: docs/ARCHITECTURE.md, docs/DECISIONS.md and docs/REQUIREMENTS.md in this repository, as of 14 December 2026.</footer>
 </main>
 
 <script>
@@ -155,20 +161,20 @@
     { id: "nginx", x: 300, y: 255, w: 160, h: 80, title: "web · nginx", detail: "proxies /api" },
     { id: "api", x: 500, y: 215, w: 220, h: 160, title: "api · FastAPI", detail: "ExecutionEngine" },
     { id: "migrate", x: 300, y: 470, w: 160, h: 76, title: "migrate", detail: "schema + seed" },
-    { id: "postgres", x: 500, y: 470, w: 220, h: 76, title: "PostgreSQL 18.7", detail: "volume pgdata" },
+    { id: "postgres", x: 500, y: 470, w: 220, h: 76, title: "PostgreSQL 18.7", detail: "pgvector · volume pgdata" },
     { id: "jaeger", x: 745, y: 470, w: 170, h: 76, title: "Jaeger v2", detail: "7-day retention" },
-    { id: "ollama", x: 975, y: 170, w: 205, h: 80, title: "Ollama", detail: "local · default" },
+    { id: "ollama", x: 975, y: 170, w: 205, h: 80, title: "Ollama", detail: "local chat + embeddings" },
     { id: "bedrock", x: 975, y: 420, w: 205, h: 80, title: "Bedrock Converse", detail: "opt-in trial only", dashed: true }
   ];
   var EDGES = [
     { id: "e1", from: "assistant", to: "nginx", points: [[235, 170], [262, 170], [262, 283], [300, 283]], label: "HTTP", at: [268, 232] },
     { id: "e2", from: "admin", to: "nginx", points: [[235, 420], [262, 420], [262, 307], [300, 307]], label: "session + CSRF", at: [240, 444] },
     { id: "e3", from: "nginx", to: "api", points: [[460, 295], [500, 295]], label: "/api", at: [464, 286] },
-    { id: "e4", from: "api", to: "postgres", points: [[610, 375], [610, 470]], label: "revisions · audit · sessions", at: [620, 428] },
-    { id: "e5", from: "api", to: "ollama", points: [[720, 235], [975, 235]], label: "/api/tags check, then /api/chat", at: [740, 226] },
+    { id: "e4", from: "api", to: "postgres", points: [[610, 375], [610, 470]], label: "revisions · knowledge · audit", at: [620, 428] },
+    { id: "e5", from: "api", to: "ollama", points: [[720, 235], [975, 235]], label: "/api/tags check · /api/embed · /api/chat", at: [728, 226] },
     { id: "e6", from: "api", to: "jaeger", points: [[720, 340], [800, 340], [800, 470]], label: "OTLP spans", at: [728, 362] },
     { id: "e7", from: "jaeger", to: "api", points: [[870, 470], [870, 300], [720, 300]], label: "API v3 query", at: [745, 292] },
-    { id: "e8", from: "api", to: "bedrock", points: [[720, 262], [945, 262], [945, 460], [975, 460]], label: "HTTPS · bearer key", at: [760, 256], dashed: true },
+    { id: "e8", from: "api", to: "bedrock", points: [[720, 262], [945, 262], [945, 460], [975, 460]], label: "HTTPS · excerpts only if allowed", at: [736, 256], dashed: true },
     { id: "e9", from: "migrate", to: "postgres", points: [[460, 508], [500, 508]], label: "" }
   ];
   var ICON_LABELS = { assistant: "Reference application", admin: "Signed-in admin workspace", nginx: "Web server and proxy",
@@ -217,7 +223,30 @@
       "The active runtime revision selects provider bedrock and an eligible target.",
       "The Converse adapter makes one request: no retries, no redirects, no fallback to Ollama.",
       "The span records aws.bedrock, the requested ID, tokens and stop reason. Ollama timings are never added."],
-      note: "The key is injected into the API container only. Browsers, revisions, audit and traces never receive it." }
+      note: "The key is injected into the API container only. Browsers, revisions, audit and traces never receive it." },
+    { id: "knowledge", name: "Admin publishes knowledge", who: "Two people: a contributor and an independent reviewer", edges: ["e2", "e3", "e4", "e5", "e6"], steps: [
+      "A knowledge:write holder uploads a synthetic Markdown, text, PDF or DOCX file. PDF is parsed in a separate, time-limited process.",
+      "The API checks, normalises and splits it into sections at headings, storing an immutable version and its audit event in one transaction.",
+      "The in-process worker embeds the sections with the local embedding model (/api/embed, never truncated) and marks the version ready.",
+      "The contributor builds a revision from ready versions, tests it in Playground and submits it; the set and its fingerprint freeze.",
+      "A different account approves the fingerprint and publishes. Contributors, administrators included, cannot approve or publish their own revision.",
+      "The next question uses the new revision. Restoring an earlier revision is one action; revoking a version excludes it immediately."],
+      note: "Prompt text, knowledge revisions and runtime settings are versioned separately, so each can change or roll back on its own." },
+    { id: "grounded", name: "Grounded answer with citations", who: "Policy Assistant, Playground for unpublished revisions", edges: ["e1", "e3", "e4", "e5", "e6"], steps: [
+      "The engine resolves the published prompt, the active runtime revision and the bound knowledge base's published revision.",
+      "The question is embedded locally; exact cosine search over current sections is fused with PostgreSQL full-text search. Superseded and revoked sections are excluded.",
+      "With nothing relevant enough, the code abstains without a model call.",
+      "The context is budgeted before inference: whole sections are dropped for retrieval, full context is refused rather than truncated.",
+      "Labelled, nonce-delimited excerpts and the code-owned grounding guidance go to the model with the business instructions.",
+      "Each statement is checked locally for labels, semantic support and figures; an unsupported or unsafe reply is withheld before it is shown."],
+      note: "Valid citation labels are not proof: support is checked separately, and similarity is not entailment, so a wrong answer can still pass." },
+    { id: "grounded-bedrock", name: "Grounded answer on Bedrock", who: "Separate synthetic trial installation only", edges: ["e1", "e3", "e4", "e5", "e8", "e6"], steps: [
+      "The active runtime revision selects an enabled Bedrock target.",
+      "Before reading any excerpt the engine checks the knowledge egress policy: the knowledge base, the exact target (its routing scope) and an approval reference must all be configured.",
+      "Embeddings, retrieval, budgeting (32,768-token ceiling) and verification stay local on Ollama and PostgreSQL.",
+      "Only the selected excerpts, instructions and question travel in one Converse request; reasoning blocks in the reply are discarded unread.",
+      "The trace records aws.bedrock, the requested target, the knowledge revision, chunk IDs, tokens, latency and grounding findings."],
+      note: "Without an egress allowance a knowledge-bound prompt on Bedrock is refused; unbound prompts keep working." }
   ];
   var OVERVIEW = { id: "all", name: "All components", who: "Every connection in the system", edges: [], overview: true, steps: [] };
 
@@ -290,7 +319,7 @@
       text(g, node.x + 64, titleY, node.title, { "font-size": 16, "font-weight": 600, fill: on ? C.text : C.text3, "font-family": font });
       text(g, node.x + 64, titleY + 19, node.detail, { "font-size": 12.5, fill: on ? C.text2 : C.text4, "font-family": font });
       if (isApi) {
-        ["prompts · runtime_config", "iam · audit · trace_query", "admission control"].forEach(function (line, i) {
+        ["prompts · config · knowledge", "iam · audit · trace_query", "admission · embed worker"].forEach(function (line, i) {
           text(g, node.x + 18, node.y + 92 + i * 19, line, { "font-size": 12.5, fill: on ? C.text3 : C.text4, "font-family": font });
         });
       }
@@ -342,7 +371,8 @@
   }
 
   table("modules", ["Module", "Responsibility", "Rule"], [
-    ["ai_engine", "The single model path: prompt resolution, settings snapshot, provider selection, GenAI spans", "No FastAPI imports; the only caller of a model"],
+    ["ai_engine", "The single model path: prompt resolution, settings snapshot, provider selection, retrieval orchestration, budgeting, grounding verification, local embeddings, GenAI spans", "No FastAPI imports; the only module that performs model I/O"],
+    ["knowledge", "Knowledge bases, immutable document versions, sections, embeddings, revisions, review and publication, hybrid search", "Contributors cannot approve or publish; lifecycle enforced by database triggers"],
     ["prompts", "Immutable versions; draft, active, archived; publish and rollback", "One active version enforced by a partial unique index"],
     ["runtime_config", "Versioned provider, model and inference settings; save and restore", "Restore copies values into a new revision"],
     ["iam", "Local accounts, Argon2id, server-side sessions, role bundles", "Endpoints check permissions, never role names"],
@@ -352,21 +382,22 @@
   table("boundaries", ["Trust boundary", "What crosses it", "Controls"], [
     ["B1 · Browser to API", "Questions and admin actions", "Loopback ports, validation and size caps, safe error envelope, security headers, sessions, permissions, CSRF"],
     ["B2 · API to PostgreSQL", "Prompts, config, audit, sessions", "Runtime-only credential, bound parameters, explicit grants"],
-    ["B3 · API to Ollama", "System prompt, conversation, reply", "Allow-listed local host, no cloud-style names, /api/tags on every request, reply model must match, bounded timeout"],
+    ["B3 · API to Ollama", "System prompt, conversation, excerpts, reply; texts to embed", "Allow-listed local host, no cloud-style names, /api/tags on every request, reply model must match, embedding-only models never used for chat, no truncation, bounded timeout"],
     ["B4 · API to Jaeger", "Span metadata and trace queries", "No content or exception messages on spans; queries only through the API with traces:read"],
-    ["B5 · API to Bedrock (trial)", "Synthetic prompt, conversation, inference settings", "Exact approved targets, server-side key injection, one regional endpoint, no retries or fallback"]
+    ["B5 · API to Bedrock (trial)", "Synthetic prompt, conversation, inference settings; knowledge excerpts only when allowed", "Exact approved targets, server-side key injection, one regional endpoint, knowledge egress needs base + exact target + approval reference, no retries or fallback, embeddings never leave the machine"]
   ]);
   entries("stores", [
     ["prompts, prompt_versions", "Prompt text and lifecycle", "Versions immutable once saved"],
     ["runtime_config_versions", "Provider, model, temperature, output limit, timeout, keep-alive", "No delete or history edits for the runtime role"],
     ["users, user_role_bundles, sessions", "Identity and server-side sessions", "Hashed session tokens; 30-minute idle timeout"],
-    ["audit_events", "Every prompt, runtime and access change", "Runtime role has SELECT and INSERT only"],
+    ["knowledge_* tables", "Bases, document versions with extracted text, sections, 768-dimension embeddings, revisions, contributors, reviews", "Synthetic classification only; content immutable; backups now contain document text"],
+    ["audit_events", "Every prompt, knowledge, runtime and access change", "Runtime role has SELECT and INSERT only"],
     ["Jaeger Badger store", "Span metadata for every execution", "No message content; 7-day retention"]
   ], "Conversations are not stored on the server. The browser keeps them.");
   entries("roles", [
-    ["Support analyst", "Observability, read prompts and runtime configuration"],
-    ["Prompt manager", "Write and test drafts; publish other people's drafts; roll back; read traces and configuration"],
-    ["Auditor", "Change History; read prompts and configuration; no traces"],
+    ["Support analyst", "Observability, read prompts, knowledge and runtime configuration"],
+    ["Prompt manager", "Write and test drafts and knowledge revisions; approve and publish other people's; roll back; read traces and configuration"],
+    ["Auditor", "Change History; read prompts, knowledge and configuration; no traces"],
     ["Administrator", "Every permission, including runtime changes and Access Management"]
   ], "Accounts can hold several bundles; permissions are their union. The reference application has no sign-in.");
   entries("ports", [
@@ -386,10 +417,16 @@
     ["ADR-021", "Safe errors: stable codes, no exception text in telemetry"],
     ["ADR-024", "Bounded, metadata-only Trace Explorer"],
     ["ADR-029", "AI Operations Hub with a policy reference application"],
-    ["ADR-030", "Opt-in regional Bedrock trial, Ollama stays default"]
+    ["ADR-030", "Opt-in regional Bedrock trial, Ollama stays default"],
+    ["ADR-033", "pgvector in PostgreSQL; exact search fused with full-text search"],
+    ["ADR-035", "Immutable knowledge revisions; contributors cannot approve or publish"],
+    ["ADR-036", "Grounding verification, suppression and code-owned abstention"],
+    ["ADR-040", "Superseded sections are not evidence"],
+    ["ADR-041", "One RAG pipeline for Ollama and Bedrock; scoped knowledge egress"]
   ].map(function (row) { return "<b>" + row[0] + "</b><span>" + escapeHtml(row[1]) + "</span>"; }).join("");
   document.getElementById("out-of-scope").innerHTML = [
-    "Server-side conversation storage", "Streaming responses", "RAG, vector stores or model training",
+    "Server-side conversation storage", "Streaming responses", "Model training, ANN vector indexes or a separate vector store",
+    "Cloud embeddings; real employee or customer documents",
     "Automatic Ollama-to-Bedrock fallback or cross-region routing without approval",
     "Message content in spans, logs or audit", "A link to the unauthenticated Jaeger UI"
   ].map(function (item) { return "<p class='muted'>" + escapeHtml(item) + "</p>"; }).join("");

@@ -11,6 +11,10 @@ class Permission(StrEnum):
     TRACES_READ = "traces:read"
     AUDIT_READ = "audit:read"
     USERS_MANAGE = "users:manage"
+    KNOWLEDGE_READ = "knowledge:read"
+    KNOWLEDGE_WRITE = "knowledge:write"
+    KNOWLEDGE_APPROVE = "knowledge:approve"
+    KNOWLEDGE_PUBLISH = "knowledge:publish"
 
 
 class Bundle(StrEnum):
@@ -22,8 +26,15 @@ class Bundle(StrEnum):
 
 BUNDLE_PERMISSIONS: dict[Bundle, frozenset[Permission]] = {
     Bundle.SUPPORT_ANALYST: frozenset(
-        {Permission.TRACES_READ, Permission.PROMPTS_READ, Permission.CONFIG_READ}
+        {
+            Permission.TRACES_READ,
+            Permission.PROMPTS_READ,
+            Permission.CONFIG_READ,
+            Permission.KNOWLEDGE_READ,
+        }
     ),
+    # Knowledge approval and publication are independent of contribution (ADR-035), so two
+    # Prompt managers are needed to release a knowledge change, as with prompts (ADR-031).
     Bundle.PROMPT_MANAGER: frozenset(
         {
             Permission.PROMPTS_READ,
@@ -32,10 +43,19 @@ BUNDLE_PERMISSIONS: dict[Bundle, frozenset[Permission]] = {
             Permission.PLAYGROUND_RUN,
             Permission.TRACES_READ,
             Permission.CONFIG_READ,
+            Permission.KNOWLEDGE_READ,
+            Permission.KNOWLEDGE_WRITE,
+            Permission.KNOWLEDGE_APPROVE,
+            Permission.KNOWLEDGE_PUBLISH,
         }
     ),
     Bundle.AUDITOR: frozenset(
-        {Permission.AUDIT_READ, Permission.PROMPTS_READ, Permission.CONFIG_READ}
+        {
+            Permission.AUDIT_READ,
+            Permission.PROMPTS_READ,
+            Permission.CONFIG_READ,
+            Permission.KNOWLEDGE_READ,
+        }
     ),
     Bundle.ADMINISTRATOR: frozenset(Permission),
 }

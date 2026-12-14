@@ -92,10 +92,17 @@ class ConverseRequest(_WireModel):
         return self.model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
+class _ReasoningBlock(_WireModel):
+    # Reasoning is discarded unread: never rendered, verified, logged or recorded.
+    model_config = ConfigDict(extra="ignore", frozen=True, hide_input_in_errors=True)
+
+    reasoning_content: dict[str, object] = Field(alias="reasoningContent", repr=False)
+
+
 class _AssistantMessage(_WireModel):
     role: Literal["assistant"]
-    # Unsupported content such as tool or reasoning blocks is not rendered as an answer.
-    content: list[_TextBlock] = Field(min_length=1)
+    # Only text blocks form the answer. Tool blocks or any other content fail validation.
+    content: list[_TextBlock | _ReasoningBlock] = Field(min_length=1)
 
 
 class _Output(_WireModel):
@@ -171,7 +178,9 @@ def parse_converse_response(raw: object) -> ConverseResult:
 
     if body.stop_reason in _UNSUPPORTED_STOP_REASONS:
         raise LLMContractError("Bedrock Converse returned an unsupported output")
-    text = "".join(block.text for block in body.output.message.content)
+    text = "".join(
+        block.text for block in body.output.message.content if isinstance(block, _TextBlock)
+    )
     if not text.strip():
         raise LLMContractError("Bedrock Converse returned empty text")
     return ConverseResult(

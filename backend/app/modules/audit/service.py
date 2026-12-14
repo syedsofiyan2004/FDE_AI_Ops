@@ -10,6 +10,42 @@ from app.modules.audit.models import AuditEvent
 from app.modules.audit.schemas import EventQuery, EventResponse, PromptTarget
 
 _NUMBER_FIELDS = frozenset({"active_version", "version", "source_version", "restored_from_version"})
+_KNOWLEDGE_TARGETS = frozenset(
+    {"knowledge_base", "knowledge_document_version", "knowledge_revision"}
+)
+_KNOWLEDGE_NUMBERS = frozenset(
+    {
+        "version",
+        "source_version",
+        "document_version",
+        "published_version",
+        "document_count",
+        "chunk_count",
+        "evidence_count",
+    }
+)
+_KNOWLEDGE_STATUSES = frozenset(
+    {
+        "draft",
+        "in_review",
+        "approved",
+        "published",
+        "superseded",
+        "rejected",
+        "withdrawn",
+        "processing",
+        "ready",
+        "failed",
+    }
+)
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+_RETRIEVAL_LIMITS: dict[str, tuple[float, float]] = {
+    "top_k": (1, 8),
+    "candidates": (5, 50),
+    "min_similarity": (0, 1),
+    "min_support": (0, 1),
+    "max_context_chars": (500, 60_000),
+}
 _CONFIG_SETTINGS = {
     "model": str,
     "temperature": float,
@@ -46,7 +82,45 @@ def _settings(value: object) -> dict[str, object] | None:
         for key in ("keep_alive", "temperature"):
             if key in value and value[key] is None:
                 result[key] = None
+    for key, (low, high) in (("context_window", (2048, 32768)), ("seed", (0, 2_147_483_647))):
+        item = value.get(key)
+        if type(item) is int and low <= item <= high:
+            result[key] = item
+    retrieval = value.get("retrieval")
+    if isinstance(retrieval, dict):
+        safe: dict[str, object] = {}
+        if retrieval.get("mode") in ("dense", "hybrid"):
+            safe["mode"] = retrieval["mode"]
+        for name, (minimum, maximum) in _RETRIEVAL_LIMITS.items():
+            item = retrieval.get(name)
+            if (
+                isinstance(item, int | float)
+                and not isinstance(item, bool)
+                and minimum <= item <= maximum
+            ):
+                safe[name] = item
+        if safe:
+            result["retrieval"] = safe
     return result or None
+
+
+def _knowledge_snapshot(values: dict[str, object]) -> dict[str, object]:
+    safe: dict[str, object] = {}
+    for key in sorted(_KNOWLEDGE_NUMBERS & values.keys()):
+        item = values[key]
+        if item is None or (type(item) is int and 0 <= item <= 2_147_483_647):
+            safe[key] = item
+    for key in ("status", "state"):
+        if values.get(key) in _KNOWLEDGE_STATUSES:
+            safe[key] = values[key]
+    for key in ("manifest_sha256", "normalized_sha256"):
+        item = values.get(key)
+        if isinstance(item, str) and _SHA256.fullmatch(item):
+            safe[key] = item
+    for key in ("revoked", "replaced"):
+        if type(values.get(key)) is bool:
+            safe[key] = values[key]
+    return safe
 
 
 def _snapshot(target: str, values: dict[str, object] | None) -> dict[str, object] | None:
@@ -61,10 +135,17 @@ def _snapshot(target: str, values: dict[str, object] | None) -> dict[str, object
                 safe[key] = item
     if target == "prompt_version" and values.get("status") in ("draft", "active", "archived"):
         safe["status"] = values["status"]
+    if target == "prompt_version" and values.get("knowledge_strategy") in (
+        "full_context",
+        "retrieval",
+    ):
+        safe["knowledge_strategy"] = values["knowledge_strategy"]
     if target == "runtime_config_version":
         settings = _settings(values.get("settings"))
         if settings is not None:
             safe["settings"] = settings
+    if target in _KNOWLEDGE_TARGETS:
+        safe.update(_knowledge_snapshot(values))
     if target == "user":
         bundles = values.get("bundles")
         if isinstance(bundles, list):

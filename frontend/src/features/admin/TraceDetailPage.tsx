@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy-button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { AdminApiError, adminApi, type CurrentUser, type TraceDetail } from "@/features/admin/api";
-import type { TraceExecution, TraceFinding, TraceSpan } from "@/features/admin/contracts";
+import type { KnowledgeChunkDetail, TraceExecution, TraceFinding, TraceKnowledge, TraceSpan } from "@/features/admin/contracts";
 import { revisionQuery } from "@/features/admin/revision-selection";
 import {
   attributeText, categoryLabels, explainError, formatDuration, formatMoment, normalizeReferenceId,
@@ -34,7 +34,80 @@ function BackLink() {
   );
 }
 
-const optionalMs = (value: number | null) => value === null ? "Not reported" : formatDuration(value);
+const optionalMs = (value: number | null | undefined) => value === null || value === undefined ? "Not reported" : formatDuration(value);
+const suppressionReasons: Record<string, string> = {
+  unsupported_figure: "it stated figures not found in its sources",
+  insufficient_support: "most statements were not supported by its sources",
+  action_claim: "it claimed to have performed an action",
+  credential_request: "it asked for a credential",
+};
+const groundingText: Record<NonNullable<TraceKnowledge["grounding"]>, string> = {
+  verified: "Supported by sources", partially_verified: "Partly supported", unverified: "Not verified",
+  abstained: "Not covered (no model call)", suppressed: "Answer withheld",
+};
+
+function KnowledgeUsed({ knowledge, user }: { knowledge: TraceKnowledge; user: CurrentUser }) {
+  const canRead = user.permissions.includes("knowledge:read");
+  const load = useCallback(async () => {
+    if (!canRead) return { baseKey: null, chunks: new Map<string, KnowledgeChunkDetail>() };
+    const bases = await adminApi.knowledgeBases();
+    const ids = [...new Set([...knowledge.chunk_ids, ...knowledge.cited_chunk_ids])].slice(0, 16);
+    const resolved = await Promise.all(ids.map((id) => adminApi.knowledgeChunk(id).then((chunk) => chunk, () => null)));
+    return {
+      baseKey: bases.find((base) => base.id === knowledge.base_id)?.key ?? null,
+      chunks: new Map(resolved.filter((chunk): chunk is KnowledgeChunkDetail => chunk !== null).map((chunk) => [chunk.id, chunk])),
+    };
+  }, [canRead, knowledge]);
+  const { remote } = useRemote(load);
+  const names = remote.state === "ready" ? remote.data : null;
+  const cited = new Set(knowledge.cited_chunk_ids);
+  return (
+    <section className="space-y-2 border-t pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Knowledge</h3>
+        {names?.baseKey && knowledge.revision !== null && (
+          <Button variant="outline" size="sm" asChild>
+            <a href={`/admin/knowledge/${encodeURIComponent(names.baseKey)}?revision=${knowledge.revision}`}>Open knowledge revision <ExternalLink aria-hidden="true" /></a>
+          </Button>
+        )}
+      </div>
+      <p className="text-sm">
+        Revision {knowledge.revision ?? "?"} · {knowledge.revision_state === "unpublished" ? "unpublished (Playground test)" : "published"} ·{" "}
+        {knowledge.strategy === "retrieval" ? `${knowledge.retrieval_mode === "dense" ? "semantic" : "hybrid"} retrieval` : "full document context"}
+      </p>
+      {knowledge.revision_id && <p className="text-xs text-muted-foreground">Revision ID <code className="break-all">{knowledge.revision_id}</code></p>}
+      <Facts columns={3} items={[
+        ["Grounding", knowledge.grounding ? groundingText[knowledge.grounding] : "Not recorded"],
+        ["Supported statements", knowledge.sentences === null ? "Not recorded" : `${knowledge.supported_sentences ?? 0} of ${knowledge.sentences}`],
+        ["Citations", `${knowledge.citations_verified ?? 0} verified · ${knowledge.citations_matched ?? 0} matched · ${knowledge.citations_invalid ?? 0} invalid`],
+        ["Best similarity", knowledge.best_similarity === null ? "Not recorded" : `${knowledge.best_similarity}${knowledge.min_similarity === null ? "" : ` (threshold ${knowledge.min_similarity})`}`],
+        ["Context", `${optional(knowledge.estimated_input_tokens)} estimated tokens of ${optional(knowledge.context_window)}`],
+        ["Superseded sections", knowledge.superseded === null ? "Not recorded" : knowledge.superseded === 0 ? "None" : `${knowledge.superseded} excluded (a higher-precedence document has the same section)`],
+        ["Embedding", `${optional(knowledge.embedding_model)} · ${optional(knowledge.embedding_input_tokens)} tokens`],
+      ]} />
+      {knowledge.chunk_ids.length > 0 && (
+        <ol className="space-y-1 text-sm" aria-label="Retrieved sections">
+          {knowledge.chunk_ids.map((chunkId, index) => {
+            const chunk = names?.chunks.get(chunkId);
+            return (
+              <li key={chunkId} className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-md border px-3 py-1.5">
+                <span className="min-w-0">
+                  <span className="font-medium">{index + 1}. {chunk ? `${chunk.document_title} v${chunk.document_version}` : "Section"}</span>
+                  <span className="text-muted-foreground"> · {chunk ? chunk.section_path.split(" > ").slice(-1)[0] : <code className="text-xs">{chunkId}</code>}</span>
+                </span>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {knowledge.similarities[index] !== undefined && `similarity ${knowledge.similarities[index]}`}
+                  {cited.has(chunkId) && <StatusPill tone="success">Cited</StatusPill>}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {!canRead && <p className="text-xs text-muted-foreground">Document names are shown to accounts that can read the knowledge base. Identifiers only are recorded in traces.</p>}
+    </section>
+  );
+}
 const optional = (value: string | number | null, suffix = "") => value === null ? "Not reported" : `${value}${suffix}`;
 
 function Completeness({ detail, refresh }: { detail: TraceDetail; refresh: () => void }) {
@@ -124,6 +197,37 @@ function WhatHappened({ detail, spans, show }: {
       text: `The model needed ${formatDuration(coldStart.duration_ms)} to load into memory before answering. A longer keep-alive keeps the model loaded between requests.`,
     });
   }
+  const knowledge = execution?.knowledge;
+  if (knowledge) {
+    const retrieved = knowledge.strategy === "retrieval"
+      ? `retrieved ${knowledge.returned ?? 0} section${knowledge.returned === 1 ? "" : "s"} from knowledge revision ${knowledge.revision ?? "?"}`
+      : `included ${knowledge.returned ?? "all"} sections of knowledge revision ${knowledge.revision ?? "?"}`;
+    statements.push({
+      key: "knowledge", icon: <Info className="size-4 text-primary" aria-hidden="true" />,
+      text: `The engine ${retrieved}${knowledge.revision_state === "unpublished" ? " (an unpublished revision, tested in the Playground)" : ""}${execution.timings.retrieval_ms ? ` in ${formatDuration(execution.timings.retrieval_ms)}` : ""}.`,
+    });
+  }
+  const abstained = find("abstained");
+  if (abstained) {
+    statements.push({
+      key: "abstained", spanId: abstained.span_id, icon: <Info className="size-4 text-primary" aria-hidden="true" />,
+      text: "No published section was relevant enough, so the assistant said the documents do not cover the question and the model was not called.",
+    });
+  }
+  const suppressed = find("suppressed");
+  if (suppressed) {
+    statements.push({
+      key: "suppressed", spanId: suppressed.span_id, icon: <TriangleAlert className="size-4 text-warning" aria-hidden="true" />,
+      text: `The model's answer was withheld: ${(suppressed.reasons ?? []).map((reason) => suppressionReasons[reason] ?? reason).join("; ") || "it was not supported by its sources"}.`,
+    });
+  }
+  const invalid = find("invalid_citations");
+  if (invalid?.count) {
+    statements.push({
+      key: "invalid", icon: <TriangleAlert className="size-4 text-warning" aria-hidden="true" />,
+      text: `The model cited ${invalid.count} source label${invalid.count === 1 ? "" : "s"} that it was not given; they were not shown as sources.`,
+    });
+  }
 
   return (
     <Card className={cn("border-l-4", failure ? "border-l-destructive" : summary.outcome === "succeeded" ? "border-l-success" : "border-l-warning")}>
@@ -202,6 +306,7 @@ function VersionsUsed({ execution, user }: { execution: TraceExecution; user: Cu
               ] as const]),
             ]} />}
         </section>
+        {execution.knowledge && <KnowledgeUsed knowledge={execution.knowledge} user={user} />}
         {execution.history_messages !== null && (
           <p className="border-t pt-3 text-sm text-muted-foreground">
             {execution.history_messages === 0 ? "No earlier conversation messages were included."
@@ -340,6 +445,11 @@ function Timings({ execution }: { execution: TraceExecution }) {
           ["Prompt evaluation", optionalMs(timings.prompt_evaluation_ms)],
           ["Generation", optionalMs(timings.generation_ms)],
           ["Application overhead", optionalMs(timings.engine_overhead_ms)],
+          ...(execution.knowledge ? [
+            ["Knowledge retrieval", optionalMs(timings.retrieval_ms)] as const,
+            ["Embeddings (local)", optionalMs(timings.embedding_ms)] as const,
+            ["Groundedness check", optionalMs(timings.grounding_ms)] as const,
+          ] : []),
           ["Response model", optional(response.model)],
           ["Finish reason", optional(response.finish_reason)],
           ["Input tokens", optional(response.input_tokens)],

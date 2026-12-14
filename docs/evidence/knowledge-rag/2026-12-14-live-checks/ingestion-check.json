@@ -1,0 +1,35 @@
+{
+  "captured_at": "2026-12-14T09:45:08.985436+00:00",
+  "uploads": {
+    "pdf-summary": {
+      "http_status": 202,
+      "error_code": null,
+      "state": "ready",
+      "failure_code": null,
+      "sections": 1,
+      "section_refs": [
+        "TE-06"
+      ],
+      "embedded": true
+    },
+    "docx-summary": {
+      "http_status": 202,
+      "error_code": null,
+      "state": "ready",
+      "failure_code": null,
+      "sections": 1,
+      "section_refs": [
+        "RW-02"
+      ],
+      "embedded": true
+    },
+    "docx-with-doctype": {
+      "http_status": 422,
+      "error_code": "knowledge_document_extraction_failed"
+    },
+    "pdf-not-a-pdf": {
+      "http_status": 422,
+      "error_code": "knowledge_document_extraction_failed"
+    }
+  }
+}

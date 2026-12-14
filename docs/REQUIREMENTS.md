@@ -134,12 +134,44 @@ Added by ADR-029 (Project 12 scope correction, 10 December 2026).
 | FR-WSP-03 | Navigation uses customer task language with a short description per section (Prompt Management, Playground, Runtime Configuration, Observability, Reference Application, Change History, Access Management). Existing routes and APIs are unchanged. One discreet Preview indicator is shown; the approval restriction is stated where a prompt is published. | [C] Project 12 scope correction | P12 | M |
 | FR-WSP-04 | Policy Assistant and Playground show model replies as plain text, removing paired `**` emphasis markers around ordinary text. Policy Assistant also hides bracketed internal policy citations such as `[TE-06]`; Playground retains them for prompt testing. Neither view interprets HTML or changes the original reply. | [C] Reply formatting feedback; [D] plain-text rendering | UX | S |
 
+### 1.9 Knowledge Base (FR-KB)
+
+Added by ADR-032 to ADR-035 and ADR-040 (owner feature request, 14 December 2026).
+
+| ID | Requirement | Source | Phase | Priority |
+|---|---|---|---|---|
+| FR-KB-01 | A `knowledge:write` holder creates knowledge bases and uploads synthetic Markdown, plain text, PDF or DOCX documents up to 192 KiB, attesting that the content is synthetic. Every upload creates an immutable document version; the schema accepts only `synthetic` classification. | [C] owner request | KB | M |
+| FR-KB-02 | Uploads are decoded, checked (UTF-8, hidden characters, structure limits), normalised and split into sections at headings with exact offsets. PDF parsing runs in a time-limited subprocess; DOCX parsing rejects DOCTYPE and entity declarations. Failures report a stable code and never echo document content. | [C] safe parsing | KB | M |
+| FR-KB-03 | Each version shows its processing state, extracted text, sections with references, reviewer findings and fingerprints. Sections are embedded locally (FR-RAG-01); a revision is usable only when all its sections are indexed. | [C] inspection and status | KB | M |
+| FR-KB-04 | A revision is a set of document versions with its own history. Drafts are edited; submission freezes the set and records a manifest fingerprint; findings such as repeated section references must be acknowledged. | [C] immutable revisions | KB | M |
+| FR-KB-05 | Everyone who created the revision, changed its membership, authored a changed document version or submitted it is a contributor and cannot approve or publish it, including Administrators. Approval is bound to the manifest; publication checks the expected baseline. | [C] four-eyes correction | KB | M |
+| FR-KB-06 | A superseded revision can be restored in one action unless it contains revoked content. Revoking a document version is permanent and excludes it from every answer immediately. | [C] restore and fail-closed revocation | KB | M |
+| FR-KB-07 | Unpublished revisions can be tested only in Playground, selected independently of the prompt version. The live assistant always uses the published revision. | [C] Playground testing | KB | M |
+| FR-KB-08 | When two member documents share a section reference, only the higher-precedence (then later-effective) section is evidence; the excluded count is recorded. | [D] measured defect (ADR-040) | KB | M |
+
+### 1.10 Grounded answers (FR-RAG)
+
+Added by ADR-034, ADR-036 to ADR-039 and ADR-041.
+
+| ID | Requirement | Source | Phase | Priority |
+|---|---|---|---|---|
+| FR-RAG-01 | Embeddings are produced only by a local, digest-checked Ollama embedding model through `ai_engine`, never truncated and never sent to a cloud provider. Embedding-only models never appear as generation models. | [C] local embeddings | KB | M |
+| FR-RAG-02 | A prompt version binds at most one knowledge base with a strategy: `retrieval` (exact dense search fused with full-text search, top-k sections) or `full_context` (every current section). Prompt text and knowledge revisions change independently. | [C] binding and strategies | KB | M |
+| FR-RAG-03 | Excerpts are supplied as labelled, nonce-delimited data with code-owned grounding guidance. Valid citation labels are distinguished from semantic support; unsupported figures, mostly unsupported answers, action claims and credential requests are suppressed, not only flagged. | [C] verifiable citations | KB | M |
+| FR-RAG-04 | When no section is relevant enough, the assistant abstains with a fixed message and no model call. | [C] safe abstention | KB | M |
+| FR-RAG-05 | Context is budgeted conservatively before inference; retrieval drops whole sections, full context is refused rather than truncated, and a reply whose measured input fills the window fails closed. | [C] no silent truncation | KB | M |
+| FR-RAG-06 | The Policy Assistant shows readable sources (document, section, version, effective date) for supported citations, and the related sections when an answer is withheld. Playground shows every supplied passage with similarity, ranks and identifiers, and any withheld reply. | [C] readable sources | KB | M |
+| FR-RAG-07 | Traces record the knowledge revision, strategy, retrieval counts, chunk identities, similarities, timings, tokens and grounding findings, with no document, query or reply text. Change History records every knowledge action. | [C] retrieval-aware telemetry | KB | M |
+| FR-RAG-08 | Runtime configuration adds the Ollama context window, seed and retrieval settings; saving preserves values the dialog does not show. | [D] controlled settings (ADR-039) | KB | S |
+| FR-RAG-09 | On a Bedrock trial installation, knowledge-bound prompts run through the same engine with local embeddings. Excerpts reach Bedrock only when the knowledge base, the exact target and an approval reference are configured; otherwise the request is refused before retrieval. | [C] owner request (ADR-041) | KB | M |
+| FR-RAG-10 | Runtime Configuration states, for each Bedrock model, which knowledge bases may be sent to it. Credentials never leave the API container. | [C] owner request (ADR-041) | KB | M |
+
 ## 2. Non-functional requirements
 
 | ID | Requirement | Source | Phase |
 |---|---|---|---|
 | NFR-LOC-01 | No cloud infrastructure. The system runs with Docker Compose plus Ollama on the same machine. | [C] | P1 |
-| NFR-LOC-02 | No runtime calls to internet services. Inference stays on the machine (FR-ENG-06). | [D] | P1 |
+| NFR-LOC-02 | No runtime calls to internet services. Inference stays on the machine (FR-ENG-06). **Exception (ADR-030, ADR-041):** an installation started with the opt-in Bedrock trial may call the approved regional Bedrock endpoint for synthetic data on exactly enabled targets. Embeddings, retrieval and every other runtime path stay local. | [D]; exception [C] owner decision | P1 |
 | NFR-LOC-03 | Once images and the model are downloaded, the system works with no network connection. | [A] | P1 |
 | NFR-SEC-01 | Every published port binds to `127.0.0.1`. | [D] from R6 | P1 |
 | NFR-SEC-02 | No secrets in the repository. `.env` is git-ignored and Cursor-ignored; `.env.example` contains placeholders only. | [C] | P1 |
@@ -228,7 +260,8 @@ Every requirement with priority **M** and every acceptance criterion above is ma
 [ADR-030](DECISIONS.md#adr-030-proposed-regional-amazon-bedrock-provider-exception) and
 the [Bedrock gate](project12/BEDROCK_GATE.md) define an opt-in synthetic extension. The
 normal installation and the submitted presentation stay Ollama-only.
-FR-ENG-06, FR-CFG-02/03 and NFR-LOC-01/02/03 remain in force without a cloud exception.
+FR-ENG-06, FR-CFG-02/03 and NFR-LOC-01/03 remain in force; NFR-LOC-02 carries the scoped trial
+exception. ADR-041 extends the trial to knowledge-bound prompts (AC-KB-07).
 
 - **AC-BRK-01 — selection and history:** permitted administrators can select Ollama or an
   approved Bedrock model/region in Runtime Configuration, with appropriate settings and honest
@@ -250,12 +283,40 @@ FR-ENG-06, FR-CFG-02/03 and NFR-LOC-01/02/03 remain in force without a cloud exc
   tests. Record actual responses against policy separately from connection success, with
   screenshots and references from the real workflow.
 
+### 3.5 Knowledge Base and grounded answers
+
+Evidence: [knowledge demonstration](evidence/knowledge-rag/2026-12-14-demo-workflow/) and the
+[implementation report](evidence/knowledge-rag/IMPLEMENTATION_REPORT.md).
+
+- **AC-KB-01 — publish and answer:** on a verified disposable stack with a real model, a published
+  revision makes the Policy Assistant answer EUR 60 for a full travel day, with a readable source
+  and a reference that opens the matching trace.
+- **AC-KB-02 — draft isolation:** uploading the EUR 70 policy as a new document version and testing
+  an unpublished revision in Playground returns EUR 70 there, while the live assistant still
+  answers EUR 60.
+- **AC-KB-03 — four eyes:** the revision's contributor, an Administrator, is refused approval with
+  `knowledge_self_approval_forbidden` and sees no Approve or Publish control; a second account
+  approves against the manifest and publishes; the live answer becomes EUR 70 with a citation.
+- **AC-KB-04 — restore and revocation:** restoring the earlier revision returns the live answer to
+  EUR 60 in one action, without changing the prompt text. Revoked content is excluded immediately.
+- **AC-KB-05 — investigation and audit:** the trace shows the provider, requested model, knowledge
+  revision, chunk identities, timings, tokens and grounding; an Auditor sees every knowledge
+  action in Change History; no trace or audit entry contains document, query or reply text.
+- **AC-KB-06 — access:** a Support analyst reads but cannot change knowledge; an Auditor cannot
+  create revisions; an account with no role is refused; the server returns 403 for each.
+- **AC-KB-07 — Bedrock:** with egress configured for the base and target, the same workflow answers
+  through Bedrock with local embeddings, and restoring Ollama is one configuration restore. Without
+  that configuration, a knowledge-bound prompt on Bedrock is refused before retrieval.
+- **AC-KB-08 — measured comparison:** full context and retrieval, and Ollama and Bedrock, are compared
+  on the frozen validation set with identical settings where practical, reporting retrieval
+  accuracy, answer checks, citation support, tokens and latency, including failures.
+
 ## 4. Out of scope for this release
 
 | Item | Reason | Source |
 |---|---|---|
-| Cloud infrastructure of any kind (AWS or otherwise) | Brief forbids it | [C] |
-| Retrieval-augmented generation, document upload, vector search | Not in the brief; the system prompt carries the synthetic policy | [A] |
+| Cloud infrastructure of any kind (AWS or otherwise) | Brief forbids it. The opt-in Bedrock trial uses an existing regional API, provisions nothing and is out of the default installation (ADR-030, ADR-041). | [C] |
+| ~~Retrieval-augmented generation, document upload, vector search~~ | **Brought into scope by ADR-032** (owner request, 14 December 2026); see FR-KB and FR-RAG. | [C] owner request |
 | Streaming responses | Outside the approved Phase 5 scope | [C] (Phase 5 brief, ADR-012) |
 | Multi-tenancy (one deployment serving several customers) | One deployment per customer | [A] (ADR-019) |
 | Corporate SSO (OIDC or SAML) | Local accounts first | [A] (ADR-020) |

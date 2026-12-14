@@ -25,6 +25,8 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | 8 Dec 2026 | Phase 3 technical implementation accepted for progression, subject to the documented governance approvals. Tasks 4.1–4.3 authorised as a customer-facing Trace Explorer on genuine Jaeger API v3 data, with filters for time range, status, latency, execution source, prompt version and configuration version; links to prompt and configuration history; a synthetic demonstration workload; no AWS, RAG or unrelated ITSM features. Stop at the Phase 4 gate; no push without approval. | Project owner |
 | 8 Dec 2026 | Phase 4 technical implementation accepted for progression, subject to outstanding governance approvals. Phase 5 authorised for audit history, hardening, trace outcome review, local handover, a connected timeout-recovery demo and technical delivery. No streaming, response-quality evaluation, broad UI redesign or remote push. | Project owner |
 | 9 Dec 2026 | A UI/UX refinement (FDE Project 12) is authorised on the existing React, TypeScript, Vite and shadcn application and its real APIs: Linear-like information density, a Langfuse-like prompt and trace workflow, restrained CSS micro-interactions and the existing blue theme. P0 first, then P1 where feasible; no new dependency, no new backend functionality, no push or merge without approval; stop at the UI/UX completion gate. See ADR-026. | Project owner |
+| 14 Dec 2026 | Knowledge Base and RAG implementation authorised as a feature request (ADR-032 to ADR-040): pull `nomic-embed-text`, build pgvector 0.8.7 into the pinned PostgreSQL image, parse PDF with `pypdf` in an isolated subprocess and DOCX with the standard library, work on verified disposable stacks only. The full guarded regression on its own stack was **not** authorised. The request does not replace the outstanding organisational approvals. | Project owner |
+| 14 Dec 2026 | Bedrock reconciliation (ADR-041): the application may load the existing Bedrock credential from the local `.env` through server-side injection; agents verify its presence without reading it. The owner confirmed that the `BEDROCK_GATE` sign-offs are recorded but **supplied no reference**; the trial stack records exactly that. After read-only discovery the owner approved six more targets (Mistral Large 3, Ministral 3 14B, Qwen3 235B A22B 2507, DeepSeek V3.2, Nova Pro, Nova Micro) and a ceiling of 400 Bedrock requests for the comparison. Models that need an AWS agreement or use-case form are skipped. | Project owner |
 
 ## ADR index
 
@@ -58,7 +60,19 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 | [ADR-026](#adr-026-customer-ui-refinement) | Customer UI refinement | Implemented; awaiting the UI/UX completion gate |
 | [ADR-027](#adr-027-application-integrity-boundaries) | Application integrity boundaries | Implemented; retained release hold unchanged |
 | [ADR-028](#adr-028-resolveit-employee-experience-and-client-side-guided-support) | ResolveIT employee experience and client-side guided support | Implemented for the FDE demonstration; awaiting the demonstration readiness gate |
+| [ADR-029](#adr-029-project-12-scope-correction-ai-operations-hub-and-a-policy-reference-application) | Project 12 scope correction | Implemented; "no RAG" sentence superseded by ADR-032 |
+| [ADR-030](#adr-030-proposed-regional-amazon-bedrock-provider-exception) | Regional Amazon Bedrock provider exception | Implemented as a disabled-by-default trial; extended by ADR-041 |
 | [ADR-031](#adr-031-two-person-prompt-publication-within-the-existing-roles) | Two-person prompt publication within the existing roles | Implemented (project-owner request, 11 December 2026) |
+| [ADR-032](#adr-032-knowledge-base-module-behaviour-separated-from-knowledge) | Knowledge Base module; behaviour separated from knowledge | Implemented on disposable stacks; awaiting the demonstration-readiness gate |
+| [ADR-033](#adr-033-pgvector-in-the-existing-postgresql-with-exact-hybrid-search) | pgvector in the existing PostgreSQL with exact hybrid search | Implemented on disposable stacks |
+| [ADR-034](#adr-034-local-embeddings-through-ai_engine-with-the-adr-008-guard) | Local embeddings through `ai_engine` with the ADR-008 guard | Implemented on disposable stacks |
+| [ADR-035](#adr-035-immutable-knowledge-revisions-and-contributor-independent-approval) | Immutable knowledge revisions and contributor-independent approval | Implemented on disposable stacks |
+| [ADR-036](#adr-036-grounded-generation-verified-citations-and-code-owned-abstention) | Grounded generation, verified citations and code-owned abstention | Implemented on disposable stacks |
+| [ADR-037](#adr-037-retrieval-telemetry-without-content) | Retrieval telemetry without content | Implemented on disposable stacks |
+| [ADR-038](#adr-038-knowledge-egress-policy-for-cloud-generation) | Knowledge egress policy for cloud generation | Implemented; amended by ADR-041 |
+| [ADR-039](#adr-039-controlled-generation-settings) | Controlled generation settings | Implemented on disposable stacks |
+| [ADR-040](#adr-040-superseded-sections-are-not-evidence) | Superseded sections are not evidence | Implemented on disposable stacks |
+| [ADR-041](#adr-041-one-rag-pipeline-for-ollama-and-bedrock) | One RAG pipeline for Ollama and Bedrock | Implemented on a disposable trial stack; organisational sign-off references outstanding |
 
 ---
 
@@ -134,7 +148,7 @@ Tags **[C]**, **[A]**, **[D]** and **[V]** have the meanings defined in [DISCOVE
 
 ## ADR-008: Local-model guard on every request
 
-- **Status:** Accepted (amended in project-owner review, 8 December 2026)
+- **Status:** Accepted (amended in project-owner review, 8 December 2026). The local-only premise has one opt-in exception for the synthetic Bedrock trial (ADR-030, ADR-041); every Ollama check below is unchanged and Ollama stays the default.
 - **Context:** `kimi-k2.6:cloud` is installed and `/api/tags` reports it with `remote_host: https://ollama.com:443` **[V]**. Using it would send employee prompts off the machine, breaking local-first **[C]**. The original proposal cached a model's "local" verification per process, which could go stale if the host's model changed; the review asked for a stronger guard **[C]**.
 - **Decision:** Four layers, all checked in the Ollama adapter before every chat request, with no caching:
   1. **Local endpoint only.** `OLLAMA_BASE_URL` must use `http` and a host from `OLLAMA_ALLOWED_HOSTS` (default `localhost`, `127.0.0.1`, `::1`, `host.docker.internal`, `ollama`). Anything else fails at start-up.
@@ -590,7 +604,8 @@ are unchanged.
 
 ## ADR-030: Proposed regional Amazon Bedrock provider exception
 
-**Status: Implemented as a disabled-by-default trial.** The project owner reopened the
+**Status: Implemented as a disabled-by-default trial; extended by ADR-041** (knowledge-bound
+prompts on Bedrock, six more owner-approved targets). The project owner reopened the
 feature and authorized a synthetic-data trial in `ap-south-1`. The selected target is
 Ministral 3 8B, `mistral.ministral-3-8b-instruct`, with in-region Converse support.
 The normal application, presentation baseline and customer handover stay Ollama-only.
@@ -676,6 +691,159 @@ eligibility and residency checks. A regional server-only adapter preserves those
   as separate events.
 - **Requirements:** FR-PRM-10.
 
+## ADR-032: Knowledge Base module; behaviour separated from knowledge
+
+- **Status:** Implemented on verified disposable stacks (owner feature request, 14 December 2026);
+  awaiting the demonstration-readiness gate. Supersedes the RAG row of REQUIREMENTS section 4 and the
+  "no RAG" sentence of ADR-029. Design review: [knowledge base proposal](proposals/2026-12-14-knowledge-base-rag-architecture.md).
+- **Context:** policy text written into a prompt couples behaviour to content: a meal-cap change needs
+  a prompt release, and the whole policy is sent with every question.
+- **Decision:** a `knowledge` module owns knowledge bases, documents, immutable document versions,
+  sections (chunks), embeddings and revisions. A prompt version optionally binds one knowledge base
+  and a strategy, `retrieval` or `full_context` (migration `0005`); unbound versions behave exactly
+  as before. Ingestion accepts Markdown and plain text, PDF through `pypdf` in a separate,
+  time-limited subprocess (60 pages, no encryption) and DOCX through the standard library with
+  DOCTYPE and entity declarations rejected. Inputs are size-limited, UTF-8, checked for hidden
+  characters, normalised and split at headings into sections with exact character offsets.
+  Reviewer findings (instruction-like text, possible personal data, web addresses, repeated section
+  references) are shown before submission. The schema accepts `classification = 'synthetic'` only.
+- **Consequences:** two migrations (`0004`, `0005`), both with working downgrades; `0005` refuses to
+  downgrade while a binding exists. Database backups now contain document text.
+- **Requirements:** FR-KB-01 to FR-KB-08.
+
+## ADR-033: pgvector in the existing PostgreSQL with exact hybrid search
+
+- **Status:** Implemented on verified disposable stacks. Amends ADR-017 (image).
+- **Decision:** build pgvector **0.8.7** from its checksum-verified source release into the pinned
+  `postgres:18.7-alpine` digest (`infra/postgres/Dockerfile`); only the extension files reach the
+  final image. 1.0.0 (8 December 2026) was not chosen because its musl/aarch64 fix was unreleased at
+  the time. Search is exact cosine distance over the revision's members, fused with PostgreSQL
+  full-text search (`websearch_to_tsquery`, `ts_rank_cd`) by reciprocal rank fusion (k = 60). No ANN
+  index: the corpus is hundreds of sections and exact search keeps results reproducible. Revisit at
+  roughly 50,000 sections or a 200 ms retrieval median. All SQL is static text with bound
+  parameters; revoked document versions are excluded in every query.
+- **Alternatives:** a separate vector store adds a service, backups and a consistency problem.
+
+## ADR-034: Local embeddings through `ai_engine` with the ADR-008 guard
+
+- **Status:** Implemented on verified disposable stacks. Amends ARCHITECTURE boundary rule 4: only
+  `ai_engine` adapters perform model I/O, for chat and embeddings.
+- **Decision:** embeddings always come from local Ollama `/api/embed` with `truncate: false`, through
+  the same per-request guard (no cloud names, fresh `/api/tags`, customer digest in customer mode).
+  The profile is `nomic-embed-text:latest`, 768 dimensions, digest `0a109f42…e59f`, Apache-2.0,
+  verified through `/api/show` with capability `embedding` only. Models whose capabilities exclude
+  completion are removed from the chat catalog and refused for chat. A database-backed worker in the
+  API process embeds new sections in batches of 16 and is restart-safe. Embeddings never go to a
+  cloud provider, including when Bedrock generates the answer (ADR-041).
+
+## ADR-035: Immutable knowledge revisions and contributor-independent approval
+
+- **Status:** Implemented on verified disposable stacks. Extends ADR-009 and ADR-031.
+- **Decision:** a revision is a set of document versions: draft, in review, approved, published,
+  superseded, withdrawn or rejected. Everyone who creates the revision, edits its membership,
+  authored a changed document version or submits it is recorded as a contributor. A contributor
+  cannot approve or publish that revision; administrators follow the same rule
+  (`knowledge_self_approval_forbidden`, `knowledge_self_publish_forbidden`). Approval is bound to the
+  manifest fingerprint; publication checks the expected published baseline. Restoring a superseded
+  revision is one action, because it was independently approved when first published, and is refused
+  if it contains revoked content. Revocation is permanent and takes effect on the next query.
+  Database triggers enforce membership edits only in drafts, frozen contributors, reviewer
+  independence, legal transitions and immutable content; one published revision per base is a
+  partial unique index. New permissions: `knowledge:read` (Support analyst, Auditor, Prompt manager,
+  Administrator), `knowledge:write`, `knowledge:approve` and `knowledge:publish` (Prompt manager,
+  Administrator). Draft revisions are reachable only from Playground.
+
+## ADR-036: Grounded generation, verified citations and code-owned abstention
+
+- **Status:** Implemented on verified disposable stacks. Changes the assistant response contract
+  (`grounding`, nullable `model`).
+- **Decision:** code-owned grounding guidance is added to knowledge-bound prompts and is not editable
+  in the portal. Excerpts are labelled `[S1]…` inside nonce-delimited blocks and treated as data.
+  A *valid* label names a supplied excerpt; a *supported* statement is semantically close to an
+  excerpt (cosine of local embeddings at or above `min_support`, default 0.6) and every figure in it
+  appears in that evidence. Labels never imply support. Replies are suppressed, not merely flagged,
+  for an unsupported figure, fewer than half of statements supported, an action claim or a credential
+  request; the withheld text is shown only in Playground. When retrieval finds nothing above
+  `min_similarity` (default 0.55, with no keyword match in hybrid mode) the code abstains without a
+  model call. Budgeting is conservative: about three characters per token plus headroom; whole
+  passages are dropped for retrieval, full context is refused (`knowledge_context_too_large`) rather
+  than truncated, and a reply whose measured input fills the window fails closed. Knowledge requests
+  to Ollama use an 8,192-token window unless the configuration sets one.
+- **Known limit, measured on 14 December 2026:** support is similarity, not entailment. A wrong
+  answer that reuses figures from a retrieved passage (for example a general limit where a regional
+  override applies) can pass. Status names describe support, not correctness.
+
+## ADR-037: Retrieval telemetry without content
+
+- **Status:** Implemented on verified disposable stacks. Extends ADR-007 and ADR-024.
+- **Decision:** spans `knowledge.resolve_revision`, `knowledge.retrieve`, `knowledge.load_context`,
+  `grounding.verify`, `knowledge.ingest`, `ai_engine.preview_retrieval` and local `embeddings` client
+  spans. Attributes are identifiers, numbers and enumerations only: revision number and ID, profile,
+  strategy, mode, top-k, candidates, returned and superseded counts, chunk IDs, similarities, context
+  window and estimate, grounding status and reasons, citation counts and cited chunk IDs. Titles,
+  headings, keys, queries, excerpts and replies are never recorded. Observability and Change History
+  show these fields.
+
+## ADR-038: Knowledge egress policy for cloud generation
+
+- **Status:** Implemented; amended by ADR-041 to add the routing scope.
+- **Decision:** a knowledge-bound prompt on a cloud provider is refused before retrieval
+  (`knowledge_egress_not_permitted`) unless the operator allow-lists the knowledge base and records
+  the reference of the separate approvals. All settings default to empty.
+
+## ADR-039: Controlled generation settings
+
+- **Status:** Implemented on verified disposable stacks.
+- **Decision:** runtime configuration gains an Ollama `context_window` (2,048 to 32,768) and `seed`,
+  sent only when set so earlier revisions keep their exact request, plus retrieval settings (mode,
+  top-k, candidates, thresholds, context limit). Bedrock rejects the Ollama-only fields.
+
+## ADR-040: Superseded sections are not evidence
+
+- **Status:** Implemented on verified disposable stacks (14 December 2026).
+- **Context:** the first live probe retrieved the superseded 2024 travel edition before the 2026
+  edition and answered with its figures (55 and 0.28), which the support check accepted because the
+  figures were in the retrieved passage.
+- **Decision:** a section reference such as `TE-06` identifies one rule. Within a revision, when two
+  member documents carry the same reference, only the section from the document with the higher
+  precedence (then the later effective date) is evidence, for retrieval and full context alike. The
+  number excluded is recorded (`aiops.retrieval.superseded`). Submitting a revision with repeated
+  references already requires the reviewer to acknowledge them; the dialog now states which text
+  will be used.
+- **Consequences:** a deliberately historical question about a superseded edition cannot be answered
+  from that revision. None of the frozen scenarios asks one.
+
+## ADR-041: One RAG pipeline for Ollama and Bedrock
+
+- **Status:** Implemented on a verified disposable trial stack (14 December 2026). The owner
+  confirmed the `BEDROCK_GATE` sign-offs are recorded but supplied no reference; obtaining and filing
+  those references remains outstanding. Customer handover and production remain on hold.
+- **Reconciliation:** AGENTS.md and ADR-008 said the application never calls a cloud model, while
+  ADR-030 implemented an opt-in Bedrock trial. The governance text now states the actual rule: Ollama
+  is the default and works offline; the trial is opt-in per installation, server-side only, for
+  synthetic data, on exactly approved targets. No organisational approval is implied.
+- **Decision:**
+  - The same `ExecutionEngine` runs knowledge-bound prompts on either provider; there is no second
+    path. Embeddings stay local (ADR-034).
+  - Knowledge excerpts reach Bedrock only when the knowledge base, the **exact target** (which fixes
+    the routing scope) and the approval reference are all configured
+    (`BEDROCK_KNOWLEDGE_EGRESS`, `BEDROCK_KNOWLEDGE_TARGETS`, `BEDROCK_KNOWLEDGE_APPROVAL_REFERENCE`),
+    checked before retrieval. The API refuses to start if a knowledge target is not an enabled target.
+    These variables exist only in the trial Compose override; the launcher sets them per run.
+  - Bedrock knowledge requests are budgeted against 32,768 tokens, below every approved target's
+    window.
+  - Six targets were added to the code-owned catalog after read-only discovery (catalog, inference
+    profiles and per-model availability; no inference): Mistral Large 3, Ministral 3 14B and Qwen3 235B
+    A22B 2507 and DeepSeek V3.2 (in-region, Mumbai), Nova Pro and Nova Micro (Asia-Pacific profile, the
+    scope already approved for Nova Lite). Each is still enabled per installation. Discovered models
+    are never approved automatically; Anthropic and proprietary OpenAI models were skipped because the
+    AWS agreement is not accepted for this account, including the previously listed Claude profiles.
+  - The Converse contract discards reasoning blocks unread; an answer needs a text block.
+  - Runtime Configuration shows, per Bedrock model, which knowledge bases it may receive.
+  - Credentials stay in the API container: never in the browser, APIs, telemetry, logs, audit or
+    screenshots.
+- **Requirements:** FR-RAG-09, FR-RAG-10, NFR-LOC-02 (amended).
+
 ---
 
 ## Dependency and licence register
@@ -695,6 +863,13 @@ were used as visual inspiration only; no third-party source code or asset was co
 
 **Bedrock trial (ADR-030).** The implementation reuses pinned HTTPX.
 Dependency, lockfile and image pins are unchanged.
+
+**Knowledge Base (ADR-032 to ADR-041, 14 December 2026).** One Python runtime dependency was added:
+`pypdf` 7.3.1 (BSD-3-Clause, verified on PyPI), which has no transitive dependencies; `uv.lock`
+changed for it only. The PostgreSQL image is now built locally from the pinned digest with pgvector
+0.8.7 (PostgreSQL Licence) compiled from its checksum-verified source. The embedding model
+`nomic-embed-text` is Apache-2.0. No npm dependency changed. The Bedrock reconciliation (ADR-041)
+added no dependency.
 
 ### Backend runtime (Python 3.12)
 
@@ -720,6 +895,7 @@ Dependency, lockfile and image pins are unchanged.
 | opentelemetry-instrumentation-httpx | 0.67b1 | Apache-2.0 | Supports `httpx >= 0.18.0` **[V]** |
 | opentelemetry-instrumentation-sqlalchemy | 0.67b1 | Apache-2.0 | |
 | opentelemetry-semantic-conventions | 0.67b1 | Apache-2.0 | Transitive |
+| pypdf | 7.3.1 | BSD-3-Clause | PDF text extraction in an isolated subprocess (ADR-032) |
 
 ### Backend development
 
@@ -780,7 +956,8 @@ Peer ranges checked **[V]**: `typescript-eslint` accepts `eslint ^10` and `types
 
 | Image | Tag | Verified on Docker Hub | Use |
 |---|---|---|---|
-| postgres | `18.7-alpine` | Yes, updated 2026-12-08 | Database (ADR-017) |
+| postgres | `18.7-alpine` | Yes, updated 2026-12-08 | Database (ADR-017); since ADR-033 the base of the locally built `aiops-hub-postgres:18.7-pgvector-0.8.7` image |
+| pgvector (source) | `v0.8.7` (`sha256:cac0b10c360f05b2d521200105ba3697e773d4cd3731f5a915a7e37ebe0bea85`) | Release tarball checked by `ADD --checksum` | Compiled into the database image (ADR-033); PostgreSQL Licence |
 | jaegertracing/jaeger | `2.23.0` | Yes, latest 2.x tag | Traces (ADR-005) |
 | python | `3.12.16-slim-trixie` | Yes, updated 2026-11-28 | API and migrate images |
 | node | `26.14.0-alpine` | Yes, updated 2026-12-04 | Frontend build stage |
@@ -801,6 +978,7 @@ Pinning by image digest is a P5 hardening item.
 | Node.js (local) | 26.5.0 | MIT | Build image uses 26.14.0 |
 | Ollama (host) | 0.40.19 | MIT | |
 | qwen2.5:1.5b | Q4_K_M | Apache-2.0 **[V]** | ADR-003 |
+| nomic-embed-text:latest | digest `0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f` | Apache-2.0 **[V]** | Local embeddings, 768 dimensions, capability `embedding` only (ADR-034) |
 | Jaeger | 2.23.0 | Apache-2.0 | |
 | PostgreSQL | 18.7 | PostgreSQL Licence (permissive) | |
 | nginx | 1.30.8 | BSD-2-Clause | |

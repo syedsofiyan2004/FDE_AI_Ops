@@ -1,16 +1,34 @@
 import type {
-  AuditEvent, PlaygroundResult, RuntimeSettings, RuntimeVersion, TraceDetail, TraceSearchQuery, TraceSearchResult, Version,
+  AuditEvent, DocumentMediaType, DocumentVersion, DocumentVersionDetail, KnowledgeBaseSummary, KnowledgeChunk,
+  KnowledgeChunkDetail, KnowledgeDocument, KnowledgeStrategy, PlaygroundResult, RevisionDetail, RevisionSummary,
+  RuntimeSettings, RuntimeVersion, TraceDetail, TraceSearchQuery, TraceSearchResult, Version,
 } from "@/features/admin/contracts";
 
 export type {
-  AuditEvent, PlaygroundResult, RuntimeSettings, RuntimeVersion, TraceDetail, TraceSearchQuery, TraceSearchResult, Version,
+  AuditEvent, DocumentVersion, DocumentVersionDetail, KnowledgeBaseSummary, KnowledgeChunk, KnowledgeDocument,
+  PlaygroundResult, RevisionDetail, RevisionSummary, RuntimeSettings, RuntimeVersion, TraceDetail, TraceSearchQuery,
+  TraceSearchResult, Version,
 } from "@/features/admin/contracts";
 
 export type Bundle = "support_analyst" | "prompt_manager" | "auditor" | "administrator";
 export type Permission =
   | "prompts:read" | "prompts:write" | "prompts:publish"
   | "playground:run" | "config:read" | "config:write"
-  | "traces:read" | "audit:read" | "users:manage";
+  | "traces:read" | "audit:read" | "users:manage"
+  | "knowledge:read" | "knowledge:write" | "knowledge:approve" | "knowledge:publish";
+
+export interface UploadDocument {
+  document_key: string;
+  title: string;
+  media_type: DocumentMediaType;
+  classification: "synthetic";
+  effective_from: string;
+  review_due: string | null;
+  precedence: number;
+  content?: string;
+  content_base64?: string;
+  change_note: string;
+}
 
 export interface Account {
   id: string;
@@ -101,6 +119,9 @@ async function request<T>(path: string, method = "GET", data?: object): Promise<
 }
 
 const versionsPath = (key: string) => `/admin/prompts/${encodeURIComponent(key)}/versions`;
+const basePath = (key: string) => `/admin/knowledge-bases/${encodeURIComponent(key)}`;
+const documentPath = (key: string, document: string) => `${basePath(key)}/documents/${encodeURIComponent(document)}`;
+const revisionPath = (key: string, version: number) => `${basePath(key)}/revisions/${version}`;
 
 export interface WorkspaceInfo {
   reference_prompt_key: string;
@@ -118,8 +139,10 @@ export const adminApi = {
   createPrompt: (data: { key: string; name: string; description: string }) =>
     request<PromptSummary>("/admin/prompts", "POST", data),
   versions: (key: string) => request<Version[]>(versionsPath(key)),
-  createVersion: (key: string, system_prompt: string, change_note: string, source_version: number | null) =>
-    request<Version>(versionsPath(key), "POST", { system_prompt, change_note, source_version }),
+  createVersion: (
+    key: string, system_prompt: string, change_note: string, source_version: number | null,
+    knowledge: { base_key: string; strategy: KnowledgeStrategy } | null = null,
+  ) => request<Version>(versionsPath(key), "POST", { system_prompt, change_note, source_version, knowledge }),
   publish: (key: string, version: number, change_note: string, expected_active_id: string | null) =>
     request<Version>(`${versionsPath(key)}/${version}/publish`, "POST", { change_note, expected_active_id }),
   accounts: () => request<Accounts>("/admin/users"),
@@ -131,7 +154,10 @@ export const adminApi = {
     ollama_available?: boolean;
     bedrock?: {
       model: string;
-      models?: { id: string; label: string; routing: string; temperature_supported: boolean }[];
+      models?: {
+        id: string; label: string; routing: string; temperature_supported: boolean;
+        knowledge_bases?: string[];
+      }[];
       region: string;
       max_output_tokens: number;
       max_timeout_seconds: number;
@@ -141,8 +167,45 @@ export const adminApi = {
     request<RuntimeVersion>("/admin/runtime-config", "POST", { settings, change_note, expected_version }),
   restoreRuntime: (version: number, change_note: string, expected_version: number) =>
     request<RuntimeVersion>(`/admin/runtime-config/versions/${version}/restore`, "POST", { change_note, expected_version }),
-  runPlayground: (prompt_key: string, prompt_version: number, message: string) =>
-    request<PlaygroundResult>("/admin/playground", "POST", { prompt_key, prompt_version, message }),
+  runPlayground: (prompt_key: string, prompt_version: number, message: string, knowledge_revision: number | null = null) =>
+    request<PlaygroundResult>("/admin/playground", "POST", {
+      prompt_key, prompt_version, message, ...(knowledge_revision === null ? {} : { knowledge_revision }),
+    }),
+  knowledgeBases: () => request<KnowledgeBaseSummary[]>("/admin/knowledge-bases"),
+  createKnowledgeBase: (data: { key: string; name: string; description: string }) =>
+    request<KnowledgeBaseSummary>("/admin/knowledge-bases", "POST", data),
+  knowledgeDocuments: (key: string) => request<KnowledgeDocument[]>(`${basePath(key)}/documents`),
+  uploadDocument: (key: string, data: UploadDocument) =>
+    request<DocumentVersion>(`${basePath(key)}/documents`, "POST", data),
+  documentVersions: (key: string, document: string) =>
+    request<DocumentVersion[]>(`${documentPath(key, document)}/versions`),
+  documentVersion: (key: string, document: string, version: number) =>
+    request<DocumentVersionDetail>(`${documentPath(key, document)}/versions/${version}`),
+  documentChunks: (key: string, document: string, version: number) =>
+    request<KnowledgeChunk[]>(`${documentPath(key, document)}/versions/${version}/chunks`),
+  reprocessDocument: (key: string, document: string, version: number, change_note: string) =>
+    request<DocumentVersion>(`${documentPath(key, document)}/versions/${version}/reprocess`, "POST", { change_note }),
+  revokeDocument: (key: string, document: string, version: number, reason: string, change_note: string) =>
+    request<DocumentVersion>(`${documentPath(key, document)}/versions/${version}/revoke`, "POST", { reason, change_note }),
+  revisions: (key: string) => request<RevisionSummary[]>(`${basePath(key)}/revisions`),
+  revision: (key: string, version: number) => request<RevisionDetail>(revisionPath(key, version)),
+  createRevision: (key: string, source_version: number | null, change_note: string) =>
+    request<RevisionSummary>(`${basePath(key)}/revisions`, "POST", { source_version, change_note }),
+  setMember: (key: string, version: number, document: string, document_version: number) =>
+    request<RevisionSummary>(`${revisionPath(key, version)}/members/${encodeURIComponent(document)}`, "PUT", { document_version }),
+  removeMember: (key: string, version: number, document: string) =>
+    request<RevisionSummary>(`${revisionPath(key, version)}/members/${encodeURIComponent(document)}`, "DELETE"),
+  submitRevision: (key: string, version: number, change_note: string, acknowledged_findings: string[]) =>
+    request<RevisionSummary>(`${revisionPath(key, version)}/submit`, "POST", { change_note, acknowledged_findings }),
+  withdrawRevision: (key: string, version: number, change_note: string) =>
+    request<RevisionSummary>(`${revisionPath(key, version)}/withdraw`, "POST", { change_note }),
+  reviewRevision: (key: string, version: number, approve: boolean, manifest_sha256: string, note: string, evidence_trace_ids: string[]) =>
+    request<RevisionSummary>(`${revisionPath(key, version)}/${approve ? "approve" : "reject"}`, "POST", { manifest_sha256, note, evidence_trace_ids }),
+  publishRevision: (key: string, version: number, expected_published_id: string | null, change_note: string) =>
+    request<RevisionSummary>(`${revisionPath(key, version)}/publish`, "POST", { expected_published_id, change_note }),
+  restoreRevision: (key: string, version: number, expected_published_id: string | null, change_note: string) =>
+    request<RevisionSummary>(`${revisionPath(key, version)}/restore`, "POST", { expected_published_id, change_note }),
+  knowledgeChunk: (chunkId: string) => request<KnowledgeChunkDetail>(`/admin/knowledge/chunks/${encodeURIComponent(chunkId)}`),
   searchTraces: (query: TraceSearchQuery) => {
     const params = new URLSearchParams();
     for (const [name, value] of Object.entries(query)) {

@@ -14,6 +14,7 @@ from app.modules.ai_engine.policy import (
     BEDROCK_MODEL,
     BEDROCK_REGION,
     BedrockTarget,
+    KnowledgeEgressPolicy,
     bedrock_uses_temperature,
     ensure_bedrock_model,
 )
@@ -31,7 +32,7 @@ CONFIG_LOCK = 420003
 
 
 class LocalModelRegistry(Protocol):
-    async def ensure_local_model(self, model: str) -> None: ...
+    async def ensure_generation_model(self, model: str) -> None: ...
 
 
 class RuntimeNotConfiguredError(AppError):
@@ -130,10 +131,12 @@ class RuntimeConfiguration:
         *,
         bedrock_enabled: bool = False,
         bedrock_targets: tuple[BedrockTarget, ...] = (BEDROCK_DEFAULT_TARGET,),
+        knowledge_egress: KnowledgeEgressPolicy | None = None,
     ) -> None:
         self.sessions = sessions
         self.registry = registry
         self.bedrock_targets = bedrock_targets if bedrock_enabled else ()
+        self.knowledge_egress = knowledge_egress
 
     def ensure_bedrock_model(self, model: str) -> None:
         ensure_bedrock_model(model, self.bedrock_targets)
@@ -149,6 +152,11 @@ class RuntimeConfiguration:
                     label=target.label,
                     routing=target.routing,
                     temperature_supported=bedrock_uses_temperature(target.id),
+                    knowledge_bases=list(
+                        self.knowledge_egress.bases_for(target.id)
+                        if self.knowledge_egress is not None
+                        else ()
+                    ),
                 )
                 for target in self.bedrock_targets
             ],
@@ -169,6 +177,9 @@ class RuntimeConfiguration:
             version=current.version,
             version_id=current.id,
             provider=values.provider,
+            context_window=values.context_window,
+            seed=values.seed,
+            retrieval=values.retrieval.to_settings(),
         )
 
     async def current(self) -> RuntimeVersion:
@@ -222,7 +233,7 @@ class RuntimeConfiguration:
             if values.provider == "bedrock":
                 self.ensure_bedrock_model(values.model)
             else:
-                await self.registry.ensure_local_model(values.model)
+                await self.registry.ensure_generation_model(values.model)
         except ModelNotInstalledError:
             raise ConfigurationModelUnavailableError() from None
         except ModelNotPermittedError:

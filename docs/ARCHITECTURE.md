@@ -28,6 +28,16 @@ synthetic travel and expense [knowledge set](reference-application/knowledge-set
 Internal identities (`employee_assistant`, `employee-it-support`, DB names and API paths) remain
 unchanged. ADR-029 added `GET /api/v1/admin/workspace` for authenticated workspace facts.
 
+**Knowledge Base and grounded answers (ADR-032 to ADR-041).** A prompt version can bind one
+knowledge base with a `retrieval` or `full_context` strategy. Knowledge lives in versioned
+documents and independently approved revisions in PostgreSQL with pgvector; embeddings come only
+from local Ollama. The same `ExecutionEngine` resolves the published revision (or, in Playground
+only, a selected unpublished one), retrieves or loads current sections, budgets the context,
+calls the active provider and verifies the reply against the supplied excerpts before returning
+it. Policy Assistant then shows readable sources for supported citations. Behaviour (prompt
+versions), knowledge (revisions) and model settings (runtime revisions) change independently. See
+[section 5.1](#51-knowledge-ingestion-and-grounded-execution).
+
 ## 2. System context
 
 ```mermaid
@@ -108,6 +118,7 @@ flowchart TB
     tracesRouter["traces, P4"]
     auditRouter["audit, P2 and P5"]
     iamRouter["iam, P2"]
+    knowledgeRouter["admin knowledge, KB"]
   end
   subgraph domain [Domain modules]
     aiEngine["ai_engine"]
@@ -116,6 +127,7 @@ flowchart TB
     audit["audit, P2"]
     iam["iam, P2"]
     traceQuery["trace_query, P4"]
+    knowledge["knowledge, KB"]
   end
   subgraph platform [Platform]
     core["core: config, telemetry, errors"]
@@ -131,8 +143,13 @@ flowchart TB
   tracesRouter --> traceQuery
   auditRouter --> audit
   iamRouter --> iam
+  knowledgeRouter --> knowledge
+  knowledgeRouter --> aiEngine
   aiEngine --> prompts
   aiEngine --> runtimeConfig
+  aiEngine --> knowledge
+  knowledge --> audit
+  knowledge --> db
   prompts --> audit
   runtimeConfig --> audit
   iam --> audit
@@ -149,7 +166,7 @@ flowchart TB
 1. Routers contain HTTP concerns only: validation schemas, dependency wiring, status codes. Business rules live in domain modules.
 2. A module uses another module only through that module's public service functions and data classes, never through its ORM models or tables.
 3. `ai_engine` has no FastAPI imports. It uses a prompt source, a model-settings source, and a chat backend, so it can be tested without a database or Ollama.
-4. Only `ai_engine` calls a model backend (FR-ENG-01). Only `trace_query` calls Jaeger's query API.
+4. Only `ai_engine` adapters perform model I/O, for chat and for embeddings (FR-ENG-01, amended by ADR-034). The knowledge worker and retriever receive the embedding backend and knowledge source as ports. Only `trace_query` calls Jaeger's query API.
 5. Every state-changing domain operation writes its audit event in the same database transaction as the change (P2 onward).
 6. `core` and `db` depend on no domain module.
 
@@ -204,6 +221,39 @@ Spans are exported asynchronously by a batch processor, so Jaeger availability n
 The playground calls this same engine with a selected prompt version and one message, so its
 lookup is `resolve_version` instead of `resolve_active`. It reads the same active configuration
 and does not write either registry or store messages and replies.
+
+### 5.1 Knowledge ingestion and grounded execution
+
+Diagrams: [knowledge publication](architecture/images/diagram-knowledge.png),
+[grounded answer](architecture/images/diagram-grounded.png),
+[grounded answer on Bedrock](architecture/images/diagram-grounded-bedrock.png) and the interactive
+[architecture page](architecture/ai-operations-hub-architecture.html).
+
+**Ingestion (ADR-032 to ADR-035).** An upload is checked and parsed (PDF in a separate,
+time-limited process), normalised and split at headings into sections with exact offsets, all in
+one transaction that also writes the audit event. The in-process worker then embeds pending
+sections through the local embedding adapter (`truncate: false`, guarded like chat) and marks the
+version `ready` or `failed` with a processing trace. A revision freezes a set of ready versions on
+submission; a different account approves the manifest and publishes it. Database triggers and a
+partial unique index enforce the lifecycle.
+
+**Grounded execution (ADR-036 to ADR-041).** For a knowledge-bound prompt the engine:
+
+1. resolves the published revision, or the selected one in Playground only, and refuses if the
+   index is incomplete;
+2. on Bedrock, refuses before reading any excerpt unless the base, the exact target and an
+   approval reference are configured;
+3. embeds the question locally and runs exact dense search fused with full-text search over the
+   revision's current sections (superseded and revoked sections excluded), or loads every current
+   section for `full_context`; abstains without a model call when nothing is relevant;
+4. budgets the context (8,192 tokens for Ollama unless configured, 32,768 for Bedrock), dropping
+   whole sections or refusing full context, never truncating;
+5. sends the code-owned grounding guidance, business instructions and nonce-delimited labelled
+   excerpts to the active provider;
+6. embeds the reply's statements locally, checks labels, support and figures, and suppresses an
+   unsupported or unsafe reply before it reaches the user.
+
+Every step is a span with identifiers and numbers only (ADR-037).
 
 ## 6. Data model
 
@@ -457,6 +507,13 @@ flowchart LR
   Engine --> Jaeger
 ```
 
+**Knowledge on Bedrock (ADR-041).** The trial runs knowledge-bound prompts through the same
+engine. Embeddings, retrieval, budgeting and verification stay local; only the selected excerpts
+travel in the Converse request, and only when `BEDROCK_KNOWLEDGE_EGRESS`,
+`BEDROCK_KNOWLEDGE_TARGETS` and `BEDROCK_KNOWLEDGE_APPROVAL_REFERENCE` all allow the base and the
+exact target. These exist only in the trial Compose override and are set per run by the launcher.
+Runtime Configuration shows which bases each target may receive.
+
 **B5** transfers the approved synthetic prompt, conversation and inference settings to the
 exact approved model or inference profile. The endpoint is in Mumbai; opting into an
 inference profile may route processing outside Mumbai and requires approval for that
@@ -565,6 +622,28 @@ Validation errors add `details`, a list of `{loc, type, msg}` entries without th
 
 Configuration mutations require `expected_version` and `change_note`; a stale version gets 409.
 Request bodies reject unknown fields, including any bootstrap settings or content capture.
+
+`POST /admin/playground` also accepts `knowledge_revision` for a knowledge-bound prompt version and
+returns `knowledge` (revision, passages with identifiers and scores, citations, status, reasons and
+any withheld reply). `POST /assistant/messages` returns `grounding` with readable sources only.
+
+### 10.3a Knowledge Base (ADR-032 to ADR-035)
+
+| Method and path (under `/api/v1/admin`) | Purpose | Security |
+|---|---|---|
+| `GET /knowledge-bases`, `POST /knowledge-bases` | List or create knowledge bases | `knowledge:read`; `knowledge:write` and CSRF to create |
+| `GET`/`POST /knowledge-bases/{key}/documents` | List documents or upload a version (202) | `knowledge:read`; `knowledge:write` and CSRF to upload |
+| `GET /knowledge-bases/{key}/documents/{doc}/versions[/{n}[/chunks]]` | Version history, extracted text and sections | `knowledge:read` |
+| `POST .../versions/{n}/reprocess`, `POST .../versions/{n}/revoke` | Retry failed processing; revoke permanently | `knowledge:write`; `knowledge:publish`; CSRF and change note |
+| `GET`/`POST /knowledge-bases/{key}/revisions`, `GET .../revisions/{n}` | Revision history, create a draft, revision detail | `knowledge:read`; `knowledge:write` and CSRF to create |
+| `PUT`/`DELETE .../revisions/{n}/members/{doc}` | Edit draft membership | `knowledge:write`; CSRF |
+| `POST .../revisions/{n}/submit`, `/withdraw` | Freeze for review; withdraw | `knowledge:write`; CSRF |
+| `POST .../revisions/{n}/approve`, `/reject` | Review the manifest (not by a contributor) | `knowledge:approve`; CSRF |
+| `POST .../revisions/{n}/publish`, `/restore` | Make live (not by a contributor); restore a superseded revision | `knowledge:publish`; CSRF |
+| `GET /knowledge/chunks/{id}` | One section with the revisions that contain it | `knowledge:read` |
+| `POST /knowledge-bases/{key}/retrieval-preview` | Retrieval without generation | `knowledge:read` and `playground:run`; CSRF |
+
+`GET /admin/models` adds `knowledge_bases` to each Bedrock model option (ADR-041).
 
 ### 10.4 Trace Explorer (Phase 4)
 

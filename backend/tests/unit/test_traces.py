@@ -496,6 +496,8 @@ def test_detail_explains_the_execution_and_its_bottleneck() -> None:
         "model": MODEL,
         "span_count": 8,
         "complete": True,
+        "knowledge_revision": None,
+        "grounding": None,
     }
     assert detail.service.model_dump() == {
         "name": "aiops-hub-api",
@@ -527,8 +529,12 @@ def test_detail_explains_the_execution_and_its_bottleneck() -> None:
         "prompt_evaluation_ms": 150.5,
         "generation_ms": 1400.25,
         "engine_overhead_ms": 18.0,
+        "retrieval_ms": None,
+        "embedding_ms": None,
+        "grounding_ms": None,
     }
     assert execution.history_messages == 0
+    assert execution.knowledge is None
     assert [finding.model_dump(exclude_none=True) for finding in detail.findings] == [
         {"kind": "bottleneck", "span_id": GENERATE, "duration_ms": 1600.0, "share": 0.9412}
     ]

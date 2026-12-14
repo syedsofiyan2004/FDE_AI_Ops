@@ -1,5 +1,6 @@
 import uuid
 from dataclasses import dataclass
+from typing import Literal
 
 from opentelemetry import trace
 from opentelemetry.trace import TracerProvider
@@ -19,6 +20,8 @@ class ResolvedPrompt:
     version_id: uuid.UUID
     version: int
     system_prompt: str
+    knowledge_base_id: uuid.UUID | None = None
+    knowledge_strategy: Literal["full_context", "retrieval"] | None = None
 
 
 class PromptVersionNotFoundError(AppError):
@@ -64,6 +67,8 @@ class PromptResolver:
                     PromptVersion.id,
                     PromptVersion.version,
                     PromptVersion.system_prompt,
+                    PromptVersion.knowledge_base_id,
+                    PromptVersion.knowledge_strategy,
                 )
                 .join(PromptVersion, PromptVersion.prompt_id == Prompt.id)
                 .where(
@@ -85,12 +90,19 @@ class PromptResolver:
                 )
                 mark_span_error(span, error.code)
                 raise error
+            strategy: Literal["full_context", "retrieval"] | None = None
+            if row[6] == "full_context":
+                strategy = "full_context"
+            elif row[6] == "retrieval":
+                strategy = "retrieval"
             active = ResolvedPrompt(
                 prompt_id=row[0],
                 key=row[1],
                 version_id=row[2],
                 version=row[3],
                 system_prompt=row[4],
+                knowledge_base_id=row[5],
+                knowledge_strategy=strategy,
             )
             span.set_attributes(
                 {

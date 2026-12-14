@@ -17,5 +17,7 @@ export function useRemote<T>(load: () => Promise<T>) {
     setRemote({ state: "loading" });
     setAttempt((value) => value + 1);
   }, []);
-  return { remote, retry, setRemote };
+  /** Loads again but keeps the current data on screen, so open panels and dialogs stay mounted. */
+  const reload = useCallback(() => setAttempt((value) => value + 1), []);
+  return { remote, retry, reload, setRemote };
 }

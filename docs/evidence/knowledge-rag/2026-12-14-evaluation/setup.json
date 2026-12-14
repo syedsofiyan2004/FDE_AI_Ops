@@ -1,0 +1,30 @@
+{
+  "knowledge_base": "evaluation-policies",
+  "knowledge_revision": 1,
+  "manifest_sha256": "06112694d2fe7fb3a4814aa4b6f9d446b56348480fdb0ad71b0e8f4c58da8362",
+  "prompt_key": "policy-evaluation",
+  "prompt_versions": {
+    "retrieval": 1,
+    "full_context": 2
+  },
+  "restore_configuration_version": 3,
+  "controlled_configuration_version": 4,
+  "controlled_settings": {
+    "model": "qwen2.5:1.5b",
+    "provider": "ollama",
+    "temperature": 0.0,
+    "max_output_tokens": 256,
+    "timeout_seconds": 600.0,
+    "keep_alive": "30m",
+    "context_window": 20480,
+    "seed": 7,
+    "retrieval": {
+      "mode": "hybrid",
+      "top_k": 4,
+      "candidates": 20,
+      "min_similarity": 0.55,
+      "min_support": 0.6,
+      "max_context_chars": 60000
+    }
+  }
+}

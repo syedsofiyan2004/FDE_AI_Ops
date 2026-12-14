@@ -10,7 +10,7 @@ import { Notice } from "@/components/ui/notice";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminApiError, adminApi, type RuntimeSettings, type RuntimeVersion } from "@/features/admin/api";
-import { changedSettings, formatSetting, settingFields } from "@/features/admin/runtime-format";
+import { changedSettings, defaultRetrieval, formatSetting, settingFields } from "@/features/admin/runtime-format";
 import { requestedRevision, revisionQuery, selectRevision } from "@/features/admin/revision-selection";
 import { RuntimeSettingsSummary } from "@/features/admin/RuntimeSettingsSummary";
 import { SettingsComparison } from "@/features/admin/SettingsComparison";
@@ -50,6 +50,16 @@ function EditSettings({ current, close, saved, reload }: {
     timeout_seconds: String(current.settings.timeout_seconds),
     keep_alive: current.settings.keep_alive ?? "10m",
   });
+  const retrieval = current.settings.retrieval ?? defaultRetrieval;
+  const [grounded, setGrounded] = useState({
+    mode: retrieval.mode,
+    top_k: String(retrieval.top_k),
+    min_similarity: String(retrieval.min_similarity),
+    min_support: String(retrieval.min_support),
+    max_context_chars: String(retrieval.max_context_chars),
+    context_window: current.settings.context_window ? String(current.settings.context_window) : "",
+    seed: current.settings.seed === null || current.settings.seed === undefined ? "" : String(current.settings.seed),
+  });
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -75,6 +85,17 @@ function EditSettings({ current, close, saved, reload }: {
     temperature: usesModelTemperature ? null : Number(values.temperature),
     max_output_tokens: Number(values.max_output_tokens),
     timeout_seconds: Number(values.timeout_seconds),
+    // Bedrock has no context-window or seed option; earlier settings stay unchanged otherwise.
+    context_window: bedrockSelected || !grounded.context_window ? null : Number(grounded.context_window),
+    seed: bedrockSelected || grounded.seed === "" ? null : Number(grounded.seed),
+    retrieval: {
+      ...retrieval,
+      mode: grounded.mode,
+      top_k: Number(grounded.top_k),
+      min_similarity: Number(grounded.min_similarity),
+      min_support: Number(grounded.min_support),
+      max_context_chars: Number(grounded.max_context_chars),
+    },
   };
   const changes = changedSettings(current.settings, proposed);
 
@@ -148,6 +169,12 @@ function EditSettings({ current, close, saved, reload }: {
             </select>
             {bedrockSelected && selectedBedrock?.routing &&
               <p className="text-xs text-muted-foreground">Inference routing · {selectedBedrock.routing}</p>}
+            {bedrockSelected && selectedBedrock &&
+              <p className="text-xs text-muted-foreground">
+                {selectedBedrock.knowledge_bases?.length
+                  ? `Knowledge excerpts allowed for ${selectedBedrock.knowledge_bases.join(", ")}. Other knowledge-bound prompts are refused.`
+                  : "Knowledge excerpts are not authorized for this model. Knowledge-bound prompts are refused; unbound prompts still run."}
+              </p>}
             {!bedrockSelected && remote.data.ollama_available === false &&
               <p className="text-xs text-muted-foreground">The local Ollama catalog could not be reached.</p>}
           </div>
@@ -172,6 +199,47 @@ function EditSettings({ current, close, saved, reload }: {
               <p id="keep-alive-help" className="text-xs text-muted-foreground">For example, 10m, 0 to unload, or -1 to keep loaded.</p>
             </div>}
           </div>
+          <details className="rounded-md border p-3 text-sm">
+            <summary className="w-fit cursor-pointer font-medium">Grounded answers (knowledge bases)</summary>
+            <p className="mt-2 text-xs text-muted-foreground">Used only by prompt versions bound to a knowledge base. Answers below the support threshold are withheld rather than shown.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="runtime-retrieval-mode">Search method</Label>
+                <select id="runtime-retrieval-mode" className={selectClass} value={grounded.mode}
+                  onChange={(event) => setGrounded((previous) => ({ ...previous, mode: event.target.value === "dense" ? "dense" : "hybrid" }))}>
+                  <option value="hybrid">Hybrid (keywords and meaning)</option>
+                  <option value="dense">Semantic only</option>
+                </select>
+              </div>
+              {([
+                ["top_k", "Passages per answer", 1, 8, 1],
+                ["min_similarity", "Minimum similarity to answer", 0, 1, 0.01],
+                ["min_support", "Minimum support to show an answer", 0, 1, 0.01],
+                ["max_context_chars", "Context budget (characters)", 500, 60000, 100],
+              ] as const).map(([field, label, min, max, step]) => (
+                <div key={field} className="space-y-1.5">
+                  <Label htmlFor={`runtime-${field}`}>{label}</Label>
+                  <Input id={`runtime-${field}`} type="number" min={min} max={max} step={step} required value={grounded[field]}
+                    aria-invalid={invalid("retrieval")} onChange={(event) => setGrounded((previous) => ({ ...previous, [field]: event.target.value }))} />
+                </div>
+              ))}
+              {!bedrockSelected && (
+                <>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="runtime-context-window">Context window (tokens)</Label>
+                    <Input id="runtime-context-window" type="number" min={2048} max={32768} step={1024} value={grounded.context_window}
+                      placeholder="8192" aria-invalid={invalid("context_window")}
+                      onChange={(event) => setGrounded((previous) => ({ ...previous, context_window: event.target.value }))} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="runtime-seed">Seed <span className="text-muted-foreground">(optional)</span></Label>
+                    <Input id="runtime-seed" type="number" min={0} max={2147483647} step={1} value={grounded.seed}
+                      aria-invalid={invalid("seed")} onChange={(event) => setGrounded((previous) => ({ ...previous, seed: event.target.value }))} />
+                  </div>
+                </>
+              )}
+            </div>
+          </details>
           <div className="space-y-1.5">
             <Label htmlFor="runtime-change-note">Change note</Label>
             <Textarea id="runtime-change-note" value={note} maxLength={1000} required
