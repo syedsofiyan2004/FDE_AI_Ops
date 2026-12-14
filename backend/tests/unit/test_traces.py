@@ -512,6 +512,7 @@ def test_detail_explains_the_execution_and_its_bottleneck() -> None:
         "max_output_tokens": 512,
         "timeout_seconds": 120.0,
         "keep_alive": "10m",
+        "provider": "ollama",
     }
     assert execution.response.model_dump() == {
         "model": MODEL,

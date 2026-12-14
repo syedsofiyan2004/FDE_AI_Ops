@@ -9,12 +9,15 @@ export interface Version {
   activated_at: string | null;
 }
 
+export type RuntimeProvider = "ollama" | "bedrock";
+
 export interface RuntimeSettings {
+  provider?: RuntimeProvider;
   model: string;
-  temperature: number;
+  temperature: number | null;
   max_output_tokens: number;
   timeout_seconds: number;
-  keep_alive: string;
+  keep_alive: string | null;
 }
 
 export interface RuntimeVersion {
@@ -128,6 +131,7 @@ export interface TraceExecution {
     max_output_tokens: number | null;
     timeout_seconds: number | null;
     keep_alive: string | null;
+    provider?: RuntimeProvider | null;
   };
   response: {
     model: string | null;

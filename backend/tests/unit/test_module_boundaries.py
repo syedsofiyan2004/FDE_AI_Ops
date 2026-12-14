@@ -6,13 +6,18 @@ from importlib.util import resolve_name
 from pathlib import Path
 
 PUBLIC_CROSS_MODULE = {
-    "ai_engine": {"types"},
+    "ai_engine": {"policy", "types"},
     "audit": {"service"},
     "iam": {"http", "permissions", "schemas"},
     "prompts": {"admin_schemas", "resolver"},
     "runtime_config": {"schemas"},
 }
 HTTP_CLIENTS = {"httpx", "requests", "aiohttp", "urllib.request", "http.client"}
+HTTP_ADAPTERS = {
+    "app.modules.ai_engine.bedrock",
+    "app.modules.ai_engine.ollama",
+    "app.modules.trace_query.client",
+}
 PUBLIC_OLLAMA = {
     "app.modules.ai_engine.ollama.MODEL_NAME_PATTERN",
     "app.modules.ai_engine.ollama.ModelNotInstalledError",
@@ -64,10 +69,10 @@ def _violations(source: str, module: str) -> list[str]:
             problem = "cross-module import is not a public interface"
         if (
             owner
-            and module not in {"app.modules.ai_engine.ollama", "app.modules.trace_query.client"}
+            and module not in HTTP_ADAPTERS
             and any(name == client or name.startswith(f"{client}.") for client in HTTP_CLIENTS)
         ):
-            problem = "outbound HTTP belongs in the Ollama or Jaeger adapter"
+            problem = "outbound HTTP belongs in a provider or Jaeger adapter"
         if problem:
             result.append(f"{module}:{line}: {name}: {problem}")
     return result
@@ -91,4 +96,9 @@ def test_checker_rejects_representative_boundary_breaks() -> None:
     assert _violations(
         "from app.modules.ai_engine.ollama import OllamaChatBackend", "app.modules.health.router"
     )
+    assert _violations(
+        "from app.modules.ai_engine.bedrock import BedrockChatBackend",
+        "app.modules.runtime_config.service",
+    )
+    assert not _violations("import httpx", "app.modules.ai_engine.bedrock")
     assert not _violations("from ..audit.service import record_event", "app.modules.iam.service")

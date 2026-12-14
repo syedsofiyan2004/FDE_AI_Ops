@@ -9,7 +9,7 @@ from opentelemetry.trace import Span, SpanKind, TracerProvider
 from opentelemetry.util.types import AttributeValue
 
 from app.core import semconv
-from app.core.errors import AppError
+from app.core.errors import AppError, ModelNotPermittedError
 from app.core.telemetry import format_trace_id, mark_span_error
 from app.modules.ai_engine.policy import SYSTEM_GUIDANCE
 from app.modules.ai_engine.types import (
@@ -60,9 +60,11 @@ class ExecutionEngine:
         backend: ChatBackend,
         configuration: ModelSettingsSource,
         tracer_provider: TracerProvider | None = None,
+        bedrock: ChatBackend | None = None,
     ) -> None:
         self._prompts = prompts
         self._backend = backend
+        self._bedrock = bedrock
         self._configuration = configuration
         self._tracer = trace.get_tracer("aiops_hub.ai_engine", tracer_provider=tracer_provider)
 
@@ -94,11 +96,13 @@ class ExecutionEngine:
                 semconv.AIOPS_PROMPT_VERSION_ID: str(prompt.version_id),
                 semconv.AIOPS_CONFIG_VERSION: settings.version,
                 semconv.AIOPS_CONFIG_TIMEOUT_SECONDS: settings.timeout_seconds,
-                semconv.AIOPS_CONFIG_KEEP_ALIVE: settings.keep_alive,
                 semconv.GEN_AI_REQUEST_MODEL: settings.model,
-                semconv.GEN_AI_REQUEST_TEMPERATURE: settings.temperature,
                 semconv.GEN_AI_REQUEST_MAX_TOKENS: settings.max_output_tokens,
             }
+            if settings.temperature is not None:
+                execution_attributes[semconv.GEN_AI_REQUEST_TEMPERATURE] = settings.temperature
+            if settings.keep_alive is not None:
+                execution_attributes[semconv.AIOPS_CONFIG_KEEP_ALIVE] = settings.keep_alive
             if settings.version_id is not None:
                 execution_attributes[semconv.AIOPS_CONFIG_VERSION_ID] = str(settings.version_id)
             span.set_attributes(execution_attributes)
@@ -109,7 +113,7 @@ class ExecutionEngine:
                 prompt_key=prompt.key,
                 prompt_version=prompt.version,
                 configuration=settings,
-                model=completion.response_model,
+                model=completion.response_model or settings.model,
                 finish_reason=semconv.safe_finish_reason(completion.finish_reason),
                 input_tokens=completion.input_tokens,
                 output_tokens=completion.output_tokens,
@@ -133,15 +137,19 @@ class ExecutionEngine:
             *conversation,
         ]
 
+        backend = self._backend if settings.provider == "ollama" else self._bedrock
+        if backend is None:
+            raise ModelNotPermittedError()
+
         with (
             self._tracer.start_as_current_span(
                 f"{semconv.OPERATION_CHAT} {settings.model}",
                 kind=SpanKind.CLIENT,
                 attributes={
                     semconv.GEN_AI_OPERATION_NAME: semconv.OPERATION_CHAT,
-                    semconv.GEN_AI_PROVIDER_NAME: self._backend.provider_name,
-                    semconv.SERVER_ADDRESS: self._backend.server_address,
-                    semconv.SERVER_PORT: self._backend.server_port,
+                    semconv.GEN_AI_PROVIDER_NAME: backend.provider_name,
+                    semconv.SERVER_ADDRESS: backend.server_address,
+                    semconv.SERVER_PORT: backend.server_port,
                     **execution_attributes,
                 },
                 record_exception=False,
@@ -149,7 +157,7 @@ class ExecutionEngine:
             ) as span,
             _span_errors(span),
         ):
-            completion = await self._backend.chat(settings=settings, messages=messages)
+            completion = await backend.chat(settings=settings, messages=messages)
             if completion.response_model == settings.model:
                 span.set_attribute(semconv.GEN_AI_RESPONSE_MODEL, settings.model)
             reason = semconv.safe_finish_reason(completion.finish_reason)
@@ -163,7 +171,7 @@ class ExecutionEngine:
                 {
                     key: value
                     for key, value in completion.provider_attributes.items()
-                    if key in semconv.OLLAMA_TIMING_ATTRIBUTES
+                    if key in semconv.PROVIDER_TIMING_ATTRIBUTES[settings.provider]
                     and type(value) in (int, float)
                     and isinstance(value, int | float)
                     and 0 <= value <= 1e15

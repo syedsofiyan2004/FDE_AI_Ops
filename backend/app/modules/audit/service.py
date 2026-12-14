@@ -39,6 +39,13 @@ def _settings(value: object) -> dict[str, object] | None:
             )
         if valid:
             result[key] = item
+    provider: object = value.get("provider")
+    if provider in ("ollama", "bedrock"):
+        result["provider"] = provider
+    if provider == "bedrock":
+        for key in ("keep_alive", "temperature"):
+            if key in value and value[key] is None:
+                result[key] = None
     return result or None
 
 

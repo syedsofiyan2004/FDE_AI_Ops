@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path
 
+from app.core.errors import LLMContractError, LLMUnavailableError
 from app.modules.iam.http import Services, require_permission
 from app.modules.iam.permissions import Permission
 from app.modules.iam.schemas import CurrentUser
@@ -28,9 +29,15 @@ async def history(services: Services, _: Reader) -> list[RuntimeVersion]:
     return await services.runtime_config.history()
 
 
-@router.get("/models")
+@router.get("/models", response_model_exclude_defaults=True)
 async def models(services: Services, _: Reader) -> LocalModels:
-    return LocalModels(models=await services.ollama.local_model_names())
+    bedrock = services.runtime_config.bedrock_option()
+    try:
+        return LocalModels(models=await services.ollama.local_model_names(), bedrock=bedrock)
+    except (LLMContractError, LLMUnavailableError):
+        if bedrock is None:
+            raise
+        return LocalModels(models=[], bedrock=bedrock, ollama_available=False)
 
 
 @router.post("/runtime-config", status_code=201)

@@ -192,11 +192,14 @@ function VersionsUsed({ execution, user }: { execution: TraceExecution; user: Cu
             ? <p className="text-sm text-muted-foreground">The execution failed before the runtime configuration was applied.</p>
             : <Facts columns={3} items={[
               ["Configuration version", `Version ${configuration.version}`],
+              ["Provider", configuration.provider === "bedrock" ? "Amazon Bedrock" : configuration.provider === "ollama" ? "Ollama" : "Not recorded"],
               ["Model", optional(configuration.model)],
               ["Temperature", optional(configuration.temperature)],
               ["Maximum output tokens", optional(configuration.max_output_tokens)],
               ["Request timeout", optional(configuration.timeout_seconds, " s")],
-              ["Keep-alive", configuration.keep_alive === "-1" ? "Indefinite" : optional(configuration.keep_alive)],
+              ...(configuration.provider === "bedrock" ? [] : [[
+                "Keep-alive", configuration.keep_alive === "-1" ? "Indefinite" : optional(configuration.keep_alive),
+              ] as const]),
             ]} />}
         </section>
         {execution.history_messages !== null && (

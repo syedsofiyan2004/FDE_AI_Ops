@@ -35,7 +35,7 @@ const targets: Record<string, string> = {
 const labels: Record<string, string> = {
   version: "Version", active_version: "Active version", status: "Status",
   source_version: "Copied from version", restored_from_version: "Restored from version", bundles: "Role bundles",
-  model: "Model", temperature: "Temperature", max_output_tokens: "Maximum output tokens",
+  provider: "Provider", model: "Model", temperature: "Temperature", max_output_tokens: "Maximum output tokens",
   timeout_seconds: "Request timeout (s)", keep_alive: "Keep-alive",
 };
 type Filters = { actor: string; from: string; through: string; action: string; target: string };

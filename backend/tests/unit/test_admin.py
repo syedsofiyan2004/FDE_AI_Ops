@@ -1,10 +1,17 @@
+from uuid import uuid4
+
 import pytest
 from pydantic import ValidationError
 
 from app.modules.iam.permissions import BUNDLE_PERMISSIONS, Bundle, effective_permissions
 from app.modules.iam.security import csrf_matches, csrf_token, new_session_token, session_digest
 from app.modules.prompts.admin_schemas import PublishVersion
-from app.modules.prompts.admin_service import PromptConflictError, activation_action
+from app.modules.prompts.admin_service import (
+    PromptConflictError,
+    PromptSelfPublishError,
+    activation_action,
+    ensure_independent_publisher,
+)
 from app.modules.prompts.models import PromptVersionStatus
 from tests.support import make_settings
 
@@ -59,6 +66,17 @@ def test_prompt_transition_distinguishes_publish_rollback_and_conflict() -> None
     assert activation_action(PromptVersionStatus.ARCHIVED) == "prompt.rolled_back"
     with pytest.raises(PromptConflictError):
         activation_action(PromptVersionStatus.ACTIVE)
+
+
+def test_a_draft_needs_a_publisher_other_than_its_author() -> None:
+    author, reviewer = uuid4(), uuid4()
+    with pytest.raises(PromptSelfPublishError) as raised:
+        ensure_independent_publisher(PromptVersionStatus.DRAFT, str(author), author)
+    assert raised.value.status_code == 403
+    assert raised.value.code == "prompt_self_publish_forbidden"
+    ensure_independent_publisher(PromptVersionStatus.DRAFT, str(author), reviewer)
+    ensure_independent_publisher(PromptVersionStatus.DRAFT, "system:seed", reviewer)
+    ensure_independent_publisher(PromptVersionStatus.ARCHIVED, str(author), author)
 
 
 def test_publish_note_is_required_and_trimmed() -> None:

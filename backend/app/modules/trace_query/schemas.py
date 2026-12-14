@@ -122,6 +122,7 @@ class ExecutionConfiguration(BaseModel):
     max_output_tokens: int | None
     timeout_seconds: float | None
     keep_alive: str | None
+    provider: Literal["ollama", "bedrock"] | None = None
 
 
 class ExecutionResponse(BaseModel):

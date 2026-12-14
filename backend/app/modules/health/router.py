@@ -11,6 +11,7 @@ from app.core.errors import AppError
 from app.core.telemetry import current_trace_id, mark_span_error
 from app.dependencies import AppServices, get_services
 from app.modules.ai_engine.ollama import OllamaModelEntry
+from app.modules.ai_engine.types import ModelSettings
 
 logger = logging.getLogger("aiops_hub.health")
 
@@ -50,25 +51,43 @@ async def ready(services: Annotated[AppServices, Depends(get_services)]) -> JSON
         logger.warning("readiness check failed check=database type=%s", type(exc).__qualname__)
         checks["database"] = "failed"
 
-    installed: list[OllamaModelEntry] | None = None
-    try:
-        installed = await services.ollama.list_models()
-        checks["ollama"] = "ok"
-    except AppError as exc:
-        logger.warning("readiness check failed check=ollama code=%s", exc.code)
-        checks["ollama"] = "failed"
-
-    if installed is None or checks["database"] != "ok":
-        checks["model"] = "skipped"
-    else:
+    settings: ModelSettings | None = None
+    if checks["database"] == "ok":
         try:
             settings = await services.runtime_config.resolve_model_settings()
-            services.ollama.verify_deployment_model(settings.model, installed)
-            checks["model"] = "ok"
         except Exception as exc:
             code = exc.code if isinstance(exc, AppError) else type(exc).__qualname__
             logger.warning("readiness check failed check=model code=%s", code)
+
+    if settings is not None and settings.provider == "bedrock":
+        try:
+            services.runtime_config.ensure_bedrock_model(settings.model)
+            checks["bedrock"] = "ok"
+            checks["model"] = "ok"
+        except AppError as exc:
+            logger.warning("readiness check failed check=bedrock code=%s", exc.code)
+            checks["bedrock"] = "failed"
             checks["model"] = "failed"
+    else:
+        installed: list[OllamaModelEntry] | None = None
+        try:
+            installed = await services.ollama.list_models()
+            checks["ollama"] = "ok"
+        except AppError as exc:
+            logger.warning("readiness check failed check=ollama code=%s", exc.code)
+            checks["ollama"] = "failed"
+
+        if installed is None or checks["database"] != "ok":
+            checks["model"] = "skipped"
+        elif settings is None:
+            checks["model"] = "failed"
+        else:
+            try:
+                services.ollama.verify_deployment_model(settings.model, installed)
+                checks["model"] = "ok"
+            except AppError as exc:
+                logger.warning("readiness check failed check=model code=%s", exc.code)
+                checks["model"] = "failed"
 
     if checks["database"] != "ok":
         checks["active_prompt"] = "skipped"

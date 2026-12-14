@@ -98,6 +98,8 @@ async function askEmployee(page: Page, question: string, outcome: "reply" | "err
   await page.getByRole("button", { name: "Send" }).click();
   const reference = page.getByTestId(`${outcome}-trace-id`);
   await expect(reference).toHaveText(/^[0-9a-f]{32}$/, { timeout: 180_000 });
+  await page.getByText("Technical details", { exact: true }).click();
+  await expect(reference).toBeVisible();
   return (await reference.textContent()) ?? "";
 }
 
@@ -134,6 +136,9 @@ test("J1: an employee's reference ID takes an analyst to the exact versions and 
     await employee.getByRole("button", { name: "Send" }).click();
     const reference = employee.getByTestId("reply-trace-id");
     await expect(reference).toHaveText(/^[0-9a-f]{32}$/, { timeout: 180_000 });
+    await expect(reference).toBeHidden();
+    await employee.getByText("Technical details", { exact: true }).click();
+    await expect(reference).toBeVisible();
     const referenceId = (await reference.textContent()) ?? "";
     expect(sent).toBe(1);
     await employee.getByRole("button", { name: "Copy reference ID" }).click();
@@ -217,8 +222,8 @@ test("J1: an employee's reference ID takes an analyst to the exact versions and 
   }
 });
 
-test("J2: a draft is compared, tested and traced without changing what employees get; publishing needs a note", async ({
-  page, baseURL,
+test("J2: a draft is compared, tested and traced without changing what employees get; a second reviewer publishes it with a note", async ({
+  page, browser, baseURL,
 }) => {
   if (!baseURL) throw new Error("Missing browser base URL.");
   await signIn(page, credentials("ADMIN"));
@@ -226,6 +231,10 @@ test("J2: a draft is compared, tested and traced without changing what employees
   const headers = await csrfHeaders(page, baseURL);
   const original = (await versions(page)).find(({ status }) => status === "active");
   if (!original) throw new Error("The employee prompt must have an active version.");
+  const reviewerAccount = (await listAccounts(page)).find(({ username }) => username === credentials("ANALYST")[0]);
+  if (!reviewerAccount) throw new Error("The synthetic analyst account is missing.");
+  const reviewerBundles = reviewerAccount.bundles;
+  const reviewerContext = await browser.newContext({ baseURL });
   const addition = "Synthetic journey instruction: answer in plain language.";
   const note = "Synthetic journey publication.";
   let draftVersion: Version | undefined;
@@ -286,10 +295,23 @@ test("J2: a draft is compared, tested and traced without changing what employees
     expect(employee.status()).toBe(200);
     expect(((await employee.json()) as { prompt: { version: number } }).prompt.version).toBe(original.version);
 
-    // Publishing needs consequence-aware confirmation and a note; cancelling changes nothing.
+    // The author cannot publish their own draft, in the UI or the API.
     await page.goto(`/admin/prompts/${KEY}?version=${draftVersion.version}`);
-    await page.getByRole("button", { name: "Publish version" }).click();
-    const dialog = page.getByRole("dialog");
+    await expect(page.getByText("Needs a second reviewer")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publish version" })).toHaveCount(0);
+    const selfPublish = await page.request.post(`${VERSIONS}/${draftVersion.version}/publish`, {
+      headers, data: { change_note: "Synthetic self-approval.", expected_active_id: original.id },
+    });
+    expect(selfPublish.status()).toBe(403);
+    expect(((await selfPublish.json()) as { error: { code: string } }).error.code).toBe("prompt_self_publish_forbidden");
+
+    // A second prompt manager reviews it. Publishing needs consequence-aware confirmation and a note; cancelling changes nothing.
+    await setBundles(page, baseURL, reviewerAccount, ["prompt_manager"]);
+    const reviewer = await reviewerContext.newPage();
+    await signIn(reviewer, credentials("ANALYST"));
+    await reviewer.goto(`/admin/prompts/${KEY}?version=${draftVersion.version}`);
+    await reviewer.getByRole("button", { name: "Publish version" }).click();
+    const dialog = reviewer.getByRole("dialog");
     await expect(dialog.getByText(`Version ${draftVersion.version} will replace version ${original.version} as the active version.`)).toBeVisible();
     await expect(dialog.getByText("Not approved for unrestricted use", { exact: true })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Confirm publication" })).toBeDisabled();
@@ -297,10 +319,10 @@ test("J2: a draft is compared, tested and traced without changing what employees
     await expect(dialog).toHaveCount(0);
     expect((await versions(page)).find(({ status }) => status === "active")?.id).toBe(original.id);
 
-    await page.getByRole("button", { name: "Publish version" }).click();
-    await page.getByRole("dialog").getByLabel("Change note").fill(note);
-    await page.getByRole("dialog").getByRole("button", { name: "Confirm publication" }).click();
-    await expect(page.getByText(`Active: v${draftVersion.version}`)).toBeVisible();
+    await reviewer.getByRole("button", { name: "Publish version" }).click();
+    await reviewer.getByRole("dialog").getByLabel("Change note").fill(note);
+    await reviewer.getByRole("dialog").getByRole("button", { name: "Confirm publication" }).click();
+    await expect(reviewer.getByText(`Active: v${draftVersion.version}`)).toBeVisible();
     const published = await page.request.post("/api/v1/assistant/messages", { data: { message: "Who handles IT support?" }, timeout: 180_000 });
     expect(((await published.json()) as { prompt: { version: number } }).prompt.version).toBe(draftVersion.version);
 
@@ -325,6 +347,8 @@ test("J2: a draft is compared, tested and traced without changing what employees
     await expect(page.getByText(`Active: v${original.version}`, { exact: true })).toBeVisible();
     expect((await auditEvents(page, "action=prompt.rolled_back&limit=5")).some((event) => event.target_id === original.id)).toBe(true);
   } finally {
+    await reviewerContext.close();
+    await setBundles(page, baseURL, reviewerAccount, reviewerBundles);
     const active = (await versions(page)).find(({ status }) => status === "active");
     if (active?.id !== original.id) {
       const restore = await page.request.post(`${VERSIONS}/${original.version}/publish`, {
@@ -399,6 +423,9 @@ test("J3: a model timeout is diagnosed from its reference ID, recovered by resto
     const restore = page.getByRole("dialog");
     await expect(restore.getByRole("columnheader", { name: `After restore (new v${faulty.version + 1})` })).toBeVisible();
     await expect(restore.getByText(/The next reference application and Playground execution will use the restored values/)).toBeVisible();
+    await expect(restore.getByText(/The published prompt and policy text do not change/)).toBeVisible();
+    const activePrompt = (await versions(page)).find(({ status }) => status === "active");
+    if (!activePrompt) throw new Error("The Policy Assistant has no published prompt.");
     await page.screenshot({ path: `${OUT}/j3-restore-dialog.png` });
     await restore.getByLabel("Change note").fill("Synthetic recovery drill: restore the last working settings.");
     await restore.getByRole("button", { name: "Confirm restore" }).click();
@@ -411,7 +438,10 @@ test("J3: a model timeout is diagnosed from its reference ID, recovered by resto
     // The next real request succeeds on the new revision, as a separate trace.
     const recoveredId = await askEmployee(await page.context().newPage(), "In one sentence, what is the hotel limit per night?", "reply");
     const recovered = await completeTrace(page, recoveredId);
-    expect(recovered.summary).toMatchObject({ outcome: "succeeded", http_status: 200, configuration_version: restored.version });
+    expect(recovered.summary).toMatchObject({
+      outcome: "succeeded", http_status: 200, configuration_version: restored.version,
+      prompt: { key: KEY, version: activePrompt.version, version_id: activePrompt.id },
+    });
     expect(recoveredId).not.toBe(failureId);
 
     // An auditor sees before and after, the note, and no way to the employee trace.

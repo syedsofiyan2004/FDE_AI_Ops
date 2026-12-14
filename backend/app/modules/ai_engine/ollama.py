@@ -213,6 +213,9 @@ class OllamaChatBackend:
         model = settings.model
         await self.ensure_local_model(model)
         keep_alive = settings.keep_alive
+        temperature = settings.temperature
+        if keep_alive is None or temperature is None:
+            raise LLMContractError("incomplete Ollama settings")
         # Ollama accepts numeric seconds or a duration string with units; negative means indefinite.
         provider_keep_alive: str | int = keep_alive
         if keep_alive[-1].isdigit():
@@ -223,9 +226,7 @@ class OllamaChatBackend:
             model=model,
             messages=[OllamaRequestMessage(role=m.role, content=m.content) for m in messages],
             keep_alive=provider_keep_alive,
-            options=OllamaOptions(
-                temperature=settings.temperature, num_predict=settings.max_output_tokens
-            ),
+            options=OllamaOptions(temperature=temperature, num_predict=settings.max_output_tokens),
         )
         timeout = httpx.Timeout(
             settings.timeout_seconds, connect=min(CONNECT_TIMEOUT_SECONDS, settings.timeout_seconds)

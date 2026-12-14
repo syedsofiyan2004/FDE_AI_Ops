@@ -82,8 +82,10 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
   list marks which version employees receive and which one is selected; **Compare with active**
   highlights the lines that differ. **Test in Playground** opens the Playground on exactly that
   prompt and version, with a synthetic question; it does not publish or store the conversation.
-  To activate a draft, publish it with a change note; the confirmation names the version it
-  replaces. If needed, use the same action on a previous archived version. The next employee
+  To activate a draft, another prompt manager or an administrator, not its author, publishes it
+  with a change note; the confirmation names the version it replaces. The author sees **Needs a
+  second reviewer** instead of **Publish version**. To roll back, use **Roll back** on a previous
+  archived version; this needs no second person. The next employee
   request uses the new active version. If another operator changed the active revision, reload
   and review the new active version before confirming again. No prompt and model combination has
   been approved for employee use. Keep
@@ -94,8 +96,14 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
   **Reload history** button; review the new active settings and retry. To undo, select the last
   working revision (the page compares it with the active settings) and click **Restore
   settings**; the dialog shows what will change, then confirm with a note. This creates a new
-  active revision with the old values; earlier versions remain in history. **View configuration
-  audit events** opens the audit history filtered to configuration changes.
+  active revision with the old settings; earlier versions remain in history. It does not roll back
+  policy text. **View configuration audit events** opens the audit history filtered to configuration changes.
+- **Check an unexpected policy answer:** compare the published prompt with the draft in
+  **Prompt Management**, then use **New conversation** in the Policy Assistant to retest without
+  previous questions and answers. Open the execution's **Technical details** and use its reference
+  in **Observability** to verify the prompt revision, runtime revision and model. Check the answer
+  against the policy, even if execution succeeded. To isolate the effect of a policy edit, compare
+  the two prompt versions in **Playground** with the same model and question.
 - **Model eligibility:** handover enables `customer` mode. `CUSTOMER_MODEL_DIGESTS` is a local,
   operator-owned JSON object mapping exact Ollama tags to the approved 64-character lowercase
   manifest digests from `/api/tags`. Do not populate it from the installed inventory. It defaults
@@ -112,12 +120,30 @@ default recovery account. `bootstrap-admin` does not bypass an existing active a
   the administrative request, not the employee execution; audit entries can outlive
   their Jaeger traces.
 
+### Bedrock synthetic trial
+
+The [trial launcher](project12/BEDROCK_TRIAL.md#start-and-use-the-trial) starts a separate
+loopback installation with its own database and trace store. It passes the local API key
+only to the backend workload. Keep the credential out of command lines, repository files,
+Compose configuration output and evidence. Use the [approval and smoke-test gate](project12/BEDROCK_GATE.md)
+before enabling inference.
+
+**Rollback:** restore the last working Ollama settings through
+Runtime Configuration and confirm the next local execution and its audit event. This must
+work even if Bedrock connectivity or credentials have been revoked. End trial egress and
+remove the API workload's trial credential injection through the approved operator procedure;
+on a suspected disclosure, deny egress first. Keep immutable Bedrock revisions, traces and
+audit history. Do not point an older Ollama-only binary at a database containing new-format
+settings: its strict history decoder does not understand them. For a binary rollback, use an
+untouched verified baseline environment or a separately approved and tested restore of its
+pre-change backup.
+
 ## Investigate a reference ID
 
-1. Ask for the 32-character reference ID only, not the employee’s question or reply. The
-   assistant page shows it beside a **Copy** button for answers and for errors. In **Observability**,
-   paste it under **Reference ID** and open the trace. **Back to results** returns to the
-   search you last applied.
+1. Ask for the 32-character reference ID only, not the employee’s question or reply. Open
+   **Technical details** on the answer or error to find the ID and **Copy** button. In
+   **Observability**, paste it under **Reference ID** and open the trace. **Back to results**
+   returns to the search you last applied.
 2. Check the outcome, HTTP status, failure explanation, and the highlighted operation.
    Inspect the waterfall and the versions used. Follow a prompt or configuration history link
    when you have its read permission. A missing or mismatched revision never selects another

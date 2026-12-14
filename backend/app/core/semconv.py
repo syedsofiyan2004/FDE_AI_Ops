@@ -44,7 +44,24 @@ OLLAMA_TIMING_ATTRIBUTES = frozenset(
     }
 )
 
-FINISH_REASONS = frozenset({"stop", "length"})
+BEDROCK_LATENCY_MS = "aws.bedrock.latency_ms"
+PROVIDER_TIMING_ATTRIBUTES = {
+    "ollama": OLLAMA_TIMING_ATTRIBUTES,
+    "bedrock": frozenset({BEDROCK_LATENCY_MS}),
+}
+
+FINISH_REASONS = frozenset(
+    {
+        "stop",
+        "length",
+        "end_turn",
+        "max_tokens",
+        "stop_sequence",
+        "guardrail_intervened",
+        "content_filtered",
+        "model_context_window_exceeded",
+    }
+)
 
 
 def safe_finish_reason(value: object) -> str | None:

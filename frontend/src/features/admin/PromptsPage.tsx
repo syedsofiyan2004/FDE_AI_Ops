@@ -321,6 +321,7 @@ function PromptDetails({ prompt, initialVersions, user, reload, refreshed }: {
   const canTest = user.permissions.includes("playground:run");
   const active = versions.find(({ status }) => status === "active");
   const selected = selectRevision(versions, selection, active ?? versions[0]);
+  const ownDraft = selected?.status === "draft" && selected.created_by === user.id;
 
   function select(version: Version) {
     setSelection({ version: String(version.version), id: version.id });
@@ -409,6 +410,7 @@ function PromptDetails({ prompt, initialVersions, user, reload, refreshed }: {
                     <h2 className="mt-1 flex flex-wrap items-center gap-2 text-lg font-semibold">Version {selected.version} <Status status={selected.status} /></h2>
                     <p className="mt-1 text-xs text-muted-foreground">
                       Saved <time dateTime={selected.created_at}>{formatDate(selected.created_at)}</time>
+                      {selected.created_by === user.id && " by you"}
                       {selected.activated_at && <> · Last activated <time dateTime={selected.activated_at}>{formatDate(selected.activated_at)}</time></>}
                     </p>
                   </div>
@@ -429,13 +431,18 @@ function PromptDetails({ prompt, initialVersions, user, reload, refreshed }: {
                     onClick={() => { setCompare(null); setEditor({ source: selected }); }}>
                     <CopyPlus aria-hidden="true" /> Copy to draft
                   </Button>}
-                  {canPublish && selected.status !== "active" && (
+                  {canPublish && selected.status !== "active" && !ownDraft && (
                     <Button variant={canTest ? "outline" : "default"} size="sm" onClick={() => setPublishing({ version: selected, active })}>
                       {selected.status === "archived" ? <><RotateCcw aria-hidden="true" /> Roll back</> :
                         <><Send aria-hidden="true" /> Publish version</>}
                     </Button>
                   )}
                 </div>
+                {canPublish && ownDraft && (
+                  <Notice tone="info" title="Needs a second reviewer" className="mt-4">
+                    <p>You wrote this draft, so you can't publish it. Ask another prompt manager or an administrator to review and publish it.</p>
+                  </Notice>
+                )}
                 {selected.change_note && <p className="mt-4 text-sm break-words text-muted-foreground">Draft note: {selected.change_note}</p>}
                 <h3 className="mt-5 mb-2 text-sm font-semibold">Business instructions</h3>
                 <pre tabIndex={0} aria-label="Saved prompt text"

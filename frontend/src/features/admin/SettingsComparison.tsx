@@ -24,7 +24,7 @@ export function SettingsComparison({ caption, leftLabel, rightLabel, left, right
         </thead>
         <tbody className="divide-y">
           {settingFields.map(({ key, label }) => {
-            const differs = left[key] !== right[key];
+            const differs = formatSetting(key, left) !== formatSetting(key, right);
             return (
               <tr key={key} className={cn(differs && "bg-warning-soft/60")}>
                 <th scope="row" className="px-3 py-2 font-medium">{label}</th>

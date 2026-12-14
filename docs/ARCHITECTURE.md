@@ -16,9 +16,13 @@ Both user experiences, the reference application and the admin workspace, call t
 administration workspace, **AI Operations Hub** (Self-Serve Customer Admin Portal). `/` redirects
 to `/admin`; each signed-in account lands on an Overview built only from permitted live state.
 Policy Assistant at `/reference` calls `POST /api/v1/assistant/messages` with a question and up
-to 10 earlier turns, renders the reply as plain text and links the reference ID to its trace.
+to 10 earlier turns. It renders replies as plain text without internal policy citations, while
+Playground keeps the citations for review. Formatting is display-only; replies in conversation
+history are unchanged. The reference ID and link to its trace are available under **Technical details**.
 `safety.ts` withholds an apparent credential before sending (best effort, not a security boundary).
-The engine resolves `ASSISTANT_PROMPT_KEY` (default `business-policy-assistant`). The prompt is
+The engine resolves the published version of `ASSISTANT_PROMPT_KEY` (default
+`business-policy-assistant`) separately from the active model configuration. Restoring runtime
+settings does not restore policy text. The prompt is
 seeded from `backend/app/modules/prompts/seed_data.py`; a drift test checks its rules against the
 synthetic travel and expense [knowledge set](reference-application/knowledge-set.json).
 Internal identities (`employee_assistant`, `employee-it-support`, DB names and API paths) remain
@@ -409,7 +413,7 @@ flowchart LR
 | Threat | Example | Mitigation | Phase |
 |---|---|---|---|
 | Spoofing | Someone uses the admin portal as another person | No admin endpoints exist in P1. From P2: authentication, Argon2id hashes, server-side sessions, sign-in rate limiting | P2 |
-| Tampering | Unauthorised prompt or configuration change | Role checks on every write; immutable versions; database constraints; audit events | P2, P3 |
+| Tampering | Unauthorised prompt or configuration change | Role checks on every write; immutable versions; database constraints; audit events; a draft is published only by someone other than its author (ADR-031) | P2, P3, P12 |
 | Repudiation | An admin denies making a change | Append-only audit events with actor and trace ID | P2 |
 | Information disclosure | Personal data in traces, logs or errors; employee prompts sent to a cloud model; Jaeger readable on the network; the Trace Explorer revealing raw library attributes | Content never captured; errors, logs and spans carry codes only (ADR-021); local-model guard on every request; localhost-only ports; the Trace Explorer returns allow-listed metadata only and offers no link to the unauthenticated Jaeger UI (ADR-024) | P1, P4 |
 | Denial of service (trace queries) | Very wide or deep searches overload Jaeger or the API | 7-day window, 50 results, 200 traces examined, 1,000 spans, 32 MiB response cap and a query timeout | P4 |
@@ -425,6 +429,55 @@ flowchart LR
   application role. A database owner, filesystem operator or local Docker administrator is
   outside this trust boundary. Audit rows are not tamper-evident across privileged backups.
 - Traffic is plain HTTP on the loopback interface; TLS is out of scope for a local-only deployment.
+
+### 8.4 Opt-in Bedrock trial boundary
+
+[ADR-030](DECISIONS.md#adr-030-proposed-regional-amazon-bedrock-provider-exception) defines
+one optional inference boundary, B5, for the separate [synthetic trial](project12/BEDROCK_TRIAL.md).
+Ollama is the default in both the normal installation and a fresh trial.
+
+```mermaid
+flowchart LR
+  Browser["Policy Assistant and Admin Playground"]
+  subgraph Local [Local workstation]
+    Engine["API: shared ExecutionEngine"]
+    Config[("Immutable runtime and prompt revisions")]
+    Ollama["Ollama adapter and local host"]
+    Bedrock["Bedrock Converse adapter"]
+    Operator["Operator: approved runtime credential injection"]
+    Jaeger["Jaeger: sanitized metadata only"]
+  end
+  AWS["Bedrock runtime in ap-south-1"]
+  Browser --> Engine
+  Engine --> Config
+  Engine -->|"default; ADR-008/027 checks"| Ollama
+  Engine -.->|"selected and eligible"| Bedrock
+  Operator -.-> Bedrock
+  Bedrock -.->|"B5: approved HTTPS Converse only for inference"| AWS
+  Engine --> Jaeger
+```
+
+**B5** transfers the approved synthetic prompt, conversation and inference settings to the
+exact approved model or inference profile. The endpoint is in Mumbai; opting into an
+inference profile may route processing outside Mumbai and requires approval for that
+profile's routing scope. An authorized metadata operation may use a separately approved
+regional Bedrock control-plane endpoint without sending prompts.
+The deployment operator controls destinations, credential sources and data scope; a
+`config:write` grant allows selection within that policy, not changing it. The browser,
+configuration and audit stores, and trace query path never receive AWS credentials.
+Because `/reference` accepts anonymous free text on loopback, cloud trials are limited
+to a controlled disposable installation with synthetic operators and inputs; the
+browser's best-effort credential heuristic is not an egress control.
+
+The selector offers the models and inference profiles enabled for the local trial.
+It displays each target's routing scope.
+It marks the provider unavailable in the default installation and does not claim that
+the key can invoke the model. The catalog snapshot is operator evidence.
+Readiness must not issue an inference request; a reachable metadata endpoint cannot
+prove the identity may run the selected model. The same execution span binds both
+provider choices to the exact resolved revisions. Existing Ollama traces keep their
+current fields, and legacy traces without evidence of provider or revision identity
+do not gain invented metadata.
 
 ## 9. Configuration layers
 

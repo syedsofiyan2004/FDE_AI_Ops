@@ -17,8 +17,10 @@ from app.core.http_boundary import BoundedRequestBody, TrustedHttpTrace
 from app.core.telemetry import build_tracer_provider
 from app.db.session import create_db_engine, create_session_factory
 from app.dependencies import AppServices
+from app.modules.ai_engine.bedrock import BedrockChatBackend
 from app.modules.ai_engine.engine import ExecutionEngine
 from app.modules.ai_engine.ollama import OllamaChatBackend
+from app.modules.ai_engine.policy import bedrock_targets
 from app.modules.assistant.limits import AssistantLimit
 from app.modules.assistant.playground import router as playground_router
 from app.modules.assistant.router import router as assistant_router
@@ -71,13 +73,31 @@ def create_app(
         )
         session_factory = create_session_factory(db_engine)
         ollama = OllamaChatBackend(http, settings)
+        key = settings.bedrock_model_api_key
+        targets = bedrock_targets(settings.bedrock_approved_profiles)
+        bedrock_http = (
+            httpx.AsyncClient(trust_env=False)
+            if settings.bedrock_trial_enabled
+            and settings.app_env == "local"
+            and settings.model_deployment_mode == "research"
+            and key
+            else None
+        )
+        bedrock = (
+            BedrockChatBackend(bedrock_http, key, targets)
+            if bedrock_http is not None and key is not None
+            else None
+        )
         prompts = PromptResolver(session_factory, tracer_provider=tracer_provider)
-        configuration = RuntimeConfiguration(session_factory, ollama)
+        configuration = RuntimeConfiguration(
+            session_factory, ollama, bedrock_enabled=bedrock is not None, bedrock_targets=targets
+        )
         engine = ExecutionEngine(
             prompts=prompts,
             backend=ollama,
             configuration=configuration,
             tracer_provider=tracer_provider,
+            bedrock=bedrock,
         )
         app.state.services = AppServices(
             settings=settings,
@@ -96,6 +116,8 @@ def create_app(
         try:
             yield
         finally:
+            if bedrock_http is not None:
+                await bedrock_http.aclose()
             await jaeger_http.aclose()
             await http.aclose()
             db_instrumentor.uninstrument()

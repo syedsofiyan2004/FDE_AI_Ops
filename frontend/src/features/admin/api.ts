@@ -126,7 +126,17 @@ export const adminApi = {
   assignBundles: (id: string, bundles: Bundle[]) =>
     request<Account>(`/admin/users/${encodeURIComponent(id)}/bundles`, "PUT", { bundles }),
   runtimeHistory: () => request<RuntimeVersion[]>("/admin/runtime-config/versions"),
-  localModels: () => request<{ models: string[] }>("/admin/models"),
+  localModels: () => request<{
+    models: string[];
+    ollama_available?: boolean;
+    bedrock?: {
+      model: string;
+      models?: { id: string; label: string; routing: string; temperature_supported: boolean }[];
+      region: string;
+      max_output_tokens: number;
+      max_timeout_seconds: number;
+    };
+  }>("/admin/models"),
   saveRuntime: (settings: RuntimeSettings, change_note: string, expected_version: number) =>
     request<RuntimeVersion>("/admin/runtime-config", "POST", { settings, change_note, expected_version }),
   restoreRuntime: (version: number, change_note: string, expected_version: number) =>

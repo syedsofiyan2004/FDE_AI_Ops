@@ -19,7 +19,8 @@ type CheckStatus = "ok" | "failed" | "skipped";
 interface Readiness { status: "ready" | "not_ready"; checks: Record<string, CheckStatus> }
 
 const checkLabels: Record<string, string> = {
-  database: "Database", ollama: "Local model service", model: "Configured model", active_prompt: "Active prompt",
+  database: "Database", ollama: "Local model service", bedrock: "Bedrock trial setup",
+  model: "Configured model", active_prompt: "Active prompt",
 };
 const RECENT_EVENTS = 50;
 const SHOWN_CHANGES = 5;
@@ -136,7 +137,7 @@ function RuntimePanel() {
             ["Model", remote.data.settings.model],
             ["Request timeout", `${remote.data.settings.timeout_seconds} s`],
             ["Maximum output tokens", remote.data.settings.max_output_tokens],
-            ["Temperature", remote.data.settings.temperature],
+            ["Temperature", remote.data.settings.temperature ?? "Model default"],
           ]} />
           <Button asChild variant="outline" size="sm" className="mt-auto w-fit">
             <a href="/admin/configuration">Open Runtime Configuration <ArrowRight aria-hidden="true" /></a>

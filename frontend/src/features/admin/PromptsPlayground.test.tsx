@@ -161,6 +161,47 @@ it("shows a manager how a draft differs from the active version and offers to te
   expect(screen.getByText(/Lines only in the first version: 1\. Lines only in the second version: 1\./)).toBeVisible();
 });
 
+it("asks a second reviewer to publish a draft, but lets its author roll back to an approved version", async () => {
+  const [draft, active] = versions as [Version, Version];
+  vi.mocked(adminApi.versions).mockResolvedValue([
+    { ...draft, created_by: "u" },
+    { ...active, created_by: "u" },
+    { ...active, id: "v0", version: 0, status: "archived", created_by: "u", activated_at: "2026-12-08T06:00:00Z" },
+  ]);
+  const author = person(["prompts:read", "prompts:write", "prompts:publish", "playground:run"]);
+  const { unmount } = render(<PromptDetailPage promptKey={KEY} user={author} />);
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole("button", { name: "Version 2 draft" }));
+  expect(screen.getByText(/by you/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Publish version" })).not.toBeInTheDocument();
+  expect(screen.getByText("Needs a second reviewer")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Test in Playground" })).toBeVisible();
+
+  await user.click(screen.getByRole("button", { name: "Version 0 archived" }));
+  expect(screen.getByRole("button", { name: "Roll back" })).toBeVisible();
+  expect(screen.queryByText("Needs a second reviewer")).not.toBeInTheDocument();
+  unmount();
+
+  render(<PromptDetailPage promptKey={KEY} user={{ ...author, id: "reviewer" }} />);
+  await user.click(await screen.findByRole("button", { name: "Version 2 draft" }));
+  expect(screen.getByRole("button", { name: "Publish version" })).toBeVisible();
+  expect(screen.queryByText("Needs a second reviewer")).not.toBeInTheDocument();
+});
+
+it("shows the server's refusal when a draft's author tries to publish it", async () => {
+  vi.spyOn(adminApi, "publish").mockRejectedValue(
+    new AdminApiError("A draft must be published by someone other than its author.", 403, TRACE, "prompt_self_publish_forbidden"));
+  window.history.replaceState(null, "", `/admin/prompts/${KEY}?version=2&revisionId=v2`);
+  render(<PromptDetailPage promptKey={KEY} user={person(["prompts:read", "prompts:publish"])} />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Publish version" }));
+  await user.type(screen.getByLabelText("Change note"), "Synthetic note.");
+  await user.click(screen.getByRole("button", { name: "Confirm publication" }));
+  expect(await screen.findByText(/someone other than its author/)).toBeVisible();
+  expect(screen.queryByText(/is now active/)).not.toBeInTheDocument();
+});
+
 it("hides the playground shortcut from someone who may not run tests", async () => {
   render(<PromptDetailPage promptKey={KEY} user={person(["prompts:read"])} />);
   await screen.findByRole("button", { name: "Version 2 draft" });
