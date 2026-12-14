@@ -4,6 +4,10 @@
  * event comes from the stack.
  *
  *   node e2e/tools/knowledge-demo.ts <output-dir>
+ *   node e2e/tools/knowledge-demo.ts --baseline-only
+ *
+ * `--baseline-only` prepares the starting point (revision 1 published, the Policy Assistant bound
+ * to it) and stops, so a presenter can run the steps by hand.
  *
  * Environment: DEMO_ENV (the launcher's git-ignored `demo-env.json`), DEMO_ACCOUNTS (the
  * `demo-accounts.json` written by `scripts.demo_accounts`) and optionally BEDROCK_MODEL, an enabled
@@ -183,7 +187,8 @@ async function openTrace(context: BrowserContext, output: string, name: string, 
 
 async function main(): Promise<void> {
   const [output] = process.argv.slice(2);
-  if (!output) throw new Error("Usage: knowledge-demo.ts <output-dir>");
+  if (!output) throw new Error("Usage: knowledge-demo.ts <output-dir> | --baseline-only");
+  const baselineOnly = output === "--baseline-only";
   const env = JSON.parse(await readFile(process.env.DEMO_ENV ?? "", "utf8")) as Record<string, string>;
   const extra = JSON.parse(await readFile(process.env.DEMO_ACCOUNTS ?? "", "utf8")) as Account[];
   const base = env.REGRESSION_WEB_URL ?? "";
@@ -200,7 +205,7 @@ async function main(): Promise<void> {
     SUPPORT_ANALYST: find("support_analyst"),
     AUDITOR: find("auditor"),
   };
-  await mkdir(output, { recursive: true });
+  if (!baselineOnly) await mkdir(output, { recursive: true });
   const sessions = new Map<Role, Session>();
   for (const [role, login] of Object.entries(logins) as [Exclude<Role, "ANON">, { username: string; password: string }][]) {
     sessions.set(role, await Session.open(base, login.username, login.password));
@@ -213,6 +218,10 @@ async function main(): Promise<void> {
   const admin = session("ADMIN");
   const reviewer = session("PROMPT_MANAGER");
   await baseline(admin, reviewer);
+  if (baselineOnly) {
+    for (const value of sessions.values()) await value.api.dispose();
+    return;
+  }
 
   const browser: Browser = await chromium.launch({ channel: "msedge", headless: true });
   const contexts = new Map<Role, BrowserContext>();
