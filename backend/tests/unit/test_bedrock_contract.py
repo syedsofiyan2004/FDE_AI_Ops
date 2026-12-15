@@ -118,6 +118,28 @@ def test_converse_response_does_not_forward_unknown_stop_reason() -> None:
     assert parse_converse_response({**_reply(), "stopReason": MARKER}).stop_reason is None
 
 
+def test_converse_response_discards_reasoning_blocks_unread() -> None:
+    reasoning = {"reasoningContent": {"reasoningText": {"text": MARKER, "signature": MARKER}}}
+    message = {"role": "assistant", "content": [reasoning, {"text": "EUR 60."}]}
+    response = parse_converse_response({**_reply(), "output": {"message": message}})
+    assert response.text == "EUR 60."
+    assert MARKER not in repr(response)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        [{"reasoningContent": {"reasoningText": {"text": MARKER}}}],
+        [{"reasoningContent": {"reasoningText": {"text": MARKER}}}, {"toolUse": {"name": MARKER}}],
+    ],
+)
+def test_converse_response_needs_an_answer_beyond_reasoning(content: list[object]) -> None:
+    message = {"role": "assistant", "content": content}
+    with pytest.raises(LLMContractError, match=r"^Bedrock Converse") as caught:
+        parse_converse_response({**_reply(), "output": {"message": message}})
+    assert MARKER not in str(caught.value)
+
+
 @pytest.mark.parametrize(
     "fields",
     [

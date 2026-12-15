@@ -9,14 +9,34 @@ export interface ChatTurn {
   content: string;
 }
 
+export interface SourceReference {
+  label: string;
+  number: number;
+  document_title: string;
+  document_version: number;
+  section: string;
+  effective_from: string;
+  excerpt: string;
+}
+
+export interface GroundingSummary {
+  status: "verified" | "partially_verified" | "unverified" | "abstained" | "suppressed";
+  knowledge_revision: number;
+  sources: SourceReference[];
+  related_sections: SourceReference[];
+  unverified_labels: string[];
+}
+
 export interface AssistantReply {
   reply: string;
   prompt: { key: string; version: number };
-  model: string;
+  /** Null when no model was called, for example when the documents do not cover the question. */
+  model: string | null;
   finish_reason: string | null;
   usage: { input_tokens: number | null; output_tokens: number | null };
   latency_ms: number;
   trace_id: string;
+  grounding?: GroundingSummary | null;
 }
 
 export class AssistantApiError extends Error {
@@ -39,6 +59,20 @@ function isNullableNumber(value: unknown): value is number | null {
   return value === null || typeof value === "number";
 }
 
+const GROUNDING_STATUSES = ["verified", "partially_verified", "unverified", "abstained", "suppressed"];
+
+function isSource(value: unknown): boolean {
+  return isRecord(value) && typeof value.label === "string" && typeof value.number === "number"
+    && typeof value.document_title === "string" && typeof value.section === "string" && typeof value.excerpt === "string";
+}
+
+function isGrounding(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  return isRecord(value) && typeof value.status === "string" && GROUNDING_STATUSES.includes(value.status)
+    && Array.isArray(value.sources) && value.sources.every(isSource)
+    && Array.isArray(value.related_sections) && value.related_sections.every(isSource);
+}
+
 export function isAssistantReply(value: unknown): value is AssistantReply {
   if (!isRecord(value) || !isRecord(value.prompt) || !isRecord(value.usage)) {
     return false;
@@ -47,7 +81,8 @@ export function isAssistantReply(value: unknown): value is AssistantReply {
     typeof value.reply === "string" &&
     typeof value.prompt.key === "string" &&
     typeof value.prompt.version === "number" &&
-    typeof value.model === "string" &&
+    (value.model === null || typeof value.model === "string") &&
+    isGrounding(value.grounding) &&
     (value.finish_reason === null || typeof value.finish_reason === "string") &&
     isNullableNumber(value.usage.input_tokens) &&
     isNullableNumber(value.usage.output_tokens) &&

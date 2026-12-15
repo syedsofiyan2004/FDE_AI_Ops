@@ -1,7 +1,15 @@
 from functools import lru_cache
 from typing import Annotated, Literal, Self
 
-from pydantic import AliasChoices, AnyHttpUrl, Field, SecretStr, StringConstraints, model_validator
+from pydantic import (
+    AliasChoices,
+    AnyHttpUrl,
+    Field,
+    SecretStr,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -9,8 +17,10 @@ DEFAULT_OLLAMA_ALLOWED_HOSTS = ["localhost", "127.0.0.1", "::1", "host.docker.in
 DEFAULT_JAEGER_ALLOWED_HOSTS = ["localhost", "127.0.0.1", "::1", "jaeger"]
 APPLICATION_DB_ROLE = "aiops_runtime"
 MODEL_NAME_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9./_:-]{0,199}$"
+KNOWLEDGE_KEY_PATTERN = r"^[a-z0-9][a-z0-9-]*[a-z0-9]$"
 ModelName = Annotated[str, StringConstraints(pattern=MODEL_NAME_PATTERN)]
 ModelDigest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
+KnowledgeKey = Annotated[str, StringConstraints(pattern=KNOWLEDGE_KEY_PATTERN, max_length=100)]
 
 
 def _is_allowed_local_url(url: AnyHttpUrl, allowed_hosts: list[str]) -> bool:
@@ -82,6 +92,23 @@ class Settings(BaseSettings):
     assistant_prompt_key: str = Field(
         default="business-policy-assistant", pattern=r"^[a-z0-9][a-z0-9-]*[a-z0-9]$", max_length=100
     )
+    # Embeddings are always computed by local Ollama (ADR-034). The customer digest is required
+    # in customer mode; the dimensions and prefixes describe the active embedding profile.
+    knowledge_embedding_model: ModelName = "nomic-embed-text:latest"
+    knowledge_embedding_digest: ModelDigest | None = None
+    knowledge_embedding_dimensions: int = Field(default=768, ge=16, le=4000)
+    knowledge_embedding_query_prefix: str = Field(default="search_query: ", max_length=64)
+    knowledge_embedding_document_prefix: str = Field(default="search_document: ", max_length=64)
+    knowledge_embedding_keep_alive: str = Field(default="30m", pattern=r"^-?\d+[smh]?$")
+    knowledge_worker_poll_seconds: float = Field(default=2.0, gt=0, le=60)
+    knowledge_worker_enabled: bool = True
+    # Bedrock generation over a knowledge base is refused unless the operator lists the base and
+    # the exact Bedrock target (its routing scope) and records the reference of the separate
+    # approvals (ADR-038, ADR-041). All three default to empty.
+    bedrock_knowledge_egress: tuple[KnowledgeKey, ...] = ()
+    bedrock_knowledge_targets: tuple[ModelName, ...] = ()
+    bedrock_knowledge_approval_reference: str = Field(default="", max_length=200)
+
     assistant_starts_per_minute: int = Field(default=20, ge=1, le=120)
     assistant_concurrent_requests: int = Field(default=2, ge=1, le=8)
 
@@ -95,6 +122,11 @@ class Settings(BaseSettings):
     jaeger_query_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
 
     cors_allowed_origins: list[str] = ["http://localhost:5173"]
+
+    @field_validator("knowledge_embedding_digest", mode="before")
+    @classmethod
+    def _blank_digest_is_unset(cls, value: object) -> object:
+        return None if value == "" else value
 
     @model_validator(mode="after")
     def _ollama_must_be_local(self) -> Self:

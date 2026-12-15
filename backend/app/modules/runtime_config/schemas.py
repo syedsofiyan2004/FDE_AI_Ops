@@ -17,7 +17,12 @@ from app.modules.ai_engine.policy import (
     BEDROCK_MAX_TIMEOUT_SECONDS,
     bedrock_uses_temperature,
 )
-from app.modules.ai_engine.types import Provider
+from app.modules.ai_engine.types import (
+    ModelSettings,
+    Provider,
+    RetrievalMode,
+    RetrievalSettings,
+)
 
 # Ollama interprets bare numbers as seconds and negative durations as indefinite.
 KEEP_ALIVE_PATTERN = r"^-?[0-9]{1,9}[smh]?$"
@@ -30,6 +35,22 @@ ChangeNote = Annotated[
 ]
 
 
+class RetrievalValues(BaseModel):
+    """Retrieval and grounding settings (ADR-036). Older revisions decode with these defaults."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+
+    mode: RetrievalMode = "hybrid"
+    top_k: int = Field(default=4, strict=True, ge=1, le=8)
+    candidates: int = Field(default=20, strict=True, ge=5, le=50)
+    min_similarity: float = Field(default=0.55, strict=True, ge=0, le=1, allow_inf_nan=False)
+    min_support: float = Field(default=0.6, strict=True, ge=0, le=1, allow_inf_nan=False)
+    max_context_chars: int = Field(default=8000, strict=True, ge=500, le=60_000)
+
+    def to_settings(self) -> RetrievalSettings:
+        return RetrievalSettings(**self.model_dump())
+
+
 class RuntimeValues(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
 
@@ -39,6 +60,32 @@ class RuntimeValues(BaseModel):
     max_output_tokens: int = Field(strict=True, ge=1, le=4096)
     timeout_seconds: float = Field(strict=True, ge=1, le=600, allow_inf_nan=False)
     keep_alive: Annotated[str, StringConstraints(pattern=KEEP_ALIVE_PATTERN)] | None = None
+    # Sent to Ollama only when set, so earlier revisions keep their exact request (ADR-039).
+    context_window: int | None = Field(default=None, strict=True, ge=2048, le=32768)
+    seed: int | None = Field(default=None, strict=True, ge=0, le=2_147_483_647)
+    retrieval: RetrievalValues = Field(default_factory=RetrievalValues)
+
+    @classmethod
+    def from_model_settings(cls, settings: ModelSettings) -> "RuntimeValues":
+        retrieval = settings.retrieval
+        return cls(
+            model=settings.model,
+            temperature=settings.temperature,
+            max_output_tokens=settings.max_output_tokens,
+            timeout_seconds=settings.timeout_seconds,
+            keep_alive=settings.keep_alive,
+            provider=settings.provider,
+            context_window=settings.context_window,
+            seed=settings.seed,
+            retrieval=RetrievalValues(
+                mode=retrieval.mode,
+                top_k=retrieval.top_k,
+                candidates=retrieval.candidates,
+                min_similarity=retrieval.min_similarity,
+                min_support=retrieval.min_support,
+                max_context_chars=retrieval.max_context_chars,
+            ),
+        )
 
     @field_validator("keep_alive")
     @classmethod
@@ -59,6 +106,8 @@ class RuntimeValues(BaseModel):
             raise ValueError("Ollama requires keep-alive and temperature.")
         if self.provider == "bedrock" and (
             self.keep_alive is not None
+            or self.context_window is not None
+            or self.seed is not None
             or (self.temperature is not None) != bedrock_uses_temperature(self.model)
             or (self.temperature is not None and self.temperature > 1)
             or self.max_output_tokens > BEDROCK_MAX_OUTPUT_TOKENS
@@ -99,6 +148,9 @@ class BedrockModelOption(BaseModel):
     label: str
     routing: str
     temperature_supported: bool
+    # Knowledge bases whose excerpts this target may receive; empty means knowledge-bound
+    # prompts are refused on this target (ADR-041).
+    knowledge_bases: list[str] = Field(default_factory=list)
 
 
 class BedrockOption(BaseModel):

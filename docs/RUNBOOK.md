@@ -138,6 +138,31 @@ settings: its strict history decoder does not understand them. For a binary roll
 untouched verified baseline environment or a separately approved and tested restore of its
 pre-change backup.
 
+**Knowledge on Bedrock (ADR-041).** Knowledge-bound prompts are refused on Bedrock unless the
+trial was launched with `--knowledge-base`, `--knowledge-target` and `--approval-reference`.
+Runtime Configuration shows, per Bedrock model, which knowledge bases it may receive. To stop
+knowledge egress immediately, restore an Ollama revision; to remove the allowance, relaunch
+without those options. Embeddings never leave the machine in either case.
+
+### Knowledge Base
+
+- **Embedding model:** `nomic-embed-text:latest` must be installed in host Ollama
+  (`ollama pull nomic-embed-text`, an approved download). Readiness reports `embedding_model` and
+  `knowledge` only when the reference prompt is bound to a knowledge base.
+- **Processing:** uploads stay `processing` until the in-process worker has embedded every
+  section; a restart resumes them. A `failed` version shows its error code and processing trace;
+  **Retry processing** re-embeds it without changing the content.
+- **Publishing:** the person who prepared or submitted a revision cannot approve or publish it.
+  An installation needs two accounts holding `knowledge:approve`/`knowledge:publish`
+  (Prompt manager or Administrator) to release knowledge.
+- **Rollback:** restore the previous revision from its history; it was approved when first
+  published, so restoring is one action. To withdraw content that must not be used, revoke the
+  document version: every query excludes it from the next request.
+- **Investigation:** traces show the knowledge revision, retrieved and cited chunk IDs,
+  similarities, superseded and dropped counts and grounding results, never text. Use
+  `GET /api/v1/admin/knowledge/chunks/{id}` (or the trace view) with `knowledge:read` to see the
+  section behind a chunk ID.
+
 ## Investigate a reference ID
 
 1. Ask for the 32-character reference ID only, not the employee’s question or reply. Open
@@ -166,7 +191,9 @@ pre-change backup.
 
 Back up before an upgrade and on the customer’s maintenance schedule. Store the archive on
 protected local storage outside the checkout. The archive contains account password hashes and
-administrative history; restrict access like other credentials. Keep a separate approved local
+administrative history and, since ADR-032, the full text of every uploaded knowledge document
+and its embeddings; restrict access like other credentials. The database image now includes
+pgvector, so restore into the same `aiops-hub-postgres:18.7-pgvector-0.8.7` image. Keep a separate approved local
 record of the release revision, image pins, model baseline and bootstrap settings. Do not
 put credential values in an incident report. A consistent application dump excludes live
 sessions and sign-in counters; operators sign in again after restoration.

@@ -15,6 +15,19 @@ export function formatModelReply(reply: string): string {
   return reply.replace(CODE_OR_BOLD, (match: string, _fence: string | undefined, bold: string | undefined) => bold ?? match);
 }
 
+const SOURCE_LABELS = /[ \t]*\[\s*(S\d{1,3}(?:\s*[,;]\s*S\d{1,3})*)\s*\]/giu;
+
+/** Show verified source labels as the numbers of the Sources list and drop labels that were not verified. */
+export function formatSourceLabels(reply: string, verified: ReadonlySet<string>): string {
+  return reply.replace(SOURCE_LABELS, (_match: string, group: string) => {
+    const numbers = group.split(/\s*[,;]\s*/u)
+      .map((label) => label.toUpperCase())
+      .filter((label, index, all) => verified.has(label) && all.indexOf(label) === index)
+      .map((label) => label.slice(1));
+    return numbers.length ? ` [${numbers.join(", ")}]` : "";
+  });
+}
+
 /** Hide internal policy citations from the employee view, without changing the model reply. */
 export function formatPolicyReply(reply: string): string {
   return formatModelReply(reply).replace(SOURCE_LINE, "").replace(INLINE_CITATION, (citation: string, start: number, text: string) => {

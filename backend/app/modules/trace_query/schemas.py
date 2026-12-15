@@ -25,7 +25,12 @@ SpanCategory = Literal[
     "model_generation",
     "http_client",
     "internal",
+    "knowledge_lookup",
+    "retrieval",
+    "embedding",
+    "grounding",
 ]
+GroundingStatus = Literal["verified", "partially_verified", "unverified", "abstained", "suppressed"]
 VersionNumber = Annotated[int, Field(ge=1, le=2_147_483_647)]
 DurationMs = Annotated[int, Field(ge=0, le=3_600_000)]
 PromptKey = Annotated[str, StringConstraints(pattern=PROMPT_KEY_PATTERN, max_length=100)]
@@ -46,6 +51,7 @@ class TraceSearchParams(BaseModel):
     prompt_key: PromptKey | None = None
     prompt_version: VersionNumber | None = None
     config_version: VersionNumber | None = None
+    knowledge_revision: VersionNumber | None = None
     limit: int = Field(default=20, ge=1, le=MAX_RESULTS)
 
     @model_validator(mode="after")
@@ -83,6 +89,8 @@ class TraceSummary(BaseModel):
     model: str | None
     span_count: int
     complete: bool
+    knowledge_revision: int | None = None
+    grounding: GroundingStatus | None = None
 
 
 class TraceSearchResult(BaseModel):
@@ -139,6 +147,44 @@ class ExecutionTimings(BaseModel):
     prompt_evaluation_ms: float | None
     generation_ms: float | None
     engine_overhead_ms: float | None
+    retrieval_ms: float | None = None
+    embedding_ms: float | None = None
+    grounding_ms: float | None = None
+
+
+class ExecutionKnowledge(BaseModel):
+    """Recorded knowledge identity and retrieval metadata: identifiers and numbers only."""
+
+    base_id: str | None
+    revision: int | None
+    revision_id: str | None
+    revision_state: Literal["published", "unpublished"] | None
+    strategy: Literal["full_context", "retrieval"] | None
+    retrieval_mode: Literal["dense", "hybrid"] | None
+    top_k: int | None
+    returned: int | None
+    chunk_ids: list[str]
+    similarities: list[float]
+    best_similarity: float | None
+    min_similarity: float | None
+    context_window: int | None
+    estimated_input_tokens: int | None
+    context_chars: int | None
+    dropped_for_budget: int | None
+    superseded: int | None
+    grounding: GroundingStatus | None
+    grounding_reasons: list[str]
+    sentences: int | None
+    supported_sentences: int | None
+    unsupported_figures: int | None
+    citations_total: int | None
+    citations_verified: int | None
+    citations_matched: int | None
+    citations_invalid: int | None
+    citations_unsupported: int | None
+    cited_chunk_ids: list[str]
+    embedding_model: str | None
+    embedding_input_tokens: int | None
 
 
 class ExecutionDetail(BaseModel):
@@ -147,11 +193,20 @@ class ExecutionDetail(BaseModel):
     response: ExecutionResponse
     timings: ExecutionTimings
     history_messages: int | None
+    knowledge: ExecutionKnowledge | None = None
 
 
 class Finding(BaseModel):
     kind: Literal[
-        "failure", "recovered", "bottleneck", "cold_start", "incomplete", "not_an_execution"
+        "failure",
+        "recovered",
+        "bottleneck",
+        "cold_start",
+        "incomplete",
+        "not_an_execution",
+        "abstained",
+        "suppressed",
+        "invalid_citations",
     ]
     span_id: str | None = None
     error_code: str | None = None
@@ -159,6 +214,7 @@ class Finding(BaseModel):
     share: float | None = None
     count: int | None = None
     recent: bool | None = None
+    reasons: list[str] | None = None
 
 
 class ServiceInfo(BaseModel):

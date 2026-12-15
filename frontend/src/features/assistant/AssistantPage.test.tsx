@@ -146,6 +146,40 @@ describe("asking a question", () => {
     expect(await navigator.clipboard.readText()).toBe(TRACE_ID);
   });
 
+  it("shows verified sources with readable numbers and drops unverified labels", async () => {
+    const source = {
+      label: "S2", number: 2, document_title: "Travel and Expense Policy", document_version: 2,
+      section: "Travel and Expense Policy > TE-06 Meals", effective_from: "2027-01-01",
+      excerpt: "Meals: actual cost up to 70 for a full travel day.",
+    };
+    stubFetch(json({
+      ...reply("You can claim up to 70 EUR for a full travel day [S2]. See also [S7]."),
+      grounding: { status: "verified", knowledge_revision: 3, sources: [source], related_sections: [], unverified_labels: ["S7"] },
+    }));
+    render(<AssistantPage />);
+    const user = await ask("Full-day meal allowance?");
+    expect(await screen.findByText("You can claim up to 70 EUR for a full travel day [2]. See also.")).toBeVisible();
+    const sources = within(screen.getByTestId("reply-sources"));
+    expect(sources.getByText("Travel and Expense Policy")).toBeVisible();
+    expect(sources.getByText(/TE-06 Meals · version 2, effective 2027-01-01/)).toBeVisible();
+    await user.click(screen.getByText("Technical details"));
+    expect(screen.getByTestId("reply-knowledge")).toHaveTextContent("Revision 3");
+    expect(screen.getByTestId("reply-grounding")).toHaveTextContent("Each statement matches a listed source");
+  });
+
+  it("shows an abstention without claiming a model answered", async () => {
+    stubFetch(json({
+      ...reply("The published policy documents don't cover this question, so I can't answer it."),
+      model: null, finish_reason: null, usage: { input_tokens: null, output_tokens: null },
+      grounding: { status: "abstained", knowledge_revision: 3, sources: [], related_sections: [], unverified_labels: [] },
+    }));
+    render(<AssistantPage />);
+    const user = await ask("How many days of parental leave?");
+    expect(await screen.findByText("No answer in the published documents")).toBeVisible();
+    await user.click(screen.getByText("Technical details"));
+    expect(screen.getByTestId("reply-model")).toHaveTextContent("Not called");
+  });
+
   it("warns when the answer stopped at the output limit", async () => {
     stubFetch(json(reply("Half an ans", "length")));
     render(<AssistantPage />);

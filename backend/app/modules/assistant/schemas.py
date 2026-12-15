@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -38,11 +39,37 @@ class TokenUsage(BaseModel):
     output_tokens: int | None
 
 
+GroundingStatusName = Literal[
+    "verified", "partially_verified", "unverified", "abstained", "suppressed"
+]
+
+
+class SourceReference(BaseModel):
+    """A readable citation for the reference application: no internal identifiers or scores."""
+
+    label: str
+    number: int
+    document_title: str
+    document_version: int
+    section: str
+    effective_from: date
+    excerpt: str
+
+
+class GroundingSummary(BaseModel):
+    status: GroundingStatusName
+    knowledge_revision: int
+    sources: list[SourceReference]
+    related_sections: list[SourceReference]
+    unverified_labels: list[str]
+
+
 class AssistantMessageResponse(BaseModel):
     reply: str
     prompt: PromptReference
-    model: str
+    model: str | None
     finish_reason: str | None
     usage: TokenUsage
     latency_ms: int
     trace_id: str
+    grounding: GroundingSummary | None = None

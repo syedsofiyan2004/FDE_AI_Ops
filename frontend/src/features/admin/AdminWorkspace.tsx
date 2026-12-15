@@ -1,6 +1,6 @@
 import {
-  Activity, ArrowUpRight, ClipboardList, FilePenLine, FlaskConical, LayoutDashboard, LogOut, Menu, MessageSquareText,
-  ShieldCheck, SlidersHorizontal, UsersRound, X,
+  Activity, ArrowUpRight, BookOpenText, ClipboardList, FilePenLine, FlaskConical, LayoutDashboard, LogOut, Menu,
+  MessageSquareText, ShieldCheck, SlidersHorizontal, UsersRound, X,
 } from "lucide-react";
 import {
   useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode,
@@ -19,6 +19,7 @@ import {
 import { AccountsPage } from "@/features/admin/AccountsPage";
 import { AuditPage } from "@/features/admin/AuditPage";
 import { ConfigurationPage } from "@/features/admin/ConfigurationPage";
+import { KnowledgeBasePage, KnowledgeListPage } from "@/features/admin/KnowledgePage";
 import { OverviewPage } from "@/features/admin/OverviewPage";
 import { PlaygroundPage } from "@/features/admin/PlaygroundPage";
 import { PromptDetailPage, PromptListPage } from "@/features/admin/PromptsPage";
@@ -41,6 +42,7 @@ interface NavigationEntry {
 const navigation: readonly NavigationEntry[] = [
   { slug: "overview", name: "Overview", task: "Status and shortcuts", permission: null, icon: LayoutDashboard, group: "Workspace" },
   { slug: "prompts", name: "Prompt Management", task: "Manage AI instructions", permission: "prompts:read", icon: FilePenLine, group: "Manage AI" },
+  { slug: "knowledge", name: "Knowledge Base", task: "Manage policy documents", permission: "knowledge:read", icon: BookOpenText, group: "Manage AI" },
   { slug: "playground", name: "Playground", task: "Preview and validate changes", permission: "playground:run", icon: FlaskConical, group: "Manage AI" },
   { slug: "configuration", name: "Runtime Configuration", task: "Manage operational settings", permission: "config:read", icon: SlidersHorizontal, group: "Manage AI" },
   { slug: "traces", name: "Observability", task: "Investigate AI executions", permission: "traces:read", icon: Activity, group: "Investigate" },
@@ -339,8 +341,10 @@ export function AdminWorkspace() {
     switch (selected) {
       case "overview": page = <OverviewPage user={user} />; break;
       case "prompts": page = key ? <PromptDetailPage promptKey={key} user={user} /> : <PromptListPage user={user} />; break;
+      case "knowledge": page = key ? <KnowledgeBasePage baseKey={readable(key)} user={user} /> : <KnowledgeListPage user={user} />; break;
       case "configuration": page = <ConfigurationPage canWrite={user.permissions.includes("config:write")} canReadAudit={user.permissions.includes("audit:read")} />; break;
-      case "playground": page = <PlaygroundPage canInspectTraces={user.permissions.includes("traces:read")} canReadConfig={user.permissions.includes("config:read")} />; break;
+      case "playground": page = <PlaygroundPage canInspectTraces={user.permissions.includes("traces:read")} canReadConfig={user.permissions.includes("config:read")}
+        canUseKnowledge={user.permissions.includes("knowledge:read")} />; break;
       case "traces": page = key ? <TraceDetailPage traceId={key} user={user} /> : <TracesPage user={user} />; break;
       case "audit": page = <AuditPage user={user} />; break;
       case "users": page = <AccountsPage user={user} />; break;

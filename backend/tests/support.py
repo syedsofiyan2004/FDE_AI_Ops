@@ -1,6 +1,9 @@
 """Shared test helpers: synthetic data, span inspection and an in-process Ollama double."""
 
+import hashlib
 import json
+import math
+import re
 import uuid
 from collections.abc import Iterable, Sequence
 from typing import Any
@@ -33,6 +36,8 @@ def make_settings(**overrides: Any) -> Settings:
         "ollama_base_url": "http://localhost:11434",
         "ollama_model": MODEL,
         "assistant_prompt_key": PROMPT_KEY,
+        # Unit tests drive the embedding worker directly; no background polling without a database.
+        "knowledge_worker_enabled": False,
         **overrides,
     }
     return Settings(_env_file=None, **values)
@@ -159,6 +164,17 @@ def chat_response_body(
     }
 
 
+def word_vector(text: str, dimensions: int = 64) -> list[float]:
+    """A deterministic, normalised bag-of-words vector: overlapping wording gives higher cosine."""
+    vector = [0.0] * dimensions
+    for word in re.findall(r"[a-z0-9]+", text.lower()):
+        if word in {"search_query", "search_document", "the", "a", "and", "of", "to", "is"}:
+            continue
+        vector[int(hashlib.sha256(word.encode()).hexdigest(), 16) % dimensions] += 1.0
+    norm = math.sqrt(sum(value * value for value in vector)) or 1.0
+    return [value / norm for value in vector]
+
+
 class FakeOllama:
     """In-process Ollama double served through `httpx.MockTransport`. Records every request."""
 
@@ -170,12 +186,18 @@ class FakeOllama:
         chat_body: bytes | None = None,
         tags_error: Exception | None = None,
         chat_error: Exception | None = None,
+        capabilities: dict[str, list[str]] | None = None,
+        embed_dimensions: int = 64,
+        chat_reply: str = "Restart the VPN client.",
     ) -> None:
         self.models = list(models) if models is not None else [local_model_entry()]
         self.chat_status = chat_status
         self.chat_body = chat_body
         self.tags_error = tags_error
         self.chat_error = chat_error
+        self.capabilities = capabilities or {}
+        self.embed_dimensions = embed_dimensions
+        self.chat_reply = chat_reply
         self.requests: list[httpx.Request] = []
 
     @property
@@ -194,7 +216,29 @@ class FakeOllama:
             if self.chat_body is not None:
                 return httpx.Response(self.chat_status, content=self.chat_body)
             requested = json.loads(request.content)["model"]
-            return httpx.Response(self.chat_status, json=chat_response_body(model=requested))
+            return httpx.Response(
+                self.chat_status,
+                json=chat_response_body(model=requested, content=self.chat_reply),
+            )
+        if request.url.path == "/api/show":
+            model = json.loads(request.content)["model"]
+            return httpx.Response(
+                200, json={"capabilities": self.capabilities.get(model, ["completion"])}
+            )
+        if request.url.path == "/api/embed":
+            body = json.loads(request.content)
+            return httpx.Response(
+                200,
+                json={
+                    "model": body["model"],
+                    "embeddings": [
+                        word_vector(text, self.embed_dimensions) for text in body["input"]
+                    ],
+                    "total_duration": 12_000_000,
+                    "load_duration": 1_000_000,
+                    "prompt_eval_count": 7 * len(body["input"]),
+                },
+            )
         return httpx.Response(404, json={"error": "not found"})
 
     def client(self) -> httpx.AsyncClient:

@@ -25,9 +25,11 @@ from app.modules.trace_query.schemas import (
     AttributeValue,
     ExecutionConfiguration,
     ExecutionDetail,
+    ExecutionKnowledge,
     ExecutionResponse,
     ExecutionTimings,
     Finding,
+    GroundingStatus,
     Outcome,
     PromptReference,
     ServiceInfo,
@@ -63,10 +65,66 @@ KEEP_ALIVE = re.compile(r"-?\d+[smh]?")
 UUID_TEXT = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 PROMPT_SPANS = frozenset({semconv.RESOLVE_ACTIVE_PROMPT_SPAN, semconv.RESOLVE_SELECTED_PROMPT_SPAN})
+KNOWLEDGE_SPANS: dict[str, SpanCategory] = {
+    semconv.KNOWLEDGE_RESOLVE_SPAN: "knowledge_lookup",
+    semconv.KNOWLEDGE_CONTEXT_SPAN: "knowledge_lookup",
+    semconv.KNOWLEDGE_RETRIEVE_SPAN: "retrieval",
+    semconv.GROUNDING_VERIFY_SPAN: "grounding",
+}
 OUTBOUND_CATEGORIES: dict[str, SpanCategory] = {
     "/api/tags": "model_check",
+    "/api/show": "model_check",
     "/api/chat": "model_generation",
+    "/api/embed": "embedding",
 }
+GROUNDING_STATUSES = frozenset(
+    {"verified", "partially_verified", "unverified", "abstained", "suppressed"}
+)
+REASON = re.compile(r"[a-z][a-z_]{0,40}")
+KNOWLEDGE_ATTRIBUTES = frozenset(
+    {
+        semconv.AIOPS_KNOWLEDGE_BASE_ID,
+        semconv.AIOPS_KNOWLEDGE_REVISION,
+        semconv.AIOPS_KNOWLEDGE_REVISION_ID,
+        semconv.AIOPS_KNOWLEDGE_REVISION_STATE,
+        semconv.AIOPS_KNOWLEDGE_STRATEGY,
+        semconv.AIOPS_KNOWLEDGE_PROFILE_ID,
+        semconv.AIOPS_KNOWLEDGE_DOCUMENT_VERSION_ID,
+        semconv.AIOPS_KNOWLEDGE_CHUNKS,
+        semconv.AIOPS_RETRIEVAL_MODE,
+        semconv.AIOPS_RETRIEVAL_TOP_K,
+        semconv.AIOPS_RETRIEVAL_CANDIDATES,
+        semconv.AIOPS_RETRIEVAL_DENSE_CANDIDATES,
+        semconv.AIOPS_RETRIEVAL_LEXICAL_CANDIDATES,
+        semconv.AIOPS_RETRIEVAL_RETURNED,
+        semconv.AIOPS_RETRIEVAL_CHUNK_IDS,
+        semconv.AIOPS_RETRIEVAL_SIMILARITIES,
+        semconv.AIOPS_RETRIEVAL_BEST_SIMILARITY,
+        semconv.AIOPS_RETRIEVAL_MIN_SIMILARITY,
+        semconv.AIOPS_RETRIEVAL_CONTEXT_CHARS,
+        semconv.AIOPS_RETRIEVAL_DROPPED_FOR_BUDGET,
+        semconv.AIOPS_RETRIEVAL_SUPERSEDED,
+        semconv.AIOPS_RETRIEVAL_QUERY_TURNS,
+        semconv.AIOPS_RETRIEVAL_OUTCOME,
+        semconv.AIOPS_CONTEXT_WINDOW,
+        semconv.AIOPS_CONTEXT_ESTIMATED_TOKENS,
+        semconv.AIOPS_EMBEDDING_DIMENSIONS,
+        semconv.AIOPS_EMBEDDING_INPUTS,
+        semconv.AIOPS_EMBEDDING_PURPOSE,
+        semconv.AIOPS_GROUNDING_STATUS,
+        semconv.AIOPS_GROUNDING_REASONS,
+        semconv.AIOPS_GROUNDING_SENTENCES,
+        semconv.AIOPS_GROUNDING_SUPPORTED_SENTENCES,
+        semconv.AIOPS_GROUNDING_UNSUPPORTED_FIGURES,
+        semconv.AIOPS_GROUNDING_MIN_SUPPORT,
+        semconv.AIOPS_CITATIONS_TOTAL,
+        semconv.AIOPS_CITATIONS_VERIFIED,
+        semconv.AIOPS_CITATIONS_MATCHED,
+        semconv.AIOPS_CITATIONS_INVALID,
+        semconv.AIOPS_CITATIONS_UNSUPPORTED,
+        semconv.AIOPS_CITATIONS_CHUNK_IDS,
+    }
+)
 URL_ATTRIBUTES = ("url.full", "http.url")
 URL_PATH_ATTRIBUTE = "url.path"
 HTTP_STATUS_ATTRIBUTES = ("http.response.status_code", "http.status_code")
@@ -105,6 +163,7 @@ ATTRIBUTE_ALLOWLIST = frozenset(
         "http.route",
         *HTTP_STATUS_ATTRIBUTES,
         *DB_SYSTEM_ATTRIBUTES,
+        *KNOWLEDGE_ATTRIBUTES,
     }
 )
 
@@ -265,12 +324,17 @@ def _outbound_path(span: StoredSpan) -> str | None:
 
 
 def _category(span: StoredSpan) -> SpanCategory:
-    if span.name == semconv.EXECUTE_SPAN:
+    if span.name in (semconv.EXECUTE_SPAN, semconv.PREVIEW_RETRIEVAL_SPAN):
         return "execution"
     if span.name in PROMPT_SPANS:
         return "prompt_lookup"
-    if span.attributes.get(semconv.GEN_AI_OPERATION_NAME) == semconv.OPERATION_CHAT:
+    if span.name in KNOWLEDGE_SPANS:
+        return KNOWLEDGE_SPANS[span.name]
+    operation = span.attributes.get(semconv.GEN_AI_OPERATION_NAME)
+    if operation == semconv.OPERATION_CHAT:
         return "model_call"
+    if operation == semconv.OPERATION_EMBEDDINGS:
+        return "embedding"
     if span.kind == SERVER_KIND:
         return "http_request"
     if any(key in span.attributes for key in DB_SYSTEM_ATTRIBUTES):
@@ -356,6 +420,43 @@ def _first(
     return next((span for span in spans if predicate(span)), None)
 
 
+def _strings(attributes: Mapping[str, Value], key: str, pattern: re.Pattern[str]) -> list[str]:
+    value = attributes.get(key)
+    if isinstance(value, str) and value.startswith("["):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return []
+    if not isinstance(value, list):
+        return []
+    return [
+        item
+        for item in value[:MAX_LIST_ITEMS]
+        if isinstance(item, str) and len(item) <= MAX_TEXT and pattern.fullmatch(item)
+    ]
+
+
+def _numbers(attributes: Mapping[str, Value], key: str) -> list[float]:
+    value = attributes.get(key)
+    if isinstance(value, str) and value.startswith("["):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return []
+    if not isinstance(value, list):
+        return []
+    return [
+        float(item)
+        for item in value[:MAX_LIST_ITEMS]
+        if isinstance(item, int | float) and not isinstance(item, bool) and math.isfinite(item)
+    ]
+
+
+def _choice(attributes: Mapping[str, Value], key: str, choices: frozenset[str]) -> str | None:
+    value = attributes.get(key)
+    return value if isinstance(value, str) and value in choices else None
+
+
 class _Analysis:
     def __init__(self, trace: StoredTrace) -> None:
         chronological = sorted(trace.spans, key=lambda span: (span.start_ns, -span.end_ns))
@@ -394,6 +495,20 @@ class _Analysis:
         self.end_ns = max(span.end_ns for span in self.spans)
         self.engine = _first(self.spans, lambda span: span.name == semconv.EXECUTE_SPAN)
         self.chat = _first(self.spans, lambda span: _category(span) == "model_call")
+        self.retrieval = _first(
+            self.spans,
+            lambda span: (
+                span.name in (semconv.KNOWLEDGE_RETRIEVE_SPAN, semconv.KNOWLEDGE_CONTEXT_SPAN)
+            ),
+        )
+        self.verification = _first(
+            self.spans, lambda span: span.name == semconv.GROUNDING_VERIFY_SPAN
+        )
+        self.embeddings = [
+            span
+            for span in self.spans
+            if span.attributes.get(semconv.GEN_AI_OPERATION_NAME) == semconv.OPERATION_EMBEDDINGS
+        ]
         self.server = _first(self.spans, lambda span: span.kind == SERVER_KIND)
         self.failed = [span for span in self.spans if _operation_failed(span)]
         self.http_status = _http_status(self.server)
@@ -466,6 +581,81 @@ class _Analysis:
             model=model or _text(attributes, semconv.GEN_AI_REQUEST_MODEL),
             span_count=len(self.trace.spans),
             complete=not self.incomplete and not self.truncated,
+            knowledge_revision=_integer(attributes, semconv.AIOPS_KNOWLEDGE_REVISION),
+            grounding=self._grounding_status(),
+        )
+
+    def _grounding_status(self) -> GroundingStatus | None:
+        status = _choice(
+            self.execution_attributes, semconv.AIOPS_GROUNDING_STATUS, GROUNDING_STATUSES
+        )
+        match status:
+            case "verified" | "partially_verified" | "unverified" | "abstained" | "suppressed":
+                return status
+        return None
+
+    def _knowledge(self) -> ExecutionKnowledge | None:
+        attributes = self.execution_attributes
+        if semconv.AIOPS_KNOWLEDGE_REVISION_ID not in attributes:
+            return None
+        retrieval = self.retrieval.attributes if self.retrieval else {}
+        state = _choice(
+            attributes,
+            semconv.AIOPS_KNOWLEDGE_REVISION_STATE,
+            frozenset({"published", "unpublished"}),
+        )
+        strategy = _choice(
+            attributes, semconv.AIOPS_KNOWLEDGE_STRATEGY, frozenset({"full_context", "retrieval"})
+        )
+        mode = _choice(retrieval, semconv.AIOPS_RETRIEVAL_MODE, frozenset({"dense", "hybrid"}))
+        embedding_tokens = [
+            tokens
+            for span in self.embeddings
+            if (tokens := _integer(span.attributes, semconv.GEN_AI_USAGE_INPUT_TOKENS)) is not None
+        ]
+        return ExecutionKnowledge(
+            base_id=_text(attributes, semconv.AIOPS_KNOWLEDGE_BASE_ID, UUID_TEXT),
+            revision=_integer(attributes, semconv.AIOPS_KNOWLEDGE_REVISION),
+            revision_id=_text(attributes, semconv.AIOPS_KNOWLEDGE_REVISION_ID, UUID_TEXT),
+            revision_state="published"
+            if state == "published"
+            else "unpublished"
+            if state
+            else None,
+            strategy="retrieval"
+            if strategy == "retrieval"
+            else "full_context"
+            if strategy
+            else None,
+            retrieval_mode="dense" if mode == "dense" else "hybrid" if mode else None,
+            top_k=_integer(retrieval, semconv.AIOPS_RETRIEVAL_TOP_K),
+            returned=_integer(retrieval, semconv.AIOPS_RETRIEVAL_RETURNED),
+            chunk_ids=_strings(retrieval, semconv.AIOPS_RETRIEVAL_CHUNK_IDS, UUID_TEXT),
+            similarities=_numbers(retrieval, semconv.AIOPS_RETRIEVAL_SIMILARITIES),
+            best_similarity=_number(retrieval, semconv.AIOPS_RETRIEVAL_BEST_SIMILARITY),
+            min_similarity=_number(retrieval, semconv.AIOPS_RETRIEVAL_MIN_SIMILARITY),
+            context_window=_integer(attributes, semconv.AIOPS_CONTEXT_WINDOW),
+            estimated_input_tokens=_integer(attributes, semconv.AIOPS_CONTEXT_ESTIMATED_TOKENS),
+            context_chars=_integer(attributes, semconv.AIOPS_RETRIEVAL_CONTEXT_CHARS),
+            dropped_for_budget=_integer(attributes, semconv.AIOPS_RETRIEVAL_DROPPED_FOR_BUDGET),
+            superseded=_integer(retrieval, semconv.AIOPS_RETRIEVAL_SUPERSEDED),
+            grounding=self._grounding_status(),
+            grounding_reasons=_strings(attributes, semconv.AIOPS_GROUNDING_REASONS, REASON),
+            sentences=_integer(attributes, semconv.AIOPS_GROUNDING_SENTENCES),
+            supported_sentences=_integer(attributes, semconv.AIOPS_GROUNDING_SUPPORTED_SENTENCES),
+            unsupported_figures=_integer(attributes, semconv.AIOPS_GROUNDING_UNSUPPORTED_FIGURES),
+            citations_total=_integer(attributes, semconv.AIOPS_CITATIONS_TOTAL),
+            citations_verified=_integer(attributes, semconv.AIOPS_CITATIONS_VERIFIED),
+            citations_matched=_integer(attributes, semconv.AIOPS_CITATIONS_MATCHED),
+            citations_invalid=_integer(attributes, semconv.AIOPS_CITATIONS_INVALID),
+            citations_unsupported=_integer(attributes, semconv.AIOPS_CITATIONS_UNSUPPORTED),
+            cited_chunk_ids=_strings(attributes, semconv.AIOPS_CITATIONS_CHUNK_IDS, UUID_TEXT),
+            embedding_model=(
+                _text(self.embeddings[0].attributes, semconv.GEN_AI_REQUEST_MODEL, MODEL_NAME)
+                if self.embeddings
+                else None
+            ),
+            embedding_input_tokens=sum(embedding_tokens) if embedding_tokens else None,
         )
 
     def _prompt(self) -> PromptReference | None:
@@ -519,8 +709,16 @@ class _Analysis:
                 engine_overhead_ms=(
                     _ms(max(0, self.engine.duration_ns - chat_ns)) if chat_ns is not None else None
                 ),
+                retrieval_ms=_ms(self.retrieval.duration_ns) if self.retrieval else None,
+                embedding_ms=(
+                    _ms(sum(span.duration_ns for span in self.embeddings))
+                    if self.embeddings
+                    else None
+                ),
+                grounding_ms=_ms(self.verification.duration_ns) if self.verification else None,
             ),
             history_messages=_integer(attributes, semconv.AIOPS_HISTORY_MESSAGES),
+            knowledge=self._knowledge(),
         )
 
     def views(self) -> tuple[list[SpanView], dict[str, int]]:
@@ -584,6 +782,20 @@ class _Analysis:
             findings.append(
                 Finding(kind="cold_start", span_id=self.chat.span_id, duration_ms=load_ms)
             )
+        status = self._grounding_status()
+        attributes = self.execution_attributes
+        reasons = _strings(attributes, semconv.AIOPS_GROUNDING_REASONS, REASON)
+        if status in ("abstained", "suppressed") and self.engine is not None:
+            findings.append(
+                Finding(
+                    kind="abstained" if status == "abstained" else "suppressed",
+                    span_id=self.engine.span_id,
+                    reasons=reasons,
+                )
+            )
+        invalid = _integer(attributes, semconv.AIOPS_CITATIONS_INVALID)
+        if invalid:
+            findings.append(Finding(kind="invalid_citations", count=invalid))
         return findings
 
 

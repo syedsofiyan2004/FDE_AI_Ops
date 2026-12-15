@@ -29,6 +29,10 @@ export const categoryLabels: Record<SpanCategory, string> = {
   model_generation: "Model generation",
   http_client: "Outbound HTTP call",
   internal: "Internal operation",
+  knowledge_lookup: "Knowledge revision lookup",
+  retrieval: "Knowledge retrieval",
+  embedding: "Embedding (local model)",
+  grounding: "Groundedness check",
 };
 
 const errorExplanations: Record<string, string> = {
@@ -39,6 +43,12 @@ const errorExplanations: Record<string, string> = {
   prompt_not_configured: "No active prompt version was available, so the application could not run.",
   prompt_version_not_found: "The requested prompt version does not exist.",
   internal_error: "An unexpected application error occurred.",
+  knowledge_not_published: "The prompt uses a knowledge base that has no published revision.",
+  knowledge_index_incomplete: "The knowledge revision was still being indexed by the embedding model.",
+  knowledge_context_too_large: "The knowledge did not fit the configured context budget, so nothing was sent to the model.",
+  knowledge_egress_not_permitted: "The operator has not allowed this knowledge base to be sent to the selected cloud model.",
+  ai_context_exhausted: "The request filled the model's context window, so its answer was not used.",
+  embedding_input_rejected: "The local embedding model rejected the input.",
 };
 
 export function explainError(code: string | null): string {

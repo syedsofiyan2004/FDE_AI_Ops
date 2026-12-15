@@ -1,0 +1,1601 @@
+{
+  "region": "ap-south-1",
+  "captured_at": "2026-12-14T08:33:27.563175+00:00",
+  "operations": [
+    "ListFoundationModels",
+    "GetFoundationModelAvailability",
+    "ListInferenceProfiles"
+  ],
+  "inference_calls": 0,
+  "models": [
+    {
+      "id": "openai.gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "nvidia.nemotron-nano-12b-v2",
+      "name": "NVIDIA Nemotron Nano 12B v2 VL BF16",
+      "provider": "NVIDIA",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-5.6-terra",
+      "name": "GPT-5.6 Terra",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-haiku-4-5-20251001-v1:0",
+      "name": "Claude Haiku 4.5",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "qwen.qwen3-235b-a22b-2507-v1:0",
+      "name": "Qwen3 235B A22B 2507",
+      "provider": "Qwen",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "moonshotai.kimi-k2.5",
+      "name": "Kimi K2.5",
+      "provider": "Moonshot AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-oss-120b-1:0",
+      "name": "gpt-oss-120b",
+      "provider": "OpenAI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "zai.glm-5.4",
+      "name": "GLM 5.4",
+      "provider": "Z.AI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "zai.glm-5.3",
+      "name": "GLM 5.3",
+      "provider": "Z.AI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "qwen.qwen3-next-80b-a3b",
+      "name": "Qwen3 Next 80B A3B",
+      "provider": "Qwen",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "moonshotai.kimi-k3",
+      "name": "Kimi K3",
+      "provider": "Moonshot AI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-fable-5",
+      "name": "Claude Fable 5",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "deepseek.v3.2",
+      "name": "DeepSeek V3.2",
+      "provider": "DeepSeek",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "twelvelabs.pegasus-1-5-v1:0",
+      "name": "Pegasus v1.5",
+      "provider": "TwelveLabs",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "nvidia.nemotron-nano-3-30b",
+      "name": "Nemotron Nano 3 30B",
+      "provider": "NVIDIA",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-sonnet-4-6",
+      "name": "Claude Sonnet 4.6",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "minimax.minimax-m2",
+      "name": "MiniMax M2",
+      "provider": "MiniMax",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "zai.glm-4.7-flash",
+      "name": "GLM 4.7 Flash",
+      "provider": "Z.AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "xai.grok-4.7",
+      "name": "Grok 4.7",
+      "provider": "xAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "mistral.voxtral-mini-3b-2507",
+      "name": "Voxtral Mini 3B 2507",
+      "provider": "Mistral AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "xai.grok-4.6",
+      "name": "Grok 4.6",
+      "provider": "xAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "amazon.nova-2-lite-v1:0",
+      "name": "Nova 2 Lite",
+      "provider": "Amazon",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "minimax.minimax-m2.5",
+      "name": "MiniMax M2.5",
+      "provider": "MiniMax",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "google.gemma-3-12b-it",
+      "name": "Gemma 3 12B IT",
+      "provider": "Google",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "moonshot.kimi-k2-thinking",
+      "name": "Kimi K2 Thinking",
+      "provider": "Moonshot AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "mistral.mistral-large-3-675b-instruct",
+      "name": "Mistral Large 3",
+      "provider": "Mistral AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "twelvelabs.pegasus-1-2-v1:0",
+      "name": "Pegasus v1.2",
+      "provider": "TwelveLabs",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "LEGACY",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "mistral.devstral-2-123b",
+      "name": "Devstral 2 123B",
+      "provider": "Mistral AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "minimax.minimax-m2.1",
+      "name": "MiniMax M2.1",
+      "provider": "MiniMax",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "nvidia.nemotron-super-3-120b",
+      "name": "NVIDIA Nemotron 3 Super 120B A12B",
+      "provider": "NVIDIA",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "qwen.qwen3-32b-v1:0",
+      "name": "Qwen3 32B (dense)",
+      "provider": "Qwen",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "mistral.ministral-3-14b-instruct",
+      "name": "Ministral 14B 3.0",
+      "provider": "Mistral AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-opus-4-6-v1",
+      "name": "Claude Opus 4.6",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "nvidia.nemotron-nano-9b-v2",
+      "name": "NVIDIA Nemotron Nano 9B v2",
+      "provider": "NVIDIA",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "mistral.ministral-3-8b-instruct",
+      "name": "Ministral 3 8B",
+      "provider": "Mistral AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "mistral.voxtral-small-24b-2507",
+      "name": "Voxtral Small 24B 2507",
+      "provider": "Mistral AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "zai.glm-5",
+      "name": "GLM 5",
+      "provider": "Z.AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-oss-20b-1:0",
+      "name": "gpt-oss-20b",
+      "provider": "OpenAI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-opus-5",
+      "name": "Claude Opus 5",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "google.gemma-3-4b-it",
+      "name": "Gemma 3 4B IT",
+      "provider": "Google",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-opus-4-8",
+      "name": "Claude Opus 4.8",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-opus-4-7",
+      "name": "Claude Opus 4.7",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-oss-safeguard-120b",
+      "name": "GPT OSS Safeguard 120B",
+      "provider": "OpenAI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "google.gemma-3-27b-it",
+      "name": "Gemma 3 27B PT",
+      "provider": "Google",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-6-sol",
+      "name": "GPT-6 Sol",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "moonshotai.kimi-k3.1",
+      "name": "Kimi K3.1",
+      "provider": "Moonshot AI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-sonnet-4-5-20250929-v1:0",
+      "name": "Claude Sonnet 4.5",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "LEGACY",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "qwen.qwen3-vl-235b-a22b",
+      "name": "Qwen3 VL 235B A22B",
+      "provider": "Qwen",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "amazon.ergo-1.0",
+      "name": "Ergo 1.0",
+      "provider": "Amazon",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-fable-5-1",
+      "name": "Claude Fable 5.1",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "zai.glm-4.7",
+      "name": "GLM 4.7",
+      "provider": "Z.AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-5.6-luna",
+      "name": "GPT-5.6 Luna",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-sonnet-5",
+      "name": "Claude Sonnet 5",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "qwen.qwen3-coder-480b-a35b-v1:0",
+      "name": "Qwen3 Coder 480B A35B Instruct",
+      "provider": "Qwen",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "mistral.magistral-small-2509",
+      "name": "Magistral Small 2509",
+      "provider": "Mistral AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-fable-5-2",
+      "name": "Claude Fable 5.2",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-5.6-sol",
+      "name": "GPT-5.6 Sol",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "deepseek.v3-v1:0",
+      "name": "DeepSeek-V3.1",
+      "provider": "DeepSeek",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-5.4",
+      "name": "GPT 5.4",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "mistral.ministral-3-3b-instruct",
+      "name": "Ministral 3B",
+      "provider": "Mistral AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "anthropic.claude-opus-4-5-20251101-v1:0",
+      "name": "Claude Opus 4.5",
+      "provider": "Anthropic",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "LEGACY",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-5.5",
+      "name": "GPT 5.5",
+      "provider": "OpenAI",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "NOT_AVAILABLE"
+    },
+    {
+      "id": "qwen.qwen3-coder-30b-a3b-v1:0",
+      "name": "Qwen3-Coder-30B-A3B-Instruct",
+      "provider": "Qwen",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "openai.gpt-oss-safeguard-20b",
+      "name": "GPT OSS Safeguard 20B",
+      "provider": "OpenAI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "amazon.nova-pro-v1:0",
+      "name": "Nova Pro",
+      "provider": "Amazon",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "amazon.nova-lite-v1:0",
+      "name": "Nova Lite",
+      "provider": "Amazon",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "amazon.nova-micro-v1:0",
+      "name": "Nova Micro",
+      "provider": "Amazon",
+      "inference_types": [
+        "INFERENCE_PROFILE"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "meta.llama3-8b-instruct-v1:0",
+      "name": "Llama 3 8B Instruct",
+      "provider": "Meta",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "LEGACY",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "meta.llama3-70b-instruct-v1:0",
+      "name": "Llama 3 70B Instruct",
+      "provider": "Meta",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "LEGACY",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "mistral.mistral-7b-instruct-v0:2",
+      "name": "Mistral 7B Instruct",
+      "provider": "Mistral AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "LEGACY",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "mistral.mixtral-8x7b-instruct-v0:1",
+      "name": "Mixtral 8x7B Instruct",
+      "provider": "Mistral AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "LEGACY",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    },
+    {
+      "id": "mistral.mistral-large-2402-v1:0",
+      "name": "Mistral Large (24.02)",
+      "provider": "Mistral AI",
+      "inference_types": [
+        "ON_DEMAND"
+      ],
+      "lifecycle": "ACTIVE",
+      "streaming": true,
+      "authorization": "AUTHORIZED",
+      "entitlement": "AVAILABLE",
+      "region": "AVAILABLE",
+      "agreement": "AVAILABLE"
+    }
+  ],
+  "inference_profiles": [
+    {
+      "id": "apac.amazon.nova-micro-v1:0",
+      "name": "APAC Nova Micro",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "ap-northeast-1",
+        "ap-northeast-2",
+        "ap-northeast-3",
+        "ap-south-1",
+        "ap-southeast-1",
+        "ap-southeast-2"
+      ]
+    },
+    {
+      "id": "apac.amazon.nova-lite-v1:0",
+      "name": "APAC Nova Lite",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "ap-northeast-1",
+        "ap-northeast-2",
+        "ap-northeast-3",
+        "ap-south-1",
+        "ap-southeast-1",
+        "ap-southeast-2"
+      ]
+    },
+    {
+      "id": "apac.amazon.nova-pro-v1:0",
+      "name": "APAC Nova Pro",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "ap-northeast-1",
+        "ap-northeast-2",
+        "ap-northeast-3",
+        "ap-south-1",
+        "ap-southeast-1",
+        "ap-southeast-2"
+      ]
+    },
+    {
+      "id": "global.twelvelabs.pegasus-1-2-v1:0",
+      "name": "GLOBAL TwelveLabs Pegasus v1.2",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.amazon.nova-2-lite-v1:0",
+      "name": "GLOBAL Amazon Nova 2 Lite",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-fable-5",
+      "name": "Global Anthropic Claude Fable 5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-5.6-sol",
+      "name": "Global OpenAI GPT-5.6 Sol",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "in.openai.gpt-5.6-terra",
+      "name": "IN OpenAI GPT-5.6 Terra",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "ap-south-1",
+        "ap-south-2"
+      ]
+    },
+    {
+      "id": "in.openai.gpt-5.6-luna",
+      "name": "IN OpenAI GPT-5.6 Luna",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "ap-south-1",
+        "ap-south-2"
+      ]
+    },
+    {
+      "id": "global.xai.grok-4.6",
+      "name": "Global xAI Grok 4.6",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "name": "Global Anthropic Claude Haiku 4.5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-fable-5-1",
+      "name": "Global Anthropic Claude Fable 5.1",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "in.anthropic.claude-sonnet-5",
+      "name": "IN Anthropic Claude Sonnet 5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "ap-south-1",
+        "ap-south-2"
+      ]
+    },
+    {
+      "id": "in.anthropic.claude-opus-5",
+      "name": "IN Anthropic Claude Opus 5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "ap-south-1",
+        "ap-south-2"
+      ]
+    },
+    {
+      "id": "in.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "name": "IN Anthropic Claude Haiku 4.5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "ap-south-1",
+        "ap-south-2"
+      ]
+    },
+    {
+      "id": "global.twelvelabs.pegasus-1-5-v1:0",
+      "name": "Global TwelveLabs Pegasus v1.5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-6-sol",
+      "name": "Global OpenAI GPT-6 Sol",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-5.4",
+      "name": "Global OpenAI GPT 5.4",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-5.5",
+      "name": "Global OpenAI GPT 5.5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-opus-5",
+      "name": "Global Anthropic Claude Opus 5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-opus-4-8",
+      "name": "Global Anthropic Claude Opus 4.8",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-sonnet-5",
+      "name": "Global Anthropic Claude Sonnet 5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-opus-4-7",
+      "name": "Global Anthropic Claude Opus 4.7",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.xai.grok-4.7",
+      "name": "Global xAI Grok 4.7",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-6-astra",
+      "name": "Global OpenAI GPT-6 Astra",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-6.1-sol",
+      "name": "Global OpenAI GPT-6.1 Sol",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.zai.glm-5.3",
+      "name": "Global Z.AI GLM 5.3",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.moonshotai.kimi-k3",
+      "name": "Global Moonshot AI Kimi K3",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "in.moonshotai.kimi-k3",
+      "name": "IN Moonshot AI Kimi K3",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "ap-south-1",
+        "ap-south-2"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-haiku-5-5",
+      "name": "Global Anthropic Claude Haiku 5.5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-sonnet-5-5",
+      "name": "Global Anthropic Claude Sonnet 5.5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-sonnet-4-6",
+      "name": "Global Anthropic Claude Sonnet 4.6",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-5.6-luna",
+      "name": "Global OpenAI GPT-5.6 Luna",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-6-luna",
+      "name": "Global OpenAI GPT-6 Luna",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-6.1-terra",
+      "name": "Global OpenAI GPT-6.1 Terra",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-opus-5-5",
+      "name": "Global Anthropic Claude Opus 5.5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-5.6-terra",
+      "name": "Global OpenAI GPT-5.6 Terra",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.moonshotai.kimi-k3.1",
+      "name": "Global Moonshot AI Kimi K3.1",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "in.moonshotai.kimi-k3.1",
+      "name": "IN Moonshot AI Kimi K3.1",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "ap-south-1",
+        "ap-south-2"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-fable-5-2",
+      "name": "Global Anthropic Claude Fable 5.2",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-opus-4-6-v1",
+      "name": "Global Anthropic Claude Opus 4.6",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-sonnet-4-5-20250929-v1:0",
+      "name": "Global Claude Sonnet 4.5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-6.2-astra",
+      "name": "Global OpenAI GPT-6.2 Astra",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-6.2-sol",
+      "name": "Global OpenAI GPT-6.2 Sol",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.anthropic.claude-opus-4-5-20251101-v1:0",
+      "name": "GLOBAL Anthropic Claude Opus 4.5",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.amazon.ergo-1.0",
+      "name": "Global Amazon Ergo 1.0",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.zai.glm-5.4",
+      "name": "Global Z.AI GLM 5.4",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.openai.gpt-6.3-astra",
+      "name": "Global OpenAI GPT-6.3 Astra",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    },
+    {
+      "id": "global.cohere.embed-v4:0",
+      "name": "Global Cohere Embed v4",
+      "status": "ACTIVE",
+      "routes_to_regions": [
+        "",
+        "ap-south-1"
+      ]
+    }
+  ]
+}

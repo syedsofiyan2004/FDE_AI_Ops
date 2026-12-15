@@ -1,0 +1,8 @@
+{
+  "frozen_file": "rag-validation-scenarios.json",
+  "sha256": "c7087019a09488b3948e501db27423aa8066b8c5b73c48fff63a1f4c42914e3b",
+  "frozen_at_utc": "2026-12-14T06:13:14Z",
+  "frozen_before": "Any retrieval or grounding threshold tuning and any live execution against the corpus.",
+  "author": "AI agent (the same agent that wrote the corpus and the development set). Not independent human validation.",
+  "rule": "Run once per frozen configuration; any change to thresholds, prompts or corpus after a validation run needs a new validation set."
+}

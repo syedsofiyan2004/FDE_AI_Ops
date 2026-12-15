@@ -1,0 +1,50 @@
+{
+  "captured_at": "2026-12-14T09:43:16.130055+00:00",
+  "runtime_configuration": {
+    "version": 17,
+    "provider": "ollama",
+    "model": "qwen2.5:1.5b",
+    "change_note": "Restore the configuration in use before the bounded RAG comparison."
+  },
+  "audit_actions_in_latest_100_events": {
+    "auth.sign_in": 45,
+    "config.restored": 2,
+    "config.updated": 14,
+    "knowledge.base_created": 1,
+    "knowledge.document_uploaded": 10,
+    "knowledge.member_set": 10,
+    "knowledge.published": 3,
+    "knowledge.restored": 1,
+    "knowledge.revision_approved": 2,
+    "knowledge.revision_created": 2,
+    "knowledge.revision_submitted": 2,
+    "prompt.created": 1,
+    "prompt.published": 2,
+    "prompt.rolled_back": 1,
+    "prompt.version_created": 4
+  },
+  "trace": {
+    "id": "fc977987675653e25ec1a14015a6a637",
+    "superseded": 5,
+    "returned": 4,
+    "chunk_ids": 4,
+    "grounding": "verified"
+  },
+  "revocation": {
+    "sources_before": [
+      "business-glossary",
+      "business-glossary",
+      "travel-expense-policy",
+      "travel-expense-policy"
+    ],
+    "revoked": true,
+    "sources_after": [
+      "travel-expense-policy",
+      "travel-expense-policy",
+      "travel-expense-policy",
+      "travel-expense-policy"
+    ],
+    "glossary_excluded": true,
+    "published_revision_flags_revoked_content": 1
+  }
+}

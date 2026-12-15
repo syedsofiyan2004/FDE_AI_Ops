@@ -69,6 +69,67 @@ def safe_finish_reason(value: object) -> str | None:
 
 
 OPERATION_CHAT = "chat"
+OPERATION_EMBEDDINGS = "embeddings"
 EXECUTE_SPAN = "ai_engine.execute"
 RESOLVE_ACTIVE_PROMPT_SPAN = "prompt.resolve_active"
 RESOLVE_SELECTED_PROMPT_SPAN = "prompt.resolve_version"
+KNOWLEDGE_RESOLVE_SPAN = "knowledge.resolve_revision"
+KNOWLEDGE_RETRIEVE_SPAN = "knowledge.retrieve"
+KNOWLEDGE_CONTEXT_SPAN = "knowledge.load_context"
+GROUNDING_VERIFY_SPAN = "grounding.verify"
+KNOWLEDGE_INGEST_SPAN = "knowledge.ingest"
+PREVIEW_RETRIEVAL_SPAN = "ai_engine.preview_retrieval"
+
+# Knowledge and retrieval metadata (ADR-037). Identifiers, numbers and enums only: titles,
+# headings, keys, query text and passage text are never recorded.
+AIOPS_KNOWLEDGE_BASE_ID = "aiops.knowledge.base_id"
+AIOPS_KNOWLEDGE_REVISION = "aiops.knowledge.revision"
+AIOPS_KNOWLEDGE_REVISION_ID = "aiops.knowledge.revision_id"
+AIOPS_KNOWLEDGE_REVISION_STATE = "aiops.knowledge.revision_state"
+AIOPS_KNOWLEDGE_STRATEGY = "aiops.knowledge.strategy"
+AIOPS_KNOWLEDGE_PROFILE_ID = "aiops.knowledge.profile_id"
+AIOPS_KNOWLEDGE_DOCUMENT_VERSION_ID = "aiops.knowledge.document_version_id"
+AIOPS_KNOWLEDGE_CHUNKS = "aiops.knowledge.chunks"
+AIOPS_RETRIEVAL_MODE = "aiops.retrieval.mode"
+AIOPS_RETRIEVAL_TOP_K = "aiops.retrieval.top_k"
+AIOPS_RETRIEVAL_CANDIDATES = "aiops.retrieval.candidates"
+AIOPS_RETRIEVAL_DENSE_CANDIDATES = "aiops.retrieval.dense_candidates"
+AIOPS_RETRIEVAL_LEXICAL_CANDIDATES = "aiops.retrieval.lexical_candidates"
+AIOPS_RETRIEVAL_RETURNED = "aiops.retrieval.returned"
+AIOPS_RETRIEVAL_CHUNK_IDS = "aiops.retrieval.chunk_ids"
+AIOPS_RETRIEVAL_SIMILARITIES = "aiops.retrieval.similarities"
+AIOPS_RETRIEVAL_BEST_SIMILARITY = "aiops.retrieval.best_similarity"
+AIOPS_RETRIEVAL_MIN_SIMILARITY = "aiops.retrieval.min_similarity"
+AIOPS_RETRIEVAL_CONTEXT_CHARS = "aiops.retrieval.context_chars"
+AIOPS_RETRIEVAL_DROPPED_FOR_BUDGET = "aiops.retrieval.dropped_for_budget"
+AIOPS_RETRIEVAL_SUPERSEDED = "aiops.retrieval.superseded"
+AIOPS_RETRIEVAL_QUERY_TURNS = "aiops.retrieval.query_turns"
+AIOPS_RETRIEVAL_OUTCOME = "aiops.retrieval.outcome"
+AIOPS_CONTEXT_WINDOW = "aiops.context.window"
+AIOPS_CONTEXT_ESTIMATED_TOKENS = "aiops.context.estimated_input_tokens"
+AIOPS_EMBEDDING_DIMENSIONS = "aiops.embedding.dimensions"
+AIOPS_EMBEDDING_INPUTS = "aiops.embedding.inputs"
+AIOPS_EMBEDDING_PURPOSE = "aiops.embedding.purpose"
+AIOPS_GROUNDING_STATUS = "aiops.grounding.status"
+AIOPS_GROUNDING_REASONS = "aiops.grounding.reasons"
+AIOPS_GROUNDING_SENTENCES = "aiops.grounding.sentences"
+AIOPS_GROUNDING_SUPPORTED_SENTENCES = "aiops.grounding.supported_sentences"
+AIOPS_GROUNDING_UNSUPPORTED_FIGURES = "aiops.grounding.unsupported_figures"
+AIOPS_GROUNDING_MIN_SUPPORT = "aiops.grounding.min_support"
+AIOPS_CITATIONS_TOTAL = "aiops.citations.total"
+AIOPS_CITATIONS_VERIFIED = "aiops.citations.verified"
+AIOPS_CITATIONS_MATCHED = "aiops.citations.matched"
+AIOPS_CITATIONS_INVALID = "aiops.citations.invalid"
+AIOPS_CITATIONS_UNSUPPORTED = "aiops.citations.unsupported"
+AIOPS_CITATIONS_CHUNK_IDS = "aiops.citations.chunk_ids"
+
+KNOWLEDGE_TEXT_ATTRIBUTES = frozenset(
+    {
+        AIOPS_RETRIEVAL_MODE,
+        AIOPS_KNOWLEDGE_STRATEGY,
+        AIOPS_KNOWLEDGE_REVISION_STATE,
+        AIOPS_RETRIEVAL_OUTCOME,
+        AIOPS_GROUNDING_STATUS,
+        AIOPS_EMBEDDING_PURPOSE,
+    }
+)

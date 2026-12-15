@@ -10,6 +10,7 @@ import { Notice } from "@/components/ui/notice";
 import { StatusPill, type Tone } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminApiError, adminApi, type CurrentUser, type PromptSummary, type Version } from "@/features/admin/api";
+import type { KnowledgeStrategy } from "@/features/admin/contracts";
 import { diffLines, type DiffLine } from "@/features/admin/prompt-diff";
 import { requestedRevision, revisionQuery, selectRevision } from "@/features/admin/revision-selection";
 import { Loading, PageHeader, Problem, selectClass } from "@/features/admin/ui";
@@ -138,13 +139,27 @@ export function PromptListPage({ user }: { user: CurrentUser }) {
   );
 }
 
+/** Behaviour-only instructions for knowledge-bound versions: the policy facts come from the knowledge base. */
+const GROUNDED_TEMPLATE = `You are the policy assistant for colleagues' travel, expense, purchasing and workplace policy questions.
+
+How to answer:
+- Answer only from the reference excerpts supplied with each question.
+- Give the specific limit, condition or exception that applies, in plain language.
+- If a question depends on details you do not have, give the rule for each case or ask one short clarifying question.
+- You cannot book travel, submit or approve claims, or look up anyone's records. If asked, say so and explain what the policy says the person should do.
+- Keep answers short: at most four sentences or a short list.`;
+
 function VersionEditor({ promptKey, source, close, saved }: {
   promptKey: string; source: Version | null; close: () => void; saved: (version: Version) => void;
 }) {
   const [text, setText] = useState(source?.system_prompt ?? "");
   const [note, setNote] = useState("");
+  const [baseKey, setBaseKey] = useState(source?.knowledge?.base_key ?? "");
+  const [strategy, setStrategy] = useState<KnowledgeStrategy>(source?.knowledge?.strategy ?? "retrieval");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const bases = useRemote(adminApi.knowledgeBases);
+  const knowledgeOptions = bases.remote.state === "ready" ? bases.remote.data : [];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -152,7 +167,8 @@ function VersionEditor({ promptKey, source, close, saved }: {
     setBusy(true);
     setError(null);
     try {
-      saved(await adminApi.createVersion(promptKey, text, note, source?.version ?? null));
+      saved(await adminApi.createVersion(promptKey, text, note, source?.version ?? null,
+        baseKey ? { base_key: baseKey, strategy } : null));
     } catch (failure) {
       setError(failure);
     } finally {
@@ -173,6 +189,37 @@ function VersionEditor({ promptKey, source, close, saved }: {
               onChange={(event) => setText(event.target.value)} maxLength={12000} required />
             <p className="text-xs text-muted-foreground">Describe business behaviour here. Application permissions, tools and data handling are not controlled by this text.</p>
           </div>
+          <fieldset className="space-y-3 rounded-md border p-3">
+            <legend className="px-1 text-sm font-medium">Knowledge base</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="draft-knowledge">Answer from</Label>
+                <select id="draft-knowledge" className={selectClass} value={baseKey} onChange={(event) => setBaseKey(event.target.value)}>
+                  <option value="">No knowledge base (facts in these instructions)</option>
+                  {knowledgeOptions.map((base) => (
+                    <option key={base.id} value={base.key}>{base.name}{base.published_revision === null ? " (not published yet)" : ""}</option>
+                  ))}
+                </select>
+              </div>
+              {baseKey && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="draft-strategy">How documents are used</Label>
+                  <select id="draft-strategy" className={selectClass} value={strategy}
+                    onChange={(event) => setStrategy(event.target.value === "full_context" ? "full_context" : "retrieval")}>
+                    <option value="retrieval">Retrieve the most relevant sections</option>
+                    <option value="full_context">Include every section (small knowledge bases)</option>
+                  </select>
+                </div>
+              )}
+            </div>
+            {baseKey ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>Policy facts come from the published knowledge revision. Keep only answering behaviour in the instructions.</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => setText(GROUNDED_TEMPLATE)}>Use grounded instructions</Button>
+              </div>
+            ) : <p className="text-xs text-muted-foreground">Optional. Bind a knowledge base so policy owners can change facts without editing these instructions.</p>}
+            {bases.remote.state === "error" && <p className="text-xs text-muted-foreground">Knowledge bases could not be listed; this version can still be saved without one.</p>}
+          </fieldset>
           <div className="space-y-2">
             <Label htmlFor="draft-note">Draft note <span className="text-muted-foreground">(optional)</span></Label>
             <Input id="draft-note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} />
@@ -444,6 +491,17 @@ function PromptDetails({ prompt, initialVersions, user, reload, refreshed }: {
                   </Notice>
                 )}
                 {selected.change_note && <p className="mt-4 text-sm break-words text-muted-foreground">Draft note: {selected.change_note}</p>}
+                <div className="mt-4 rounded-md border bg-muted/60 p-3 text-sm">
+                  {selected.knowledge ? (
+                    <p>
+                      Answers from knowledge base{" "}
+                      {selected.knowledge.base_key
+                        ? <a className="font-medium text-primary underline underline-offset-4" href={`/admin/knowledge/${encodeURIComponent(selected.knowledge.base_key)}`}>{selected.knowledge.base_key}</a>
+                        : <code>{selected.knowledge.base_id}</code>}
+                      {" "}· {selected.knowledge.strategy === "retrieval" ? "retrieves the most relevant sections" : "includes every section"}. Changing the published knowledge changes answers without a new prompt version.
+                    </p>
+                  ) : <p className="text-muted-foreground">No knowledge base. Any policy facts are in the instructions below.</p>}
+                </div>
                 <h3 className="mt-5 mb-2 text-sm font-semibold">Business instructions</h3>
                 <pre tabIndex={0} aria-label="Saved prompt text"
                   className="max-h-[34rem] overflow-auto rounded-md border bg-muted p-4 text-sm leading-6 whitespace-pre-wrap break-words">{selected.system_prompt}</pre>

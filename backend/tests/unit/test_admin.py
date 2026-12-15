@@ -17,8 +17,9 @@ from tests.support import make_settings
 
 
 def test_role_bundles_match_approved_sets_exactly() -> None:
+    # Knowledge permissions added by ADR-035 at the owner's request; nothing else changed.
     assert {
-        Bundle.SUPPORT_ANALYST: {"traces:read", "prompts:read", "config:read"},
+        Bundle.SUPPORT_ANALYST: {"traces:read", "prompts:read", "config:read", "knowledge:read"},
         Bundle.PROMPT_MANAGER: {
             "prompts:read",
             "prompts:write",
@@ -26,8 +27,12 @@ def test_role_bundles_match_approved_sets_exactly() -> None:
             "playground:run",
             "traces:read",
             "config:read",
+            "knowledge:read",
+            "knowledge:write",
+            "knowledge:approve",
+            "knowledge:publish",
         },
-        Bundle.AUDITOR: {"audit:read", "prompts:read", "config:read"},
+        Bundle.AUDITOR: {"audit:read", "prompts:read", "config:read", "knowledge:read"},
         Bundle.ADMINISTRATOR: {
             "prompts:read",
             "prompts:write",
@@ -38,6 +43,10 @@ def test_role_bundles_match_approved_sets_exactly() -> None:
             "traces:read",
             "audit:read",
             "users:manage",
+            "knowledge:read",
+            "knowledge:write",
+            "knowledge:approve",
+            "knowledge:publish",
         },
     } == BUNDLE_PERMISSIONS
     assert effective_permissions((Bundle.AUDITOR, Bundle.SUPPORT_ANALYST)) == {
@@ -45,6 +54,7 @@ def test_role_bundles_match_approved_sets_exactly() -> None:
         "prompts:read",
         "config:read",
         "traces:read",
+        "knowledge:read",
     }
     assert effective_permissions(()) == frozenset()
 

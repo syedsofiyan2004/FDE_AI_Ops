@@ -5,6 +5,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { AdminApiError, adminApi, type RuntimeVersion } from "@/features/admin/api";
 import { ConfigurationPage } from "@/features/admin/ConfigurationPage";
 import { PlaygroundPage } from "@/features/admin/PlaygroundPage";
+import { defaultRetrieval } from "@/features/admin/runtime-format";
+
+// Saving carries the grounded-answer settings forward instead of silently resetting them.
+const carried = { context_window: null, seed: null, retrieval: defaultRetrieval };
 
 const initial: RuntimeVersion = {
   id: "initial", version: 1, is_active: true,
@@ -56,7 +60,7 @@ it("saves an installed model and restores a historical revision with a required 
   expect(dialog.getByRole("button", { name: "Save configuration" })).toBeDisabled();
   await user.type(dialog.getByLabelText("Change note"), "  Synthetic change  ");
   await user.click(dialog.getByRole("button", { name: "Save configuration" }));
-  expect(save).toHaveBeenCalledWith(settings, "Synthetic change", 1);
+  expect(save).toHaveBeenCalledWith({ ...settings, ...carried }, "Synthetic change", 1);
   expect(await screen.findByText("Configuration version 2 is now active.")).toBeVisible();
 
   await user.click(screen.getByRole("button", { name: "Version 1" }));
@@ -95,7 +99,10 @@ it("selects the regional Bedrock trial model with provider-specific settings and
     bedrock: {
       model: localBedrockModel, region: "ap-south-1", max_output_tokens: 256, max_timeout_seconds: 60,
       models: [
-        { id: localBedrockModel, label: "Ministral 3 8B", routing: "Mumbai only", temperature_supported: true },
+        {
+          id: localBedrockModel, label: "Ministral 3 8B", routing: "Mumbai only", temperature_supported: true,
+          knowledge_bases: ["evaluation-policies"],
+        },
         { id: model, label: "Claude Sonnet 5", routing: "India", temperature_supported: false },
         { id: "global.anthropic.claude-sonnet-4-6", label: "Claude Sonnet 4.6", routing: "Global", temperature_supported: true },
         { id: "apac.amazon.nova-lite-v1:0", label: "Amazon Nova Lite", routing: "Asia-Pacific", temperature_supported: true },
@@ -120,15 +127,17 @@ it("selects the regional Bedrock trial model with provider-specific settings and
   expect(provider).toHaveValue("ollama");
   await user.selectOptions(provider, "bedrock");
   expect(dialog.getByLabelText("Bedrock model")).toHaveValue(localBedrockModel);
+  expect(dialog.getByText(/Knowledge excerpts allowed for evaluation-policies/)).toBeVisible();
   await user.selectOptions(dialog.getByLabelText("Bedrock model"), model);
   expect(dialog.getByLabelText("Bedrock model")).toHaveValue(model);
   expect(dialog.getByText("Inference routing · India")).toBeVisible();
+  expect(dialog.getByText(/Knowledge excerpts are not authorized for this model/)).toBeVisible();
   expect(dialog.queryByLabelText("Temperature")).not.toBeInTheDocument();
   expect(dialog.queryByLabelText("Keep-alive")).not.toBeInTheDocument();
   expect(dialog.getByText(/ap-south-1.*Synthetic data only/)).toBeVisible();
   await user.type(dialog.getByLabelText("Change note"), "Enable the synthetic Bedrock trial");
   await user.click(dialog.getByRole("button", { name: "Save configuration" }));
-  expect(save).toHaveBeenCalledWith(settings, "Enable the synthetic Bedrock trial", 1);
+  expect(save).toHaveBeenCalledWith({ ...settings, ...carried }, "Enable the synthetic Bedrock trial", 1);
   expect(await screen.findByRole("heading", { name: "Current settings · v2" })).toBeVisible();
   expect(screen.getByText("Amazon Bedrock")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Version 1" }));
@@ -162,7 +171,7 @@ it("runs a selected draft with one trimmed message and renders a plain-text repl
   expect(button).toBeDisabled();
   await user.type(screen.getByLabelText("Test message"), "  Synthetic question  ");
   await user.click(button);
-  expect(run).toHaveBeenCalledWith("employee-it-support", 2, "Synthetic question");
+  expect(run).toHaveBeenCalledWith("employee-it-support", 2, "Synthetic question", null);
   expect(await screen.findByText("<strong>Synthetic reply [TE-06]</strong>")).toBeVisible();
   expect(screen.getByText(/Prompt v2 · Configuration v4/)).toBeVisible();
   expect(screen.getByText(traceId)).toBeVisible();

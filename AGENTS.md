@@ -6,6 +6,8 @@
 
 **Project 12 feature scope is frozen at the FDE submission gate (11 December 2026).** The owner reported a successful live presentation on 10 December; see the [submission index](docs/project12/README.md) and [engineering handover](docs/project12/ENGINEERING_HANDOVER.md) for observed evidence and open checks. This is a local synthetic POC; the customer handover and production hold, model/prompt restrictions and outstanding approvals remain in force.
 
+**Knowledge Base and RAG (14 December 2026)** were implemented as an owner feature request on verified disposable stacks only (ADR-032 to ADR-041); see the [implementation report](docs/evidence/knowledge-rag/IMPLEMENTATION_REPORT.md). The opt-in Bedrock trial can now run knowledge-bound prompts under the knowledge egress policy. The feature is at the demonstration-readiness gate; it is not released.
+
 Phase 0 passed with amendments (8 December 2026). Phases 1–4 were technically accepted for progression subject to outstanding governance approvals. The [Phase 5 report](docs/evidence/phase5/REPORT.md) records its technical checks, not a new governance sign-off. The gates in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) still apply to future implementation.
 
 ## Engagement profile
@@ -20,7 +22,7 @@ Status values: **Owner decision** (stated by the project owner and recorded in [
 | Industry | Internal | Owner decision; confirmation outstanding (OA2) |
 | Tier | 3 Internal | Owner decision; confirmation outstanding (OA2) |
 | Cursor team | **TODO (delivery lead)** | Outstanding approval (OA1) |
-| Approved data region(s) | Local developer workstation only. No cloud regions. | Owner decision (brief) |
+| Approved data region(s) | Local developer workstation. Exception for the opt-in synthetic Bedrock trial only: the `ap-south-1` endpoint and the exact targets and routing scopes listed in [BEDROCK_TRIAL.md](docs/project12/BEDROCK_TRIAL.md) (ADR-030, ADR-041). Embeddings and stored data never leave the workstation. | Owner decision; the owner confirmed the gate sign-offs on 14 December 2026 without supplying references, so delivery lead, IT Security, data-residency and AWS account sign-off references remain outstanding |
 | AI use status | Permitted | Owner decision; confirmation outstanding (OA2) |
 | AI disclosure in PRs | `ai_disclosure: required` | Assumption; confirm with the delivery lead (OA1) |
 | Data classification | Public; synthetic data only. The repository is public on GitHub, so nothing confidential may ever be committed. | Owner decision; IT Security approval outstanding (OA3) |
@@ -34,7 +36,8 @@ Status values: **Owner decision** (stated by the project owner and recorded in [
 - This repository belongs only to this project. Never bring in code, data or prompts from client repositories, and never copy anything from here into one.
 - Never put secrets, personal data, health data, cardholder data or production data in prompts, code, tests, fixtures, logs, commit messages or evidence. Use placeholders such as `<SECRET>`.
 - If you find a secret or personal data in the workspace, stop, do not repeat it, and tell the user to rotate it and raise a security incident.
-- Run everything on the local machine only. Never provision cloud infrastructure. The application must never call a cloud model (see ADR-008).
+- Run everything on the local machine. Never provision cloud infrastructure. The application calls local Ollama models by default (ADR-008). Only an installation started with the opt-in Bedrock trial may call Amazon Bedrock, and only the exactly enabled, owner-approved targets, for synthetic data (ADR-030, ADR-041). Knowledge excerpts reach Bedrock only when the knowledge base, the exact target and an approval reference are configured; embeddings are always local. Never enable a model because the catalog lists it, and never record an approval that was not given.
+- `.env` and other files holding credentials: the application may load them at runtime only through `app.core.config` and the guarded launchers. Agents never open, print, paste, copy, summarise or commit their values, and verify presence only with non-disclosing checks (for example the launcher's "credential configured" line).
 - Ask for explicit human approval before any command that deletes, overwrites, deploys, migrates, changes infrastructure, changes permissions, pushes to a remote or touches production. Standing approval (8 December 2026) covers only: starting Docker Desktop, `docker compose up` for this project's local services, Alembic migrations against the local container database, and `git init` with no remote. Each push to the remote needs its own approval. Anything else, including `docker compose down -v` or deleting volumes, needs a fresh approval.
 - Follow `.cursor/rules/` when present. No tier rule applies (Tier 3).
 - Never disable, bypass or weaken tests, linters, type checks, security controls, `.cursorignore` or these rules.
@@ -42,7 +45,7 @@ Status values: **Owner decision** (stated by the project owner and recorded in [
 ## Client-specific restrictions
 
 - **Models for coding agents:** models approved by Minfy IT Security.
-- **Models used by the application:** local Ollama models only, on an allow-listed local host. Cloud-style names and models that `/api/tags` reports as remote are refused, checked on every request (ADR-008).
+- **Models used by the application:** local Ollama models by default, on an allow-listed local host. Cloud-style names and models that `/api/tags` reports as remote are refused, checked on every request (ADR-008); embedding-only models are never offered for chat (ADR-034). On a Bedrock trial installation, only the code-owned approved targets enabled for that installation (ADR-041).
 - **Cloud or background agents:** not allowed without approval (assumption, consistent with local-first).
 - **MCP servers:** none are required. Do not use an MCP server with this repository unless Minfy IT Security has approved it.
 - **Web search:** allowed for public documentation and package registries. Never paste repository content into a search.
@@ -55,7 +58,7 @@ Status values: **Owner decision** (stated by the project owner and recorded in [
   - routers hold HTTP concerns only;
   - modules talk through public services, never through another module's ORM models;
   - `ai_engine` has no FastAPI imports;
-  - only `ai_engine` calls a model, and only `trace_query` calls Jaeger.
+  - only `ai_engine` adapters perform model I/O (chat and embeddings), and only `trace_query` calls Jaeger.
 - The employee assistant and the admin portal must use the same `ExecutionEngine`. Never add a second path to the model.
 - Any architectural change needs a new or superseding ADR in [docs/DECISIONS.md](docs/DECISIONS.md) in the same pull request.
 
@@ -149,13 +152,13 @@ npm run e2e                       # needs the full stack running
 
 - **Project 12 POC:** use the [disposable launcher](docs/project12/DEMO_SCRIPT.md#before-you-present-10-minutes). The workspace is `/admin` and Policy Assistant is `/reference`; the launcher prints run-specific loopback ports.
 - **Full development stack:** `docker compose up --build -d`. Default ports: workspace and reference app `127.0.0.1:8080`, API `127.0.0.1:8001`, Jaeger `127.0.0.1:16686`. Do not rebuild the retained stack for Project 12 verification.
+- **Knowledge Base demonstration:** a fresh disposable stack from `scripts.demo_environment`, role accounts from `scripts.demo_accounts`, and the walkthrough in [DEMO_SCRIPT.md](docs/project12/DEMO_SCRIPT.md#knowledge-base-demonstration). Bedrock runs add `--bedrock-trial` with explicit `--approve-target`, `--knowledge-base`, `--knowledge-target` and `--approval-reference` values.
 - **Customer-mode profile (release still on hold):** use both Compose files for loopback web only; see the [operating runbook](docs/RUNBOOK.md).
 - **Branching:** `feature/<short-name>` into `main` through a pull request reviewed by the delivery lead. When a remote exists, protect `.cursor/**`, `AGENTS.md` and `.cursorignore` with CODEOWNERS (`@minfy/security`).
 - **Architecture notes:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Do not touch
 
-- `.env` and any file holding credentials. Never print or paste their contents.
 - Alembic migrations that have already been applied (`backend/alembic/versions/`).
 - Docker volumes `pgdata` and `jaeger_badger`. Never delete them without approval.
 - Anything outside this project on the host, such as the unrelated process on port 8000 and other projects' containers.

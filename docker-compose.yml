@@ -17,6 +17,8 @@ x-api-environment: &api-environment
   LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-512}
   LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-120}
   ASSISTANT_PROMPT_KEY: ${ASSISTANT_PROMPT_KEY:-business-policy-assistant}
+  KNOWLEDGE_EMBEDDING_MODEL: ${KNOWLEDGE_EMBEDDING_MODEL:-nomic-embed-text:latest}
+  KNOWLEDGE_EMBEDDING_DIGEST: ${KNOWLEDGE_EMBEDDING_DIGEST:-}
   ASSISTANT_STARTS_PER_MINUTE: ${ASSISTANT_STARTS_PER_MINUTE:-20}
   ASSISTANT_CONCURRENT_REQUESTS: ${ASSISTANT_CONCURRENT_REQUESTS:-2}
   OTEL_SERVICE_NAME: aiops-hub-api
@@ -34,7 +36,9 @@ x-hardening: &hardening
 
 services:
   postgres:
-    image: postgres:18.7-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+    # The pinned postgres:18.7-alpine digest plus pgvector 0.8.7, built locally (ADR-033).
+    build: ./infra/postgres
+    image: ${AIOPS_POSTGRES_IMAGE:-aiops-hub-postgres:18.7-pgvector-0.8.7}
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-aiops_hub}
       POSTGRES_USER: ${POSTGRES_USER:-aiops_hub}

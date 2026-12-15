@@ -240,4 +240,5 @@ async def test_local_picker_filters_remote_aliases_and_cloud_names() -> None:
     )
     async with fake.client() as http:
         assert await OllamaChatBackend(http).local_model_names() == [MODEL]
-    assert fake.paths == ["/api/tags"]
+    # One capability lookup for the only eligible model, so embedding-only models are excluded.
+    assert fake.paths == ["/api/tags", "/api/show"]

@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -10,10 +11,49 @@ from app.modules.audit.service import record_event
 from app.modules.prompts.admin_schemas import (
     CreatePrompt,
     CreateVersion,
+    KnowledgeBindingView,
     PromptSummary,
     VersionDetail,
 )
 from app.modules.prompts.models import Prompt, PromptVersion, PromptVersionStatus
+
+
+class KnowledgeDirectory(Protocol):
+    """The knowledge module's public directory, wired by the composition root."""
+
+    async def base_id_for_key(self, key: str) -> UUID | None: ...
+
+    async def base_keys(self, ids: set[UUID]) -> dict[UUID, str]: ...
+
+    async def is_published(self, base_id: UUID) -> bool: ...
+
+
+class KnowledgeBaseUnknownError(AppError):
+    status_code = 422
+    code = "knowledge_base_unknown"
+    public_message = "The selected knowledge base does not exist."
+    field_path = ("body", "knowledge", "base_key")
+
+
+class KnowledgeNotPublishedForPromptError(AppError):
+    status_code = 409
+    code = "knowledge_not_published"
+    public_message = (
+        "This version uses a knowledge base with no published revision. Publish the knowledge "
+        "first so the assistant has approved content to answer from."
+    )
+
+
+def _detail(entry: PromptVersion, keys: dict[UUID, str]) -> VersionDetail:
+    detail = VersionDetail.model_validate(entry)
+    strategy = entry.knowledge_strategy
+    if entry.knowledge_base_id is not None and strategy in ("full_context", "retrieval"):
+        detail.knowledge = KnowledgeBindingView(
+            base_id=entry.knowledge_base_id,
+            base_key=keys.get(entry.knowledge_base_id),
+            strategy="full_context" if strategy == "full_context" else "retrieval",
+        )
+    return detail
 
 
 class PromptResourceNotFoundError(AppError):
@@ -95,8 +135,19 @@ async def _version(session: AsyncSession, prompt_id: UUID, number: int) -> Promp
 
 
 class PromptAdminService:
-    def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
+    def __init__(
+        self,
+        sessions: async_sessionmaker[AsyncSession],
+        knowledge: KnowledgeDirectory | None = None,
+    ) -> None:
         self.sessions = sessions
+        self.knowledge = knowledge
+
+    async def _knowledge_keys(self, entries: list[PromptVersion]) -> dict[UUID, str]:
+        ids = {entry.knowledge_base_id for entry in entries if entry.knowledge_base_id is not None}
+        if not ids or self.knowledge is None:
+            return {}
+        return await self.knowledge.base_keys(ids)
 
     async def history_references(
         self, prompt_ids: set[UUID], version_ids: set[UUID]
@@ -164,14 +215,23 @@ class PromptAdminService:
     async def versions(self, key: str) -> list[VersionDetail]:
         async with self.sessions() as session:
             prompt = await _prompt(session, key)
-            entries = await session.scalars(
-                select(PromptVersion)
-                .where(PromptVersion.prompt_id == prompt.id)
-                .order_by(PromptVersion.version.desc())
+            entries = list(
+                await session.scalars(
+                    select(PromptVersion)
+                    .where(PromptVersion.prompt_id == prompt.id)
+                    .order_by(PromptVersion.version.desc())
+                )
             )
-            return [VersionDetail.model_validate(entry) for entry in entries]
+        keys = await self._knowledge_keys(entries)
+        return [_detail(entry, keys) for entry in entries]
 
     async def create_version(self, key: str, data: CreateVersion, actor: UUID) -> VersionDetail:
+        base_id: UUID | None = None
+        if data.knowledge is not None:
+            if self.knowledge is not None:
+                base_id = await self.knowledge.base_id_for_key(data.knowledge.base_key)
+            if base_id is None:
+                raise KnowledgeBaseUnknownError()
         async with self.sessions.begin() as session:
             prompt = await _prompt(session, key, lock=True)
             if data.source_version is not None:
@@ -186,6 +246,8 @@ class PromptAdminService:
                 system_prompt=data.system_prompt,
                 change_note=data.change_note,
                 created_by=str(actor),
+                knowledge_base_id=base_id,
+                knowledge_strategy=data.knowledge.strategy if data.knowledge else None,
             )
             prompt.updated_at = datetime.now(UTC)
             session.add(version)
@@ -200,10 +262,12 @@ class PromptAdminService:
                     "version": version.version,
                     "status": version.status,
                     "source_version": data.source_version,
+                    "knowledge_strategy": version.knowledge_strategy,
                 },
                 change_note=data.change_note or None,
             )
-            return VersionDetail.model_validate(version)
+            keys = {base_id: data.knowledge.base_key} if base_id and data.knowledge else {}
+            return _detail(version, keys)
 
     async def publish(
         self, key: str, number: int, note: str, actor: UUID, expected_active_id: UUID | None
@@ -214,6 +278,11 @@ class PromptAdminService:
             ensure_independent_publisher(
                 PromptVersionStatus(version.status), version.created_by, actor
             )
+            if version.knowledge_base_id is not None and (
+                self.knowledge is None
+                or not await self.knowledge.is_published(version.knowledge_base_id)
+            ):
+                raise KnowledgeNotPublishedForPromptError()
             previous = await session.scalar(
                 select(PromptVersion).where(
                     PromptVersion.prompt_id == prompt.id,
@@ -240,4 +309,6 @@ class PromptAdminService:
                 after={"active_version": version.version},
                 change_note=note,
             )
-            return VersionDetail.model_validate(version)
+            published = version
+        keys = await self._knowledge_keys([published])
+        return _detail(published, keys)

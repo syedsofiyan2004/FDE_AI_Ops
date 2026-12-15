@@ -54,6 +54,13 @@ class PromptVersion(Base):
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("status IN ('draft', 'active', 'archived')", name="status_valid"),
         CheckConstraint("length(btrim(system_prompt)) > 0", name="system_prompt_not_blank"),
+        CheckConstraint(
+            "knowledge_strategy IN ('full_context', 'retrieval')", name="knowledge_strategy_valid"
+        ),
+        CheckConstraint(
+            "(knowledge_base_id IS NULL) = (knowledge_strategy IS NULL)",
+            name="knowledge_binding_complete",
+        ),
         Index(
             "uq_prompt_versions_one_active_per_prompt",
             "prompt_id",
@@ -73,5 +80,10 @@ class PromptVersion(Base):
     created_by: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Optional binding to a knowledge base (ADR-032). Existing versions are unbound.
+    knowledge_base_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("knowledge_bases.id", ondelete="RESTRICT")
+    )
+    knowledge_strategy: Mapped[str | None] = mapped_column(String(20))
 
     prompt: Mapped[Prompt] = relationship(back_populates="versions")

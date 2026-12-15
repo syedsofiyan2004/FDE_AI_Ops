@@ -59,6 +59,8 @@ def _jaeger_attributes(params: TraceSearchParams) -> dict[str, str]:
         attributes[semconv.AIOPS_PROMPT_VERSION] = str(params.prompt_version)
     if params.config_version is not None:
         attributes[semconv.AIOPS_CONFIG_VERSION] = str(params.config_version)
+    if params.knowledge_revision is not None:
+        attributes[semconv.AIOPS_KNOWLEDGE_REVISION] = str(params.knowledge_revision)
     return attributes
 
 
@@ -72,6 +74,8 @@ def _matches(summary: TraceSummary, params: TraceSearchParams) -> bool:
             params.prompt_version is None
             or (prompt is not None and prompt.version == params.prompt_version),
             params.config_version is None or summary.configuration_version == params.config_version,
+            params.knowledge_revision is None
+            or summary.knowledge_revision == params.knowledge_revision,
             params.min_duration_ms is None or summary.duration_ms >= params.min_duration_ms,
             params.max_duration_ms is None or summary.duration_ms <= params.max_duration_ms,
         )

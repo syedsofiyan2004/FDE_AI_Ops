@@ -97,3 +97,22 @@ restoration to Ollama. These bounded trial observations do not replace the full 
 service regression or constitute the outstanding approvals. The
 [existing Ollama evidence](CLOSEOUT_CHECKS.md#regression-status) remains the validation for
 the original submission. Customer handover and production remain on hold.
+
+## 14 December 2026: knowledge-bound prompts and added targets
+
+**Authorization recorded:** the owner authorized the application to load the existing Bedrock
+credential from the local `.env` through the launcher's server-side injection (agents checked its
+presence only through the launcher's "credential configured" line), confirmed that the sign-offs
+above are recorded **without supplying their references**, approved six more targets after
+read-only discovery ([trial record](BEDROCK_TRIAL.md)) and set a ceiling of 400 Bedrock requests.
+No delivery lead, IT Security, data-residency or AWS account reference was provided to the agent,
+so none is recorded; filing them remains outstanding.
+
+**Run:** disposable trial stack `aiops-regression-d893fa289dd1401d944619c3` with knowledge egress
+limited to the synthetic `evaluation-policies` and `business-policies` bases and eight exact
+targets. Requests: 221 of 400 (1 walkthrough answer, 20 development, 200 frozen-validation). No
+authentication, access, throttling or timeout errors. The Ollama configuration was restored
+afterwards (configuration version 17) and the restore appears in Change History. Results, including
+the defects found, are in the [implementation report](../evidence/knowledge-rag/IMPLEMENTATION_REPORT.md)
+and [metrics summary](../evidence/knowledge-rag/METRICS_SUMMARY.md). These observations do not
+replace the guarded regression, which was not authorized in this session.

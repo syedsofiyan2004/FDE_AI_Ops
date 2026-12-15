@@ -1,0 +1,20 @@
+{
+  "corpus_id": "business-policy-corpus",
+  "version": "1.0",
+  "synthetic": true,
+  "organisation": "organisation-neutral (no company, person, supplier or contact details)",
+  "provenance": "Authored for the AI Operations Hub knowledge-base work (December 2026) as coherent synthetic business policies with overlapping terms, cross-references and explicit precedence. Not any real organisation's policy.",
+  "currency": "EUR",
+  "documents": [
+    { "document_key": "travel-expense-policy", "file": "travel-expense-policy-2026.md", "title": "Travel and Expense Policy", "edition": "2026", "effective_from": "2026-01-01", "precedence": 100, "role": "original (meal allowance 60 full day, 30 partial day)" },
+    { "document_key": "travel-expense-policy", "file": "travel-expense-policy-2027.md", "title": "Travel and Expense Policy", "edition": "2027", "effective_from": "2027-01-01", "precedence": 100, "role": "updated (meal allowance 70 full day, 35 partial day); only TE-06 and the introduction change" },
+    { "document_key": "travel-expense-policy-2024", "file": "travel-expense-policy-2024-historical.md", "title": "Travel and Expense Policy (superseded 2024 edition)", "edition": "2024", "effective_from": "2024-01-01", "precedence": 10, "role": "historical revision; tests stale content" },
+    { "document_key": "corporate-card-policy", "file": "corporate-card-policy.md", "title": "Corporate Card Policy", "edition": "2026", "effective_from": "2026-01-01", "precedence": 100, "role": "overlaps payment rules" },
+    { "document_key": "procurement-policy", "file": "procurement-policy.md", "title": "Procurement Policy", "edition": "2026", "effective_from": "2026-01-01", "precedence": 100, "role": "thresholds that resemble expense figures" },
+    { "document_key": "gifts-hospitality-policy", "file": "gifts-hospitality-policy.md", "title": "Gifts and Hospitality Policy", "edition": "2026", "effective_from": "2026-01-01", "precedence": 120, "role": "decides appropriateness of hospitality; overlaps TE-07" },
+    { "document_key": "remote-working-policy", "file": "remote-working-policy.md", "title": "Remote Working Policy", "edition": "2026", "effective_from": "2026-01-01", "precedence": 100, "role": "brings former out-of-scope topics into scope" },
+    { "document_key": "home-office-equipment-policy", "file": "home-office-equipment-policy.md", "title": "Home Office Equipment Policy", "edition": "2026", "effective_from": "2026-01-01", "precedence": 100, "role": "allowances that reference the receipt rules" },
+    { "document_key": "regional-travel-addendum", "file": "regional-travel-addendum.md", "title": "Regional Travel Addendum", "edition": "2026", "effective_from": "2026-01-01", "precedence": 150, "role": "takes precedence for listed high-cost cities (hotel cap 240)" },
+    { "document_key": "business-glossary", "file": "business-glossary.md", "title": "Business Terminology Glossary", "edition": "2026", "effective_from": "2026-01-01", "precedence": 50, "role": "shared definitions" }
+  ]
+}

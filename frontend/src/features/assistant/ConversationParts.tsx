@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Notice } from "@/components/ui/notice";
 import type { AiTurn, UserTurn } from "@/features/assistant/turns";
-import { formatPolicyReply } from "@/lib/model-reply";
+import type { GroundingSummary, SourceReference } from "@/lib/api";
+import { formatPolicyReply, formatSourceLabels } from "@/lib/model-reply";
+import { cn } from "@/lib/utils";
 
 function formatLatency(latencyMs: number): string {
   return `${(latencyMs / 1000).toFixed(1)} s`;
@@ -81,19 +83,59 @@ export function ThinkingBubble() {
   );
 }
 
+const groundingNames: Record<GroundingSummary["status"], string> = {
+  verified: "Each statement matches a listed source",
+  partially_verified: "Some statements match a listed source",
+  unverified: "Not verified against sources",
+  abstained: "Not covered by the published documents",
+  suppressed: "Answer withheld: not supported by the documents",
+};
+
+function SourceList({ title, sources, testId }: { title: string; sources: SourceReference[]; testId: string }) {
+  return (
+    <section aria-label={title} className="space-y-1.5" data-testid={testId}>
+      <p className="text-xs font-semibold text-muted-foreground">{title}</p>
+      <ol className="space-y-1.5">
+        {sources.map((source) => (
+          <li key={source.label} className="rounded-lg border bg-muted/50 px-3 py-2 text-sm">
+            <details>
+              <summary className="cursor-pointer list-none">
+                <span className="mr-1.5 inline-flex min-w-6 justify-center rounded bg-info-soft px-1 text-xs font-semibold text-primary">{source.number}</span>
+                <span className="font-medium">{source.document_title}</span>
+                <span className="text-muted-foreground"> · {source.section.split(" > ").slice(-1)[0]} · version {source.document_version}, effective {source.effective_from}</span>
+              </summary>
+              <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{source.excerpt}</p>
+            </details>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function AiMessage({ turn }: { turn: AiTurn }) {
   const { meta } = turn;
-  const reply = formatPolicyReply(turn.content);
+  const grounding = meta.grounding ?? null;
+  const verified = new Set(grounding?.sources.map((source) => source.label) ?? []);
+  const reply = formatPolicyReply(grounding ? formatSourceLabels(turn.content, verified) : turn.content);
+  const withheld = grounding?.status === "suppressed" || grounding?.status === "abstained";
   return (
     <article aria-label="AI-generated answer" className="flex gap-3" data-testid="ai-message">
       <Avatar />
-      <div className="min-w-0 flex-1 space-y-3 rounded-2xl rounded-tl-sm border bg-card px-4 py-3.5 shadow-xs">
-        <p className="text-xs font-medium text-muted-foreground">AI-generated answer</p>
+      <div className={cn("min-w-0 flex-1 space-y-3 rounded-2xl rounded-tl-sm border bg-card px-4 py-3.5 shadow-xs",
+        grounding?.status === "suppressed" && "border-warning-border")}>
+        <p className="text-xs font-medium text-muted-foreground">
+          {withheld ? grounding?.status === "abstained" ? "No answer in the published documents" : "Answer withheld" : "AI-generated answer"}
+        </p>
         <p className="text-[0.9375rem] leading-relaxed whitespace-pre-wrap">{reply.trim() ? reply : "The model returned no answer text."}</p>
         {(meta.finish_reason === "length" || meta.finish_reason === "max_tokens") && (
           <Notice tone="warning" title="This answer may be cut short">
             <p>It reached the configured output limit.</p>
           </Notice>
+        )}
+        {grounding && grounding.sources.length > 0 && <SourceList title="Sources" sources={grounding.sources} testId="reply-sources" />}
+        {grounding && grounding.related_sections.length > 0 && (
+          <SourceList title="Relevant policy sections" sources={grounding.related_sections} testId="reply-related" />
         )}
         <div className="border-t pt-3">
           <TechnicalDetails traceId={meta.trace_id} testId="reply-trace-id">
@@ -101,13 +143,21 @@ export function AiMessage({ turn }: { turn: AiTurn }) {
               <dt>Prompt</dt>
               <dd data-testid="reply-prompt" className="text-foreground">{meta.prompt.key} v{meta.prompt.version}</dd>
               <dt>Model</dt>
-              <dd data-testid="reply-model" className="text-foreground">{meta.model}</dd>
+              <dd data-testid="reply-model" className="text-foreground">{meta.model ?? "Not called"}</dd>
               <dt>Latency</dt>
               <dd data-testid="reply-latency" className="text-foreground">{formatLatency(meta.latency_ms)}</dd>
               <dt>Tokens</dt>
               <dd data-testid="reply-tokens" className="text-foreground">
                 {meta.usage.input_tokens ?? "?"} in / {meta.usage.output_tokens ?? "?"} out
               </dd>
+              {grounding && (
+                <>
+                  <dt>Knowledge</dt>
+                  <dd data-testid="reply-knowledge" className="text-foreground">Revision {grounding.knowledge_revision}</dd>
+                  <dt>Grounding</dt>
+                  <dd data-testid="reply-grounding" className="text-foreground">{groundingNames[grounding.status]}</dd>
+                </>
+              )}
             </dl>
           </TechnicalDetails>
         </div>

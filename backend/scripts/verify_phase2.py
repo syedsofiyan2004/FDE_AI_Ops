@@ -69,6 +69,7 @@ class Run:
             "HANDOVER_",
             "BEDROCK_",
             "AWS_BEARER_TOKEN_BEDROCK",
+            "KNOWLEDGE_",
         )
         self.env = {key: value for key, value in os.environ.items() if not key.startswith(blocked)}
         owner_password, app_password = secrets.token_urlsafe(36), secrets.token_urlsafe(36)
@@ -99,6 +100,7 @@ class Run:
             OTEL_EXPORTER_OTLP_ENDPOINT=f"http://127.0.0.1:{self.env['JAEGER_OTLP_HTTP_PORT']}",
             AIOPS_API_IMAGE=f"{project}-api:local",
             AIOPS_WEB_IMAGE=f"{project}-web:local",
+            AIOPS_POSTGRES_IMAGE=f"{project}-postgres:local",
             REGRESSION_API_URL=f"http://127.0.0.1:{self.env['API_PORT']}",
         )
         self.target = Target(
